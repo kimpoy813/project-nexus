@@ -47,6 +47,20 @@ logger = logging.getLogger(__name__)
 #: new deployment has never issued.
 SKIPPED_BY_DEFAULT = ("django_migrations", "django_session")
 
+#: Source tables whose content a migration already carries onto the target.
+#: Copying them would double-publish the same copy, so the command names the
+#: migration that owns the content instead of asking for a blind --skip.
+SUPERSEDED_TABLES = {
+    "details_servicesectioncopy": (
+        "details.0058_workflow_and_wizard_blocks seeds every Services heading as "
+        "a PageSection (WORKFLOW, PROPOSAL_WIZARD), reusing the copy in this table"
+    ),
+    "details_homesdg": (
+        "duplicate of details_sustainabledevelopmentgoal (same 17 SDG codes, "
+        "titles, visibility and order), which is copied normally"
+    ),
+}
+
 #: Apps whose models are inspected for uploaded-file columns.
 MEDIA_APPS = ("accounts", "details", "proposals")
 

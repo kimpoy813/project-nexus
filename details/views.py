@@ -49,6 +49,10 @@ DEFAULT_SUBNAV_LABELS = {
     ("TEMPLATES", "template library"): "Templates",
     ("CAMPUSES", "campuses we serve"): "Campuses",
     ("SYSTEM_PROFILE", "system profile"): "Profile",
+    # The Services page's two newly composable blocks. Their headings are the
+    # live page copy, so the jump labels stay short regardless.
+    ("WORKFLOW", "from proposal to implementation"): "Workflow",
+    ("PROPOSAL_WIZARD", "proposal checklist"): "Checklist",
 }
 
 

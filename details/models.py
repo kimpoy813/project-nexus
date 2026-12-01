@@ -897,6 +897,11 @@ class PageSection(models.Model):
         GALLERY = "GALLERY", CONTENT_SOURCES["GALLERY"].label
         CAMPUSES = "CAMPUSES", CONTENT_SOURCES["CAMPUSES"].label
         SYSTEM_PROFILE = "SYSTEM_PROFILE", CONTENT_SOURCES["SYSTEM_PROFILE"].label
+        # Page-level blocks whose data is not a plain model list (see
+        # ``details.content_sources``): the weighted workflow phases and the
+        # proposal wizard checklist. They were hardcoded on the Services page.
+        WORKFLOW = "WORKFLOW", CONTENT_SOURCES["WORKFLOW"].label
+        PROPOSAL_WIZARD = "PROPOSAL_WIZARD", CONTENT_SOURCES["PROPOSAL_WIZARD"].label
 
     #: Layouts backed by a content source. Derived from the registry so a
     #: source can never be half-registered (declared but not renderable).

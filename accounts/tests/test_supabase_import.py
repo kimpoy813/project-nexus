@@ -766,6 +766,28 @@ class CommandTests(SimpleTestCase):
         self.assertIn("--clear-tables", message)
         self.assertIn("--merge", message)
 
+    def test_a_superseded_table_names_the_migration_that_carries_it(self):
+        """A source table a migration already owns must not be a blind --skip.
+
+        ``details_servicesectioncopy`` held the Services headings; migration
+        details.0058 turns them into PageSection rows. Copying the table as
+        well would publish the same copy twice, so the error has to say which
+        migration owns it instead of just demanding --skip.
+        """
+        self.pair.source.raw.execute(
+            'CREATE TABLE IF NOT EXISTS "details_servicesectioncopy" ("id" integer PRIMARY KEY)'
+        )
+        self.pair.source.raw.commit()
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError) as caught:
+            self.run_command()
+
+        message = str(caught.exception)
+        self.assertIn("details_servicesectioncopy (0 rows)", message)
+        self.assertIn("details.0058_workflow_and_wizard_blocks", message)
+        self.assertIn("--skip", message)
+
     def test_merge_copies_into_a_populated_target(self):
         self.pair.target.raw.execute('INSERT INTO "accounts_campus" ("id", "name") VALUES (1, "Existing")')
         self.pair.target.raw.commit()

@@ -192,6 +192,43 @@ def _resolve_targets(section):
     }
 
 
+def _resolve_workflow(section):
+    """The three weighted phases and the ring labels the Services page draws.
+
+    The weights live on ``WorkflowPhase`` because they also drive the progress
+    maths elsewhere; only this presentation is admin-composed here.
+    """
+    from .models import WorkflowPhase
+
+    phases = []
+    weight_total = 0
+    for phase in WorkflowPhase.ordered_visible():
+        weight_total += phase.weight_percent
+        phases.append(
+            {
+                "key": phase.key,
+                "label": phase.label,
+                "summary": phase.summary,
+                "weight_label": phase.weight_label,
+                "weight_percent": phase.weight_percent,
+                # Drawn as an image, so the figure inside is decorative and the
+                # number is never announced twice.
+                "ring_label": f"{phase.label}: {phase.weight_percent}% of overall progress",
+            }
+        )
+    return {"workflow_phases": phases, "workflow_weight_total": weight_total}
+
+
+def _resolve_proposal_wizard(section):
+    """The numbered steps of the proposal wizard, as published."""
+    from proposals.views.constants import STEP_LABELS, TOTAL_STEPS
+
+    return {
+        "wizard_steps": STEP_LABELS,
+        "total_wizard_steps": TOTAL_STEPS,
+    }
+
+
 def _resolve_processes(section):
     from .models import ExtensionProcess
 
@@ -998,6 +1035,23 @@ _SOURCES = (
         block_template="details/blocks/system_profile.html",
         resolve=_resolve_system_profile,
         icon_path="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z",
+    ),
+    ContentSource(
+        key="WORKFLOW",
+        label="Workflow phases",
+        description="The weighted proposal phases drawn as progress rings.",
+        block_template="details/blocks/workflow.html",
+        resolve=_resolve_workflow,
+        manager_url_name="workflow_phases_manager",
+        icon_path="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z",
+    ),
+    ContentSource(
+        key="PROPOSAL_WIZARD",
+        label="Proposal wizard checklist",
+        description="Every section a proponent fills in before submitting.",
+        block_template="details/blocks/proposal_wizard.html",
+        resolve=_resolve_proposal_wizard,
+        icon_path="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
     ),
     ContentSource(
         key="CAMPUSES",

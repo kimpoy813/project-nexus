@@ -162,11 +162,40 @@ class Command(BaseCommand):
             media=engine.media_column_map(),
         )
         if plan.missing:
+            # The row count is what the operator needs: it says how much data
+            # would be dropped by passing --skip, and a count of 0 means the
+            # table is vestigial and skipping it costs nothing.
+            counts = [
+                f"{name} ({engine.count_rows(source, 'public', name)} rows)" for name in plan.missing
+            ]
+            unreplaced = [
+                name
+                for name in plan.missing
+                if name not in engine.SUPERSEDED_TABLES
+            ]
+            superseded = [
+                f"{name}: {engine.SUPERSEDED_TABLES[name]}"
+                for name in plan.missing
+                if name in engine.SUPERSEDED_TABLES
+            ]
+            notes = ""
+            if superseded:
+                notes += "\nAlready carried by a migration, so copying them would duplicate content:\n  " + "\n  ".join(
+                    superseded
+                )
+            if unreplaced:
+                notes += (
+                    "\nRun `python manage.py migrate` against the target first. If the model was removed on "
+                    "purpose, pass --skip for each of those tables; the rows stay in Supabase and nothing else "
+                    "on the target references them."
+                )
+            elif superseded:
+                notes += "\nPass --skip for those tables; they hold no data of their own."
             raise CommandError(
-                "These tables have rows in Supabase but do not exist in the target: "
-                + ", ".join(plan.missing)
-                + ". Run `python manage.py migrate` against the target first, or pass --skip for a table "
-                "whose model was removed on purpose."
+                "These tables exist in Supabase but not on the target: "
+                + ", ".join(counts)
+                + "."
+                + notes
             )
         blocked = [name for name in plan.blocked if name.split(" needs ")[0] not in set(options["skip"])]
         if blocked and not options["skip_blocked"]:

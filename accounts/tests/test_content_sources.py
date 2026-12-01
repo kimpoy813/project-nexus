@@ -37,8 +37,10 @@ from details.models import (
     PageSection,
     SitePage,
     SustainableDevelopmentGoal,
+    WorkflowPhase,
     resolve_section_data,
 )
+from proposals.views.constants import STEP_LABELS
 
 from . import factories
 
@@ -637,7 +639,44 @@ class ServicesPageCompositionTests(TestCase):
             PageSection.objects.filter(page__slug="services").values_list("layout", flat=True)
         )
         # The Office Forms block was dropped together with the Form Builder.
-        self.assertEqual(layouts, {"PROCESSES", "TEMPLATES"})
+        # Workflow and Proposal checklist moved out of the template in 0058, so
+        # the last of the page's copy is office-editable too.
+        self.assertEqual(layouts, {"PROCESSES", "TEMPLATES", "WORKFLOW", "PROPOSAL_WIZARD"})
+
+    def test_the_hardcoded_workflow_section_is_gone(self):
+        """Regression: the workflow rings were rendered by both a block and
+        hardcoded markup, so the page showed two identical workflow sections
+        and neither could be reordered or hidden."""
+        html = self.client.get(reverse("services_home")).content.decode()
+        self.assertEqual(html.count('id="workflow"'), 1)
+        self.assertEqual(html.count("services-phase-card"), WorkflowPhase.objects.count())
+
+    def test_the_hardcoded_checklist_section_is_gone(self):
+        html = self.client.get(reverse("services_home")).content.decode()
+        self.assertEqual(html.count('id="proposal-wizard"'), 1)
+        self.assertEqual(html.count("services-wizard-card"), len(STEP_LABELS))
+
+    def test_subnav_anchors_come_from_the_blocks(self):
+        """Hiding a block must not leave a dead jump link behind."""
+        PageSection.objects.filter(page__slug="services", layout="WORKFLOW").update(
+            is_visible=False
+        )
+        response = self.client.get(reverse("services_home"))
+        anchors = [item["anchor"] for item in response.context["subnav_items"]]
+        self.assertNotIn("workflow", anchors)
+        # Status tracking is still part of the view, so it stays.
+        self.assertIn("status-lifecycle", anchors)
+
+    def test_an_admin_can_retitle_the_workflow_section(self):
+        section = PageSection.objects.get(page__slug="services", layout="WORKFLOW")
+        section.heading = "HOW-A-PROPOSAL-MOVES"
+        section.save(update_fields=["heading"])
+        response = self.client.get(reverse("services_home"))
+        html = response.content.decode()
+        # Once as the section heading, once as its jump link.
+        self.assertEqual(html.count("HOW-A-PROPOSAL-MOVES"), 2)
+        anchors = [item["label"] for item in response.context["subnav_items"]]
+        self.assertIn("HOW-A-PROPOSAL-MOVES", anchors)
 
     def test_a_template_is_listed_once_on_the_services_page(self):
         """Regression: the Template Library was rendered twice.
