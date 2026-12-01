@@ -83,6 +83,12 @@ class Command(BaseCommand):
             metavar="TABLE",
             help="Leave this table out (repeatable). django_migrations and django_session are always skipped.",
         )
+        parser.add_argument(
+            "--skip-blocked",
+            action="store_true",
+            help="Copy the tables that can be written and report the ones whose required columns "
+            "Supabase has no value for (instead of stopping).",
+        )
         parser.add_argument("--batch-size", type=int, default=engine.DEFAULT_BATCH_SIZE)
         parser.add_argument("--with-media", action="store_true", help="Also copy the uploaded files.")
         parser.add_argument(
@@ -130,6 +136,9 @@ class Command(BaseCommand):
                 self.copy_media(target, options)
                 return
             plan = self.make_plan(source, target, options)
+            if options["skip_blocked"]:
+                blocked = {warning.split(" needs ")[0] for warning in plan.blocked}
+                plan.tables = [table for table in plan.tables if table.name not in blocked]
             self.report_plan(plan, source, target)
             if self.dry_run:
                 self.stdout.write(self.style.SUCCESS("Plan complete: no rows were written."))
@@ -159,6 +168,18 @@ class Command(BaseCommand):
                 + ". Run `python manage.py migrate` against the target first, or pass --skip for a table "
                 "whose model was removed on purpose."
             )
+        blocked = [name for name in plan.blocked if name.split(" needs ")[0] not in set(options["skip"])]
+        if blocked and not options["skip_blocked"]:
+            raise CommandError(
+                "These tables cannot be written as they are, so the run stopped before copying anything:\n  "
+                + "\n  ".join(blocked)
+                + "\n\nThe target and Supabase disagree about required columns. Either:\n"
+                "  * give the column a default on the target (ALTER TABLE ... ALTER COLUMN ... SET DEFAULT), or\n"
+                "  * make it nullable if the application already tolerates an empty value, or\n"
+                "  * copy the rest and handle those tables yourself with --skip-blocked."
+            )
+        for warning in plan.blocked:
+            self.stdout.write(self.style.WARNING("skipping " + warning))
         return plan
 
     def report_plan(self, plan: engine.ImportPlan, source, target) -> None:

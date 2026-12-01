@@ -117,6 +117,9 @@ class TableShape:
     primary_key: tuple[str, ...] = ()
     serial_column: str | None = None
     foreign_keys: tuple[str, ...] = ()
+    #: ``NOT NULL`` columns with no default and no identity: a row cannot be
+    #: inserted without a value for each of them.
+    required_columns: tuple[str, ...] = ()
 
 
 def table_shapes(conn: psycopg.Connection, schema: str = "public") -> dict[str, TableShape]:
@@ -124,7 +127,7 @@ def table_shapes(conn: psycopg.Connection, schema: str = "public") -> dict[str, 
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT table_name, column_name, column_default, is_identity
+            SELECT table_name, column_name, is_nullable, column_default, is_identity
             FROM information_schema.columns
             WHERE table_schema = %s
             ORDER BY table_name, ordinal_position
@@ -133,11 +136,14 @@ def table_shapes(conn: psycopg.Connection, schema: str = "public") -> dict[str, 
         )
         columns: dict[str, list[str]] = {}
         serial: dict[str, str] = {}
-        for table, column, default, identity in cur.fetchall():
+        required: dict[str, list[str]] = {}
+        for table, column, nullable, default, identity in cur.fetchall():
             columns.setdefault(table, []).append(column)
             auto = identity == "YES" or (default or "").startswith("nextval(")
             if auto and table not in serial:
                 serial[table] = column
+            if nullable == "NO" and not default and identity != "YES" and not auto:
+                required.setdefault(table, []).append(column)
 
         cur.execute(
             """
@@ -177,6 +183,7 @@ def table_shapes(conn: psycopg.Connection, schema: str = "public") -> dict[str, 
             primary_key=tuple(primary.get(name, ())),
             serial_column=serial.get(name),
             foreign_keys=tuple(sorted(parents.get(name, ()))),
+            required_columns=tuple(required.get(name, ())),
         )
         for name, found in columns.items()
     }
@@ -245,6 +252,9 @@ class ImportPlan:
     skipped: list[str] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    #: Tables whose rows cannot be written because the target requires values
+    #: Supabase has no column for.  Reported before anything is copied.
+    blocked: list[str] = field(default_factory=list)
 
 
 
@@ -300,15 +310,27 @@ def build_plan(
     order, warnings = dependency_order(target, [name for name in candidates if name in target])
     plan.warnings.extend(warnings)
     for name in order:
-        plan.tables.append(_table_plan(name, schema, source[name], target[name], media))
+        table_plan, unfillable = _table_plan(name, schema, source[name], target[name], media)
+        plan.tables.append(table_plan)
+        if unfillable:
+            plan.blocked.append(
+                f"{name} needs {', '.join(unfillable)}, which Supabase has no value for "
+                "(NOT NULL on the target, no default)"
+            )
     plan.warnings.extend(_column_warnings(plan, source, target))
     return plan
 
 
 def _table_plan(
     name: str, schema: str, source: TableShape, target: TableShape, media: dict[str, tuple[str, ...]]
-) -> TablePlan:
-    """Return the copy plan for one table: only the columns both sides have."""
+) -> tuple[TablePlan, list[str]]:
+    """Return the copy plan for one table, plus the values it cannot supply.
+
+    Only the columns both sides have are copied, so a target column that is
+    ``NOT NULL`` with no default and absent from the source would reject every
+    row.  That is a schema question (a migration added a required field), not
+    something a copy can invent, so it is reported before the run starts.
+    """
     target_columns = set(target.columns)
     shared = tuple(column for column in source.columns if column in target_columns)
     if not shared:
@@ -316,6 +338,11 @@ def _table_plan(
             f"{name}: not one column exists on both sides, so the table cannot be copied. "
             "Run `python manage.py migrate` against this database first."
         )
+    unfillable = [
+        column
+        for column in target.required_columns
+        if column not in set(source.columns) and column not in set(target.primary_key)
+    ]
     return TablePlan(
         name=name,
         schema=schema,
@@ -323,7 +350,7 @@ def _table_plan(
         primary_key=tuple(column for column in target.primary_key if column in set(shared)),
         serial_column=target.serial_column,
         media_columns=tuple(column for column in media.get(name, ()) if column in set(shared)),
-    )
+    ), unfillable
 
 
 def _column_warnings(plan: ImportPlan, source: dict[str, TableShape], target: dict[str, TableShape]) -> list[str]:

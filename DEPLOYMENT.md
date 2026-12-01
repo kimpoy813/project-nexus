@@ -283,6 +283,37 @@ uses (Vercel Blob):
   `SUPABASE_STORAGE_URL` or `--source-media-dir` the command says so instead of
   copying rows whose files would 404 afterwards.
 
+#### When the two schemas disagree
+
+A Supabase database that predates several migrations will fail the pre-flight
+check with a message like:
+
+```
+proposals_proposal needs campus, college, department, current_step, ... ,
+    which Supabase has no value for (NOT NULL on the target, no default)
+```
+
+That is the most likely first outcome, and it is deliberate: those columns are
+`NOT NULL` on Neon, the Supabase rows have no value for them, and inventing a
+value would make the copy look successful while producing unusable proposals.
+Nothing is written until every such table is resolved. Pick one:
+
+```sql
+-- 1. Give the column a default on Neon (keeps NOT NULL, works for status flags)
+ALTER TABLE proposals_proposal ALTER COLUMN status SET DEFAULT 'DRAFT';
+
+-- 2. Or relax it, if the application already tolerates an empty value
+ALTER TABLE proposals_proposal ALTER COLUMN campus DROP NOT NULL;
+
+-- 3. Or copy everything else now and handle those tables by hand later
+python manage.py import_supabase --clear-tables --skip-blocked
+```
+
+Option 3 is the normal route for a database whose schema moved a lot: accounts,
+campuses, colleges, departments and templates copy cleanly, and the handful of
+tables with new required fields get reviewed by hand. Use `--skip <table>` for
+an individual table instead of `--skip-blocked`.
+
 Afterwards verify with `python manage.py import_supabase --plan` (every table
 should report zero new rows), `curl -s https://<project>.vercel.app/healthz/`,
 sign in with an imported account, and open one proposal attachment. Then remove
