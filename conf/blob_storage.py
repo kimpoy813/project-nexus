@@ -68,6 +68,11 @@ PUBLIC_URL_TEMPLATE = "https://{store_id}.public.blob.vercel-storage.com"
 #: cache lifetime is safe and keeps Neon and the function warm-cache free.
 DEFAULT_CACHE_CONTROL_MAX_AGE = 86_400
 
+#: Access mode for uploads. A store is created public or private and the API
+#: rejects the other value, so ``BLOB_ACCESS`` overrides this when the store
+#: was created private.
+DEFAULT_BLOB_ACCESS = "public"
+
 DEFAULT_TIMEOUT_SECONDS = 30
 
 
@@ -337,7 +342,12 @@ class VercelBlobStorage(Storage):
         timeout=DEFAULT_TIMEOUT_SECONDS,
         client=None,
         oidc_token=None,
+        access=DEFAULT_BLOB_ACCESS,
     ):
+        # A Blob store has an access mode of its own (public or private), and
+        # the API rejects an upload that asks for the other one. Reads work
+        # either way, so only writes need this.
+        self.access = access
         self.token = token
         self.store_id = normalize_store_id(store_id) or token_store_id(token)
         self.base_url = (
@@ -380,6 +390,7 @@ class VercelBlobStorage(Storage):
             content_type=getattr(content, "content_type", "") or guess_content_type(name),
             add_random_suffix=self.add_random_suffix,
             cache_control_max_age=self.cache_control_max_age,
+            access=self.access,
         )
         pathname = result.get("pathname") or name
         return self._normalize(pathname)

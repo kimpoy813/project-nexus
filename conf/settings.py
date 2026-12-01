@@ -310,6 +310,9 @@ if MEDIA_STORAGE_PROVIDER == PROVIDER_VERCEL and MEDIA_STORAGE.is_usable:
             # Uploads get a random suffix (Vercel's own default), which makes
             # every file immutable and safe to cache forever at the CDN edge.
             "add_random_suffix": True,
+            # A Blob store is created public or private, and the API refuses an
+            # upload that asks for the other mode. Reads work either way.
+            "access": (os.environ.get("BLOB_ACCESS", "") or "public").strip(),
             "cache_control_max_age": int(
                 os.environ.get("BLOB_CACHE_CONTROL_MAX_AGE", "86400")
             ),
