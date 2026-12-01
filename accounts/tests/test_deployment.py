@@ -8,6 +8,7 @@ that lies about a dead database. These tests keep the three in sync.
 
 import json
 import pathlib
+import re
 import stat
 import subprocess
 
@@ -107,8 +108,22 @@ class EnvironmentDocumentationTests(SimpleTestCase):
             with self.subTest(variable=name):
                 self.assertIn(name, self.example)
 
-    def test_the_supabase_variables_are_no_longer_documented(self):
-        self.assertNotIn("SUPABASE_", self.example)
+    def test_the_only_supabase_settings_left_are_the_one_off_import(self):
+        """Supabase is no longer a runtime dependency, only an import source.
+
+        The application must never read ``SUPABASE_*`` again (storage and the
+        database are Neon + Vercel Blob now); only the one-off copy command may,
+        so any other variable name would mean a stale code path.
+        """
+        settings_source = (REPO_ROOT / "conf" / "settings.py").read_text()
+        self.assertNotIn("SUPABASE_", settings_source)
+
+        documented = set(re.findall(r"\bSUPABASE_[A-Z_]+\b", self.example))
+        self.assertTrue(documented)
+        self.assertTrue(
+            documented.issubset({"SUPABASE_DB_URL", "SUPABASE_STORAGE_URL", "SUPABASE_STORAGE_BUCKET", "SUPABASE_SERVICE_KEY"}),
+            documented,
+        )
 
     def test_boto3_is_only_an_optional_extra(self):
         requirement_lines = [

@@ -288,6 +288,26 @@ class OidcClientTests(SimpleTestCase):
         self.assertEqual(request.get_header("X-vercel-blob-store-id"), "abc123")
         self.assertTrue(client.uses_oidc)
 
+    def test_uploads_default_to_public_access(self):
+        client, opener = self.build_client("oidc-jwt-value", FakeResponse(200, b"{}"))
+
+        client.put("docs/a.pdf", b"%PDF-1.4")
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(request.get_header("X-vercel-blob-access"), "public")
+
+    def test_a_private_store_is_told_the_upload_is_private(self):
+        """Regression: the API answers 400 "Cannot use public access on a
+        private store", which is how the six office templates failed to
+        arrive the first time."""
+        opener = FakeOpener(FakeResponse(200, b"{}"))
+        client = BlobApiClient(store_id="store_abc123", oidc_token="jwt", opener=opener)
+
+        client.put("docs/a.pdf", b"%PDF-1.4", access="private")
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(request.get_header("X-vercel-blob-access"), "private")
+
     def test_the_token_is_resolved_for_every_request(self):
         tokens = iter(["first-token", "second-token"])
         client, opener = self.build_client(

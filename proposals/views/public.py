@@ -7,7 +7,6 @@ from details.models import SitePage
 from details.models import WorkflowPhase
 from details.views import build_subnav_items, build_visible_blocks
 from ..models import Proposal
-from .constants import STEP_LABELS, TOTAL_STEPS
 
 
 def _build_status_flow(choices, progress_map):
@@ -24,11 +23,14 @@ def _build_status_flow(choices, progress_map):
 def services_home(request):
     """The Services page.
 
-    Processes, the Template Library, and the office forms are no longer
-    queried here: each is a content block on the page, so its data comes from
-    ``build_visible_blocks`` via the source registry — one query, one renderer,
-    one place to edit. What stays is what genuinely belongs to this page: the
-    workflow phases and the status maps that drive real permissions.
+    Everything above Status tracking is now a content block on the page, so its
+    copy and data come from ``build_visible_blocks`` via the source registry -
+    one query, one renderer, one place to edit. That covers the workflow rings,
+    the process accordion, the Template Library, the office forms, and the
+    proposal checklist.
+
+    What stays here is what is behaviour rather than copy: the per-status
+    progress maps, which also decide which statuses a user may set.
     """
     # Status codes and progress maps stay in the model because they drive real
     # permissions; only the public presentation is admin-editable.
@@ -38,11 +40,11 @@ def services_home(request):
         "implementation": (Proposal.ImplementationStatus.choices, Proposal.IMPLEMENTATION_PROGRESS_MAP),
     }
 
+    # Only the status lifecycle still renders these; its cards show each phase's
+    # share plus how far its statuses have moved it.
     workflow_phases = []
-    weight_total = 0
     for phase in WorkflowPhase.ordered_visible():
         choices_map = status_flows.get(phase.key)
-        weight_total += phase.weight_percent
         workflow_phases.append({
             "key": phase.key,
             "label": phase.label,
@@ -58,18 +60,15 @@ def services_home(request):
     page = SitePage.get_for(SitePage.Slug.SERVICES)
     visible_blocks = build_visible_blocks(page)
 
-    subnav_items = []
+    # Anchors come from the blocks themselves, so a section the office hides or
+    # renames cannot leave a dead jump link behind. Only Status tracking is
+    # still appended by hand, because it is still part of this view.
+    subnav_items = build_subnav_items(visible_blocks)
     if workflow_phases:
-        subnav_items.append({"anchor": "workflow", "label": "Workflow"})
-    subnav_items.extend(build_subnav_items(visible_blocks))
-    subnav_items.append({"anchor": "proposal-wizard", "label": "Checklist"})
-    subnav_items.append({"anchor": "status-lifecycle", "label": "Tracking"})
+        subnav_items.append({"anchor": "status-lifecycle", "label": "Tracking"})
 
     context = {
         "workflow_phases": workflow_phases,
-        "workflow_weight_total": weight_total,
-        "wizard_steps": STEP_LABELS,
-        "total_wizard_steps": TOTAL_STEPS,
         "page": page,
         "visible_blocks": visible_blocks,
         "subnav_items": subnav_items,

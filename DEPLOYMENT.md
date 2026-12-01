@@ -225,6 +225,145 @@ Migrations are not automatically reversible. Take a Neon branch or snapshot
 before destructive schema work (`Neon → Branches → Create branch`), and check the
 SQL with `python manage.py sqlmigrate <app> <number>` first.
 
+### Copying the data over from Supabase
+
+`migrate` builds the schema; it does not carry a single row. The old Supabase
+database is imported separately, once, with `import_supabase`. It runs from a
+machine that can reach both databases (not from Vercel, and never from the
+build step).
+
+```bash
+# 1. Schema first. `--clear-tables` truncates it again below, but a missing
+#    table or column is an error rather than a silent loss of rows.
+DATABASE_URL="$(grep '^DATABASE_URL_UNPOOLED=' .env.production | cut -d= -f2-)" \
+  python manage.py migrate
+
+# 2. Look before writing: prints every table, its row count and the warnings.
+export SUPABASE_DB_URL="postgresql://postgres:PASSWORD@db.<ref>.supabase.co:5432/postgres"
+python manage.py import_supabase --plan
+
+# 3. Copy the rows, keeping every primary key, then the uploaded files.
+export SUPABASE_STORAGE_URL="https://<ref>.supabase.co"
+export SUPABASE_STORAGE_BUCKET=media          # if the file columns hold bare names
+python manage.py import_supabase --clear-tables --with-media
+```
+
+What the command guarantees, and why:
+
+- **Primary keys are kept.** Foreign keys, review history and the file
+  references in text columns keep pointing at the same rows. New ids are never
+  invented, so a child row cannot quietly attach itself to a different parent.
+- **A populated target is refused.** Step 1 already ran the migrations and the
+  build creates the first admin, so the target has rows. Pass `--clear-tables`
+  (empty the copied tables first — right after a fresh `migrate`) or `--merge`
+  (keep them and copy only what does not collide). Without one of them the
+  command stops instead of guessing.
+- **Parents arrive first.** Tables are ordered by their foreign keys; rows whose
+  parent is missing are retried after the rest of the table, which also covers
+  circular keys and self-referencing trees.
+- **Nothing on the Supabase side is written.** Every statement there is a
+  `SELECT`.
+- **A bad row does not lose a page.** Each batch is its own transaction; a batch
+  that fails is retried row by row, and a row that is still wrong is printed
+  with its primary key. Re-running with `--merge` continues where the run
+  stopped, because a copied id is skipped instead of duplicated.
+- **Ids keep incrementing.** After each table the id sequence is moved past the
+  highest copied id; without that the first new record would collide with the
+  imported data.
+
+The files are the second half of the migration. A `FileField` value is only a
+name or a URL, so the bytes have to be re-uploaded to the store this deployment
+uses (Vercel Blob):
+
+- `--with-media` downloads each referenced object from Supabase Storage and
+  stores it under the same name, so the database needs no change.
+- A backend that can only rename (Blob appends a random suffix when asked, S3
+  refuses to overwrite) is handled by writing the new name back into the column.
+- `SUPABASE_SERVICE_KEY` is only needed for a private bucket. Without
+  `SUPABASE_STORAGE_URL` or `--source-media-dir` the command says so instead of
+  copying rows whose files would 404 afterwards.
+
+#### Moving to Neon when nothing can reach Neon
+
+The 2026 move ran with one constraint the command above cannot satisfy on its
+own: the machine driving the migration could reach neither Supabase nor Neon.
+Rather than have a person run SQL by hand, each half went over the transport
+that already existed for it.  The result is reproducible, and worth knowing
+because it is the pattern to reuse:
+
+1. **Rows went server-to-server.** Supabase's database can dial out, so
+   `postgres_fdw` on the Supabase side imported the eleven empty Neon tables
+   into a `neon_stage` schema and a single transaction wrote them across:
+   `INSERT INTO neon_stage.<table> SELECT * FROM <table>`.  Neon's foreign keys
+   are `DEFERRABLE INITIALLY DEFERRED`, so one transaction carried a whole
+   relation graph regardless of order.  `setval(pg_get_serial_sequence(...))`
+   then moved each sequence past the copied ids.
+2. **Files went through the build.** A media store signs writes with the
+   deployer's credentials, which only exist inside a Vercel build, so
+   `deploy/supabase-media.json` names the objects and
+   `manage.py import_media_manifest` stores them, rewriting a column when the
+   store renames the object.  `scripts/vercel_build.sh` runs it on every deploy;
+   files already present are skipped, so it costs nothing after the first run.
+
+Verify from either side with the same comparison, which must report zero rows
+in both directions:
+
+```sql
+SELECT count(*) FROM (
+  (SELECT * FROM auth_user EXCEPT SELECT * FROM neon_stage.auth_user)
+  UNION ALL
+  (SELECT * FROM neon_stage.auth_user EXCEPT SELECT * FROM auth_user)
+) AS differing;
+```
+
+Two Supabase tables have no model on this side and are never copied:
+`details_homesdg` repeats `details_sustainabledevelopmentgoal` row for row, and
+`details_servicesectioncopy` is the copy that migration 0058 turns into editable
+Services blocks.  `import_supabase` names the migration that owns the second
+instead of asking for a blind `--skip`.
+
+#### When the two schemas disagree
+
+A Supabase database that predates several migrations will fail the pre-flight
+check with a message like:
+
+```
+proposals_proposal needs campus, college, department, current_step, ... ,
+    which Supabase has no value for (NOT NULL on the target, no default)
+```
+
+That is the most likely first outcome, and it is deliberate: those columns are
+`NOT NULL` on Neon, the Supabase rows have no value for them, and inventing a
+value would make the copy look successful while producing unusable proposals.
+Nothing is written until every such table is resolved. Pick one:
+
+```sql
+-- 1. Give the column a default on Neon (keeps NOT NULL, works for status flags)
+ALTER TABLE proposals_proposal ALTER COLUMN status SET DEFAULT 'DRAFT';
+
+-- 2. Or relax it, if the application already tolerates an empty value
+ALTER TABLE proposals_proposal ALTER COLUMN campus DROP NOT NULL;
+
+-- 3. Or copy everything else now and handle those tables by hand later
+python manage.py import_supabase --clear-tables --skip-blocked
+```
+
+Option 3 is the normal route for a database whose schema moved a lot: accounts,
+campuses, colleges, departments and templates copy cleanly, and the handful of
+tables with new required fields get reviewed by hand. Use `--skip <table>` for
+an individual table instead of `--skip-blocked`.
+
+Afterwards verify with `python manage.py import_supabase --plan` (every table
+should report zero new rows), `curl -s https://<project>.vercel.app/healthz/`,
+sign in with an imported account, and open one proposal attachment. Then remove
+`SUPABASE_*` from your shell and from the Vercel project.
+
+Useful switches: `--only <table>` / `--skip <table>` for a single table,
+`--batch-size` for very large tables, `--overwrite-media` to re-upload files
+that already exist, and `--media-only` to retry just the files. `django_migrations`
+and `django_session` are always skipped: the first describes Neon's own history,
+the second would be rejected by the new deployment's session keys.
+
 ---
 
 ## 7. Verify a deployment
