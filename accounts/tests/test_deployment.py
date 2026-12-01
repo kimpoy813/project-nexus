@@ -47,7 +47,12 @@ class VercelConfigurationTests(SimpleTestCase):
     def test_the_function_bundles_the_project_and_its_static_manifest(self):
         function = self.config["functions"]["api/index.py"]
 
-        self.assertEqual(function["runtime"], "python3.12")
+        # Vercel rejects a hand-written runtime here ("Function Runtimes must
+        # have a valid version"): the Python version comes from .python-version
+        # and the function is detected from api/. Asserting that nothing pins it
+        # keeps a well-meant edit from breaking the next deploy.
+        self.assertNotIn("runtime", function)
+        self.assertTrue((REPO_ROOT / ".python-version").read_text().startswith("3.12"))
         included = function["includeFiles"]
         # A brace-expanded glob keeps the bundled file list short.
         self.assertTrue(included.startswith("{"))

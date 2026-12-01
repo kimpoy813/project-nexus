@@ -65,8 +65,9 @@ cursors) and `manage.py check` reports a direct URL used on serverless.
    - `installCommand`: `bash scripts/vercel_install.sh`
    - `buildCommand`: `bash scripts/vercel_build.sh`
    - `outputDirectory`: `public`
-   - `api/index.py` as a `python3.12` function with `maxDuration` 60 and the
-     project + collected static files in its bundle
+   - `api/index.py` as the Python function, with `maxDuration` 60 and the
+     project + collected static files in its bundle (the interpreter version
+     comes from `.python-version`; Vercel rejects a `runtime` key here)
    - a rewrite that sends every non-`/static/` request to the function
 6. Add the environment variables below, then **Deploy**.
 
