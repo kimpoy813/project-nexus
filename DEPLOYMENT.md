@@ -78,7 +78,9 @@ cursors) and `manage.py check` reports a direct URL used on serverless.
    - `outputDirectory`: `public`
    - `api/index.py` as the Python function, with `maxDuration` 60 and the
      project + collected static files in its bundle (the interpreter version
-     comes from `.python-version`; Vercel rejects a `runtime` key here)
+     comes from `.python-version`, which must name a **minor** version such as
+     `3.12` — an exact patch Vercel's uv does not have fails the function build
+     with `No interpreter found`; Vercel also rejects a `runtime` key here)
    - a rewrite that sends every non-`/static/` request to the function
 6. Add the environment variables below, then **Deploy**.
 
