@@ -32,14 +32,17 @@ ignore:
   - "media/**"
   - "docs/**"
 
-patterns:
-  # The analyzer's own runtime does not install Django, psycopg or python-docx,
-  # so every `import django` looked like a phantom dependency (557 findings).
-  # The packages are declared in requirements.txt and covered by the test suite;
-  # the rule stays enabled for genuinely undeclared imports.
-  disabled:
-    - runtime_unavailable_dependency
+# The analyzer imports the project's dependencies to decide whether an import is
+# real, declared, or phantom: run it in an environment where
+# `pip install -r requirements.txt` has been done, or it reports every Django
+# import as `runtime_unavailable_dependency` (310 findings, score 23.4 instead of
+# 13.5). That is a property of the runtime, not of the code, and it cannot be
+# turned off here — `patterns.disabled` only accepts registered pattern ids, and
+# `runtime_unavailable_dependency` is not one. `scripts/quality_gate.py` refuses
+# to report a score when it sees those findings, so an environment mistake cannot
+# be mistaken for a regression.
 
+patterns:
   # A Django view that validates a form, authorises the request and branches on
   # the workflow stage exceeds complexity 10 without being hard to read. The
   # thresholds below still flag the functions that need splitting.

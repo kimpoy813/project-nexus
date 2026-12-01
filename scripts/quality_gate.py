@@ -36,6 +36,17 @@ ABSOLUTE_CEILING = 30.0
 #: Findings that must never be introduced at all.
 FAILING_SEVERITIES = {"critical"}
 
+#: Findings that mean the analyzer could not see the project's dependencies, so
+#: its score is meaningless (and its baseline must not be recorded).
+ENVIRONMENT_PATTERNS = {
+    "runtime_unavailable_dependency": (
+        "the analyzer could not import this project's dependencies, so every\n"
+        "    framework import looks undeclared. Run the gate in an environment with\n"
+        "    them installed:\n"
+        "        pip install -r requirements.txt -r requirements-quality.txt"
+    ),
+}
+
 
 def find_detector():
     """Return the detector executable, or exit with an install hint."""
@@ -81,6 +92,15 @@ def summarise(data):
             severities[issue.get("severity", "unknown")] += 1
             patterns[issue.get("pattern_id", "unknown")] += 1
     return round(float(data.get("weighted_deficit_score", 0.0)), 2), severities, patterns
+
+
+def environment_problem(patterns):
+    """Return why this run cannot be compared to a baseline, or ``None``."""
+    for pattern_id, hint in ENVIRONMENT_PATTERNS.items():
+        count = patterns.get(pattern_id)
+        if count:
+            return f"{count} x {pattern_id}: {hint}"
+    return None
 
 
 def load_baseline():
@@ -141,6 +161,14 @@ def main():
 
     if args.report:
         print_report(data, score, severities, patterns)
+
+    # A missing dependency is not a regression, and recording it as a baseline
+    # would let the next real regression pass. Stop before either.
+    problem = environment_problem(patterns)
+    if problem:
+        print("slop gate: the analysis ran in an incomplete environment")
+        print(f"  FAIL {problem}")
+        return 1
 
     if args.update:
         payload = write_baseline(score, data)

@@ -66,7 +66,9 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - run: pip install -r requirements-quality.txt
+      # The analyzer imports the project's dependencies to tell a declared
+      # import from a phantom one, so it needs the same environment as the app.
+      - run: pip install -r requirements.txt -r requirements-quality.txt
       - name: AI-SLOP gate
         run: |
           set -o pipefail

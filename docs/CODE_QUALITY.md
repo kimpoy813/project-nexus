@@ -14,7 +14,7 @@ edits anything unless you pass `--fix`.
 ## Running it
 
 ```bash
-pip install -r requirements-quality.txt
+pip install -r requirements.txt -r requirements-quality.txt
 
 python scripts/quality_gate.py --report   # the CI gate, with a summary
 slop-detector --project .                 # full report in the terminal
@@ -27,6 +27,7 @@ slop-detector --project --format ai-md .  # a Markdown work order for an agent
 
 | Rule | Effect |
 | --- | --- |
+| no `runtime_unavailable_dependency` findings | the analysis must see the project's dependencies, or no score is reported |
 | weighted deficit score ≤ baseline + 1.5 | stops slow decay between commits |
 | weighted deficit score ≤ 30 | hard ceiling, even without a baseline |
 | no `critical` findings | a critical finding fails the gate outright |
@@ -50,11 +51,14 @@ CI runs the same script in the `quality` job of
   `static/vendor`, `public`, `staticfiles`, `**/migrations/**`) and Django
   `tests_*.py` / `accounts/tests/**`. Migrations are generated files; tests
   legitimately repeat `setUp` bodies.
-- **`patterns.disabled: runtime_unavailable_dependency`** — the analyser's own
-  runtime has no Django, psycopg or python-docx installed, so every framework
-  import was reported as an undeclared dependency (557 findings, all false
-  positives). The packages are declared in `requirements.txt` and imported by
-  the test suite, so the signal added nothing here.
+- **Nothing is disabled.** The first scan reported 557
+  `runtime_unavailable_dependency` findings because the analyser's own runtime
+  had no Django installed: it can only tell a declared import from a phantom one
+  when the packages are importable. Installing `requirements.txt` first removes
+  all of them, which is what CI does. `patterns.disabled` cannot cover this —
+  it only accepts registered pattern ids — so `scripts/quality_gate.py` fails
+  with an install hint whenever those findings appear, instead of reporting a
+  meaningless score.
 - **`god_function`** thresholds raised to complexity 20 / 120 lines and
   **`nested_complexity`** to depth 5 / complexity 40: a Django view that
   authorises a request, validates a form and branches on workflow state is long
