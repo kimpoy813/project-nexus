@@ -83,6 +83,29 @@ python manage.py check_file_storage                # full check, talks to the st
 python manage.py check_file_storage --config-only  # settings only, no network
 ```
 
+## Moving the data out of Supabase
+
+The database and storage moved to Neon and Vercel Blob, but the rows and the
+uploaded files do not move with `migrate`. `python manage.py import_supabase`
+copies them once, from a machine that can reach both databases — see
+[`DEPLOYMENT.md`](DEPLOYMENT.md) §6 for the full procedure.
+
+```bash
+python manage.py import_supabase --plan                        # what would be copied
+python manage.py import_supabase --clear-tables --with-media   # copy rows and files
+```
+
+- `accounts/supabase_migration.py` holds the copy engine: schema inspection,
+  dependency order, primary-key-preserving batch inserts with a row-by-row
+  retry, sequence resync, and the file re-upload that rewrites a column when the
+  new store has to rename a file.
+- The source is only ever read. The target refuses to start unless it is empty
+  or you pass `--clear-tables` / `--merge`, because copying into populated
+  tables detaches child rows from their parents without an error.
+- `SUPABASE_DB_URL`, `SUPABASE_STORAGE_URL`, `SUPABASE_STORAGE_BUCKET` and
+  `SUPABASE_SERVICE_KEY` are the only Supabase variables left, they are
+  documented in `.env.example`, and the Vercel build never reads them.
+
 ## Deployment health and checks
 
 ```bash
@@ -113,6 +136,7 @@ curl -s https://your-domain.com/healthz/   # database + storage status as JSON
 | `accounts/tests/test_blob_storage.py` | The Blob backend: request headers, retries, URL building, read/delete, error translation |
 | `accounts/tests/test_database_config.py` | Neon URL normalization, pooler detection, serverless connection settings |
 | `accounts/tests/test_deployment.py` | `vercel.json`, the build scripts, `/healthz/`, deployment checks and upload limits |
+| `accounts/tests/test_supabase_import.py` | The Supabase → Neon copy: dependency order, primary keys, conflicts, row retries, sequence resync, file re-upload and reference rewrite |
 | `accounts/tests/test_process_reordering.py` | Extension Process steps: nesting to any depth, parent-first saves, the drag reorder endpoint, public rendering |
 | `tests/process-steps.test.cjs` | Outline maths for the nested step editor (`node --test tests/*.test.cjs`) |
 | `accounts/tests/test_toasts.py` | Toasts: every page mounts the toaster, messages reach it, no native alerts, no leaked `{# #}` comment |
