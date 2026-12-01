@@ -29,3 +29,56 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run --settings=conf.settings_test
       - run: python manage.py test --settings=conf.settings_test
       - run: python manage.py collectstatic --noinput
+
+  # The Vercel build runs the same script on the platform; running it here
+  # catches a broken build step before a deploy fails.
+  vercel-build:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-only-secret-key-not-used-for-deployment
+      DEBUG: 'False'
+      RUN_MIGRATIONS: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: bash scripts/vercel_install.sh
+      - run: bash scripts/vercel_build.sh
+      - name: The published static tree must exist
+        run: test -f public/static/goey/toaster.js
+      - name: Generated assets must match their sources
+        run: git diff --exit-code -- static/goey static/vendor static/css/nexus-utilities.css
+
+  # AI-SLOP detection: a ratchet on the recorded baseline rather than a single
+  # absolute threshold. See docs/CODE_QUALITY.md.
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      # The analyzer imports the project's dependencies to tell a declared
+      # import from a phantom one, so it needs the same environment as the app.
+      - run: pip install -r requirements.txt -r requirements-quality.txt
+      - name: AI-SLOP gate
+        run: |
+          set -o pipefail
+          ai-slop-detector --version | tee slop-gate.log
+          python --version | tee -a slop-gate.log
+          python scripts/quality_gate.py --report 2>&1 | tee -a slop-gate.log
+      - name: Keep the gate output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slop-gate
+          path: slop-gate.log
+          if-no-files-found: warn

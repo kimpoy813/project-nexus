@@ -70,7 +70,7 @@ rather than something to do unannounced.
 
 `git ls-files media/ | wc -l` → 47
 
-`.gitignore` excludes `media/`, but these predate the rule. Production uses Supabase Storage, so
+`.gitignore` excludes `media/`, but these predate the rule. Production uses Vercel Blob, so
 these are dead weight that will keep growing if anyone commits before the ignore takes effect.
 
 **Status:** untracked via `git rm -r --cached media/`, with the owner's approval to start the

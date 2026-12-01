@@ -1,0 +1,4 @@
+# Static quality analysis used by `python scripts/quality_gate.py` and the
+# `quality` job in .github/workflows/checks.yml. Kept out of requirements.txt
+# because the application never imports it (and Vercel should not install it).
+ai-slop-detector>=3.19,<4

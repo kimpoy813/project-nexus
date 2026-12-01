@@ -27,7 +27,7 @@ class UploadStorageErrorMiddlewareTests(TestCase):
             "photo": SimpleUploadedFile("staff.jpg", b"not a real image", content_type="image/jpeg"),
         }
 
-    @override_settings(MEDIA_STORAGE_CONFIGURATION_ERROR="Supabase file storage is incomplete.")
+    @override_settings(MEDIA_STORAGE_CONFIGURATION_ERROR="Vercel Blob storage is incomplete.")
     def test_incomplete_storage_blocks_other_upload_pages_before_any_record_is_created(self):
         with patch("accounts.views.content.Personnel.objects.create") as create:
             response = self.client.post(

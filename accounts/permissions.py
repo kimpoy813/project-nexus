@@ -319,8 +319,12 @@ def can_view_proposal(user, proposal):
     )
 
 
-def can_manage_proposal_phase(user, proposal=None):
-    """Who may advance the MOA and implementation trackers."""
+def can_manage_proposal_phase(user, _proposal=None):
+    """Who may advance the MOA and implementation trackers.
+
+    The capability is role-based, so the proposal argument is accepted only so
+    call sites can pass one uniformly; it does not scope the decision.
+    """
     from details.models import RoleCapability
 
     if not getattr(user, "is_authenticated", False):

@@ -89,7 +89,36 @@ class StyledFormMixin:
                 widget.attrs["class"] = f"{existing} {self.text_input_classes}".strip()
 
 
-class DocumentTemplateForm(StyledFormMixin, forms.ModelForm):
+class TemplateLibraryFormMixin(StyledFormMixin):
+    """Shared field styling for the two Template Library forms.
+
+    Both forms upload a ``file`` and toggle ``is_active``; they previously
+    carried identical ``__init__`` methods that styled exactly those fields.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.apply_styled_widgets()
+        self.fields["file"].widget.attrs["class"] = (
+            "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm"
+        )
+        self.fields["is_active"].widget.attrs["class"] = "sr-only peer"
+        # Replacing the file is optional once the row exists.
+        if self.instance and self.instance.pk:
+            self.fields["file"].required = False
+
+
+class TrimmedTemplateTextMixin:
+    """Trim the free-text fields shared by the template forms."""
+
+    def clean_notes(self):
+        return (self.cleaned_data.get("notes") or "").strip()
+
+    def clean_title(self):
+        return (self.cleaned_data.get("title") or "").strip()
+
+
+class DocumentTemplateForm(TemplateLibraryFormMixin, TrimmedTemplateTextMixin, forms.ModelForm):
     """Validate the Template Library input before it reaches storage/database."""
 
     class Meta:
@@ -99,21 +128,6 @@ class DocumentTemplateForm(StyledFormMixin, forms.ModelForm):
             "description": forms.Textarea(attrs={"rows": 4}),
         }
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.apply_styled_widgets()
-        self.fields["file"].widget.attrs["class"] = (
-            "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm"
-        )
-        self.fields["is_active"].widget.attrs["class"] = "sr-only peer"
-
-        # Replacing the file is optional when changing an existing template.
-        if self.instance and self.instance.pk:
-            self.fields["file"].required = False
-
-    def clean_title(self):
-        return (self.cleaned_data.get("title") or "").strip()
-
     def clean_version_label(self):
         return (self.cleaned_data.get("version_label") or "").strip()
 
@@ -121,7 +135,7 @@ class DocumentTemplateForm(StyledFormMixin, forms.ModelForm):
         return (self.cleaned_data.get("description") or "").strip()
 
 
-class ProposalTemplateReplacementForm(forms.Form):
+class ProposalTemplateReplacementForm(TrimmedTemplateTextMixin, forms.Form):
     """Upload a replacement for one bundled proposal document template.
 
     Each slot (Form 1 DOCX, Training Design, work plan XLSX, ...) expects a
@@ -145,9 +159,6 @@ class ProposalTemplateReplacementForm(forms.Form):
         self.fields["file"].widget.attrs["class"] = (
             "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm"
         )
-
-    def clean_notes(self):
-        return (self.cleaned_data.get("notes") or "").strip()
 
     def clean(self):
         from proposals.template_store import TEMPLATE_FILES
@@ -212,7 +223,7 @@ def _validate_slot_upload(form, slot_key, upload):
     return True
 
 
-class ProposalTemplateEditForm(forms.Form):
+class ProposalTemplateEditForm(TrimmedTemplateTextMixin, forms.Form):
     """Edit one built-in template slot: its note and, optionally, its file.
 
     Leaving the picker empty keeps whichever copy is live right now, so an
@@ -243,9 +254,6 @@ class ProposalTemplateEditForm(forms.Form):
         )
         self.fields["file"].required = not has_override
 
-    def clean_notes(self):
-        return (self.cleaned_data.get("notes") or "").strip()
-
     def clean(self):
         cleaned = super().clean()
         upload = cleaned.get("file")
@@ -274,7 +282,7 @@ class MultipleFileField(forms.FileField):
         return [single_file_clean(data, initial)]
 
 
-class CustomProposalTemplateUploadForm(forms.Form):
+class CustomProposalTemplateUploadForm(TrimmedTemplateTextMixin, forms.Form):
     """Add template files the office will use before any code reads them."""
 
     files = MultipleFileField()
@@ -297,9 +305,6 @@ class CustomProposalTemplateUploadForm(forms.Form):
             "focus:ring-2 focus:ring-primary focus:border-primary outline-none"
         )
 
-    def clean_notes(self):
-        return (self.cleaned_data.get("notes") or "").strip()
-
     def clean_files(self):
         from proposals.template_store import custom_file_problem
 
@@ -317,7 +322,7 @@ class CustomProposalTemplateUploadForm(forms.Form):
         return uploads
 
 
-class CustomProposalTemplateForm(StyledFormMixin, forms.ModelForm):
+class CustomProposalTemplateForm(TemplateLibraryFormMixin, TrimmedTemplateTextMixin, forms.ModelForm):
     """Add or edit one template file the office keeps in the system."""
 
     class Meta:
@@ -326,24 +331,6 @@ class CustomProposalTemplateForm(StyledFormMixin, forms.ModelForm):
         widgets = {
             "notes": forms.Textarea(attrs={"rows": 4}),
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.apply_styled_widgets()
-        self.fields["file"].widget.attrs["class"] = (
-            "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm"
-        )
-        self.fields["is_active"].widget.attrs["class"] = "sr-only peer"
-
-        # Replacing the file is optional once the template exists.
-        if self.instance and self.instance.pk:
-            self.fields["file"].required = False
-
-    def clean_title(self):
-        return (self.cleaned_data.get("title") or "").strip()
-
-    def clean_notes(self):
-        return (self.cleaned_data.get("notes") or "").strip()
 
     def clean(self):
         from proposals.template_store import custom_file_problem
@@ -383,6 +370,10 @@ class CustomProposalTemplateForm(StyledFormMixin, forms.ModelForm):
         return instance
 
 
+class UniqueUsernameMixin:
+    """Reject a username another account already uses (case-insensitively)."""
+
+
 class CampusStructureMixin:
     def setup_dependent_choices(self):
         campus = None
@@ -398,6 +389,27 @@ class CampusStructureMixin:
         self.fields["campus"].choices = [("", "Select Campus")] + get_campus_choices()
         self.fields["college"].choices = [("", "Select College (Optional)")] + get_college_choices(campus)
         self.fields["department"].choices = [("", "Select Department (Optional)")] + get_department_choices(campus, college)
+
+    def clean(self):
+        """Attach the campus/college/department errors to their fields.
+
+        Register, profile and admin-user forms all need this; the copy-pasted
+        ``try/except`` block they each carried is gone.
+        """
+        cleaned_data = super().clean()
+        try:
+            self.clean_campus_college_department()
+        except ValidationError as error:
+            self._add_campus_errors(error)
+        return cleaned_data
+
+    def _add_campus_errors(self, error):
+        message_dict = getattr(error, "message_dict", None)
+        if not message_dict:
+            raise error
+        for field, messages in message_dict.items():
+            for message in messages if isinstance(messages, list) else [messages]:
+                self.add_error(field, message)
 
     def clean_campus_college_department(self):
         campus = self.cleaned_data.get("campus", "") or ""
@@ -420,7 +432,7 @@ class CampusStructureMixin:
         return campus, college, department
 
 
-class RegisterForm(StyledFormMixin, CampusStructureMixin, forms.ModelForm):
+class RegisterForm(UniqueUsernameMixin, StyledFormMixin, CampusStructureMixin, forms.ModelForm):
     full_name = forms.CharField(max_length=150, required=True)
     email = forms.EmailField(required=True)
     campus = forms.ChoiceField(required=True)
@@ -463,12 +475,6 @@ class RegisterForm(StyledFormMixin, CampusStructureMixin, forms.ModelForm):
             password_widget_attrs(match=self["password"].auto_id)
         )
         self.fields["confirm_password"].widget.attrs["placeholder"] = "Confirm password"
-
-    def clean_username(self):
-        username = (self.cleaned_data.get("username") or "").strip()
-        if User.objects.filter(username__iexact=username).exists():
-            raise ValidationError("This username is already taken.")
-        return username
 
     def clean_email(self):
         email = (self.cleaned_data.get("email") or "").strip().lower()
@@ -530,23 +536,8 @@ class ProfileUpdateForm(StyledFormMixin, CampusStructureMixin, forms.ModelForm):
 
         self.fields["full_name"].widget.attrs["placeholder"] = "Enter full name"
 
-    def clean(self):
-        cleaned_data = super().clean()
 
-        try:
-            self.clean_campus_college_department()
-        except ValidationError as e:
-            if hasattr(e, "message_dict"):
-                for field, messages in e.message_dict.items():
-                    for message in messages if isinstance(messages, list) else [messages]:
-                        self.add_error(field, message)
-            else:
-                raise
-
-        return cleaned_data
-
-
-class AdminCreateUserForm(StyledFormMixin, CampusStructureMixin, forms.Form):
+class AdminCreateUserForm(UniqueUsernameMixin, StyledFormMixin, CampusStructureMixin, forms.Form):
     username = forms.CharField(max_length=150, required=True)
     email = forms.EmailField(required=False)
     password = forms.CharField(
@@ -574,12 +565,6 @@ class AdminCreateUserForm(StyledFormMixin, CampusStructureMixin, forms.Form):
         self.fields["password"].widget.attrs["placeholder"] = "Enter password"
         self.fields["full_name"].widget.attrs["placeholder"] = "Enter full name"
 
-    def clean_username(self):
-        username = (self.cleaned_data.get("username") or "").strip()
-        if User.objects.filter(username__iexact=username).exists():
-            raise ValidationError("This username is already taken.")
-        return username
-
     def clean_email(self):
         email = (self.cleaned_data.get("email") or "").strip().lower()
         if email and User.objects.filter(email__iexact=email).exists():
@@ -592,21 +577,6 @@ class AdminCreateUserForm(StyledFormMixin, CampusStructureMixin, forms.Form):
         if role not in allowed_roles:
             raise ValidationError("Invalid role selected.")
         return role
-
-    def clean(self):
-        cleaned_data = super().clean()
-
-        try:
-            self.clean_campus_college_department()
-        except ValidationError as e:
-            if hasattr(e, "message_dict"):
-                for field, messages in e.message_dict.items():
-                    for message in messages if isinstance(messages, list) else [messages]:
-                        self.add_error(field, message)
-            else:
-                raise
-
-        return cleaned_data
 
 
 class NexusPasswordResetForm(PasswordResetForm, StyledFormMixin):

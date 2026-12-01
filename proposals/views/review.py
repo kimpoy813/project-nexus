@@ -1037,9 +1037,9 @@ def _build_clear_summary_docx(*, proposal: Proposal, points):
             pf.space_after = Pt(0)
             try:
                 pf.tab_stops.add_tab_stop(Pt(80))  # align comment text
-            except (AttributeError, ValueError):
+            except (AttributeError, ValueError) as exc:
                 # Some paragraph styles do not expose tab stops; cosmetic only.
-                pass
+                logger.debug("Skipping the comment tab stop: %s", exc)
 
         # Replace [Comments] run text WITHOUT resetting paragraph.runs
         first_text = f"1.	{points[0]}"

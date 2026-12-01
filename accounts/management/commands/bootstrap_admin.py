@@ -1,8 +1,9 @@
 """Create or update a superuser/admin account non-interactively.
 
-Render's free web-service tier has no shell access, so `createsuperuser`
-can't be run interactively after deploy. This command is meant to be added
-to the build step instead. It is idempotent and driven entirely by
+Serverless platforms (Vercel) and other hosts without shell access cannot run
+`createsuperuser` interactively after a deploy, and a database restored from a
+backup may have no admin at all. This command runs as part of the build step
+(`scripts/vercel_build.sh`) instead. It is idempotent and driven entirely by
 environment variables, so it is safe to run on every deploy:
 
 - If none of the DJANGO_SUPERUSER_* variables are set, it does nothing.

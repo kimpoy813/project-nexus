@@ -1,17 +1,17 @@
 # Core framework
 Django>=5.1,<6.0
 
-# Production server and static files
+# WSGI fallback server (local/self-hosted); Vercel runs api/index.py instead
 gunicorn>=22.0
 whitenoise>=6.7
 
-# PostgreSQL via DATABASE_URL
+# PostgreSQL on Neon (psycopg 3 binary wheels work on Vercel's runtime)
 psycopg[binary]>=3.2
-dj-database-url>=2.2
 
-# Supabase Storage via S3-compatible API
-django-storages[s3]>=1.14
-boto3>=1.34
+# Uploaded media: Vercel Blob needs no extra package (conf/blob_storage.py uses
+# urllib). S3-compatible buckets need the optional pair below:
+#   pip install "django-storages[s3]"
+# They are intentionally not required, so Vercel deployments never carry boto3.
 
 # Existing app dependencies used by imports
 django-ckeditor-5>=0.2.15

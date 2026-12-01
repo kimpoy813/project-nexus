@@ -124,8 +124,11 @@ logger = logging.getLogger(__name__)
 def _choices(query):
     try:
         return [(value, value) for value in query.values_list("name", flat=True).order_by("name") if value]
-    except DatabaseError:
-        logger.warning("Organizational choices are unavailable.", exc_info=True)
+    except DatabaseError as exc:
+        # Expected before the tables exist (a fresh build runs `check` before
+        # `migrate`), so this is not a traceback-worthy failure: the choices
+        # render empty and the next request, after migrations, has them.
+        logger.info("Organizational choices are unavailable: %s", exc)
         return []
 
 

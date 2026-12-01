@@ -1,5 +1,7 @@
 from django import forms
 from django.contrib import admin
+
+from accounts.admin_utils import ReadOnlyAuditAdmin
 from .models import (
     PageContentLog,
     Personnel, Activity, ProcessStep, Target, ExtensionProcess,
@@ -106,7 +108,7 @@ class WorkflowPhaseAdmin(admin.ModelAdmin):
 
 
 @admin.register(PageContentLog)
-class PageContentLogAdmin(admin.ModelAdmin):
+class PageContentLogAdmin(ReadOnlyAuditAdmin):
     """Read-only audit trail (edits are made from the Admin Dashboard)."""
     list_display = ('created_at', 'action', 'page_slug', 'target_label', 'summary', 'changed_by')
     list_filter = ('action', 'page_slug')
@@ -114,12 +116,3 @@ class PageContentLogAdmin(admin.ModelAdmin):
     date_hierarchy = 'created_at'
     readonly_fields = ('action', 'page_slug', 'section_id', 'target_label',
                        'summary', 'before', 'after', 'changed_by', 'created_at')
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False

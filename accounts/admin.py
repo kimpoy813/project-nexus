@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from .admin_utils import ReadOnlyAuditAdmin, SingletonAdmin
 from .models import Profile, Signatory, SiteConfiguration, SiteConfigurationLog, Campus, College, Department
 from details.models import (
     AccomplishmentReport, AccomplishmentTargetEntry, DocumentTemplate, DynamicFormTemplate,
@@ -23,28 +24,19 @@ class SignatoryAdmin(admin.ModelAdmin):
 
 
 @admin.register(SiteConfiguration)
-class SiteConfigurationAdmin(admin.ModelAdmin):
+class SiteConfigurationAdmin(SingletonAdmin):
     list_display = ("site_name", "maintenance_mode", "registration_enabled", "announcement_enabled", "updated_at")
     readonly_fields = ("updated_at",)
 
     def has_add_permission(self, request):
         return not SiteConfiguration.objects.exists()
 
-    def has_delete_permission(self, request, obj=None):
-        return False
-
 
 @admin.register(SiteConfigurationLog)
-class SiteConfigurationLogAdmin(admin.ModelAdmin):
+class SiteConfigurationLogAdmin(ReadOnlyAuditAdmin):
     list_display = ("summary", "changed_by", "created_at")
     readonly_fields = ("changed_by", "summary", "before", "after", "created_at")
     search_fields = ("summary", "changed_by__username", "changed_by__profile__full_name")
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
 
 
 class DynamicFormFieldInline(admin.TabularInline):

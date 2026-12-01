@@ -1,292 +1,288 @@
-# NExUS Deployment Guide: PostgreSQL + Supabase Storage
+# NExUS Deployment Guide: Vercel + Neon
 
-For Hostinger VPS deployment, see [the Hostinger guide](deploy/hostinger/README.md).
+NExUS is a Django application. In production it runs as:
 
-This project should use **PostgreSQL for database records** and **Supabase Storage for uploaded files** in production.
-
-## 0. Quick start: Render + Supabase
-
-This is the fastest path to a live, publicly reachable deployment. The repo already
-ships `render.yaml` and `build.sh` for this.
-
-1. **Create a Supabase project** at [supabase.com](https://supabase.com) (free tier is fine
-   to start). You'll use it for both the Postgres database and file storage.
-2. **Get the database connection string:** Supabase dashboard → **Project Settings → Database
-   → Connection string**. Render's outbound network is IPv4-only, and Supabase's *direct*
-   connection is IPv6-only unless you pay for the IPv4 add-on — so copy the **Session pooler**
-   connection string (port `5432`), not the "Direct connection" one. It looks like:
-   `postgresql://postgres.xxxx:PASSWORD@aws-0-region.pooler.supabase.com:5432/postgres`.
-3. **Create a public Storage bucket** (e.g. `nexus-media`) and, on **Project Settings → Storage
-   → S3**, copy the endpoint + region and create an S3 access key pair — see section 3 below
-   for the exact values and the mistakes that break uploads.
-4. **Push this repo to your own GitHub account** if you haven't already (Render deploys from
-   a repo you control).
-5. On [Render](https://render.com), click **New → Blueprint**, point it at your repo, and it
-   will read `render.yaml` automatically. Render will prompt you to fill in the variables
-   marked `sync: false` — that's where you paste the Supabase connection string and keys from
-   steps 2–3, plus your domain and the `DJANGO_SUPERUSER_*` values described in section 2.
-6. Click **Apply**. Render runs `build.sh`, which installs dependencies, collects static
-   files, runs migrations, and — because you set `DJANGO_SUPERUSER_*` — creates your first
-   admin account automatically. This matters because **Render's free web-service tier has no
-   shell access**, so there's no interactive `createsuperuser` step available after deploy.
-7. Once the deploy is live, log in at `https://your-service.onrender.com/login/` with the
-   `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_PASSWORD` you set, then rotate that password
-   from the admin dashboard.
-
-Notes specific to Render's free tier:
-- The instance **spins down after 15 minutes of inactivity** and takes ~30–60s to wake up on
-  the next request — expected, not a bug.
-- Its filesystem is **ephemeral**: anything not in Postgres or Supabase Storage (e.g. a local
-  `db.sqlite3` or `media/` folder) is wiped on every redeploy/restart. This is exactly why
-  production must use `DATABASE_URL` (Postgres) and `USE_SUPABASE_STORAGE=True` — never the
-  local defaults.
-- There's no SSH/Shell tab on the free tier, so any one-off admin task (creating more admins,
-  fixing data) has to go through the app's own admin dashboard/Django admin, not the command
-  line. `manage.py bootstrap_admin` (see below) exists specifically to work around this for the
-  *first* account.
-
-## 1. Install dependencies
-
-Local setup:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-On a hosting provider, the platform should run:
-
-```bash
-pip install -r requirements.txt
-```
-
-## 2. PostgreSQL database
-
-Create a PostgreSQL database on your host or Supabase. Set the connection string as:
-
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME
-```
-
-Run migrations:
-
-```bash
-python manage.py migrate
-```
-
-If starting fresh, create an admin account. If you have shell access (local dev, or a paid
-Render/other plan), the interactive command works as usual:
-
-```bash
-python manage.py createsuperuser
-```
-
-If you don't have shell access after deploy (e.g. Render's free tier), use the non-interactive
-`bootstrap_admin` management command instead, driven by environment variables. It's already
-wired into `build.sh`, so simply setting these three variables on your host is enough — the
-account is created automatically on the next deploy:
-
-```env
-DJANGO_SUPERUSER_USERNAME=your-admin-username
-DJANGO_SUPERUSER_EMAIL=you@example.com
-DJANGO_SUPERUSER_PASSWORD=a-strong-password
-```
-
-`bootstrap_admin` is idempotent: if the user already exists it leaves it untouched by default.
-To force-reset an existing account's password/role on the next deploy, also set
-`DJANGO_SUPERUSER_UPDATE_EXISTING=True` (or pass `--update-existing` when running it by hand),
-then unset it again afterwards. Once you can log in, prefer rotating credentials through the
-admin dashboard rather than leaving superuser passwords in host environment variables long-term.
-
-## 3. Supabase Storage for uploaded files
-
-PostgreSQL is not used for file uploads. Uploaded files should go to Supabase Storage.
-
-In Supabase:
-
-1. Create a project.
-2. Go to **Storage → New bucket**, create a bucket, for example: `nexus-media`, and turn on
-   **Public bucket**. Uploaded files are served straight from
-   `/storage/v1/object/public/nexus-media/...`, and Supabase's S3 API does not implement ACLs,
-   so a public bucket is what makes the generated links work. (Keep a private bucket only if
-   you plan to proxy every download yourself — this project does not.)
-3. Go to **Project Settings → Storage → S3** (the S3 configuration page) and copy the
-   **endpoint** and the **region** shown there. The endpoint always ends in `/storage/v1/s3`:
-   `https://PROJECT_REF.supabase.co/storage/v1/s3`. Supabase also serves the faster
-   `https://PROJECT_REF.storage.supabase.co/storage/v1/s3` host; **either host works** (both
-   serve the S3 API and the public object route), but the endpoint must **never** contain the
-   bucket name.
-4. On the same page create an **S3 access key pair** (Access key ID + Secret access key).
-   These are separate from the project's `anon` / `service_role` API keys — pasting a JWT
-   there is the most common setup mistake.
-5. Add these environment variables to your host, using the values copied in steps 2–4:
-
-```env
-USE_SUPABASE_STORAGE=True
-SUPABASE_STORAGE_BUCKET=nexus-media
-SUPABASE_S3_ENDPOINT_URL=https://PROJECT_REF.supabase.co/storage/v1/s3
-SUPABASE_S3_ACCESS_KEY_ID=your-access-key
-SUPABASE_S3_SECRET_ACCESS_KEY=your-secret-key
-SUPABASE_S3_REGION_NAME=your-project-region
-SUPABASE_STORAGE_PUBLIC_URL=https://PROJECT_REF.supabase.co/storage/v1/object/public/nexus-media
-```
-
-Rules that the settings module enforces (a violation keeps the S3 backend switched off and
-blocks new uploads with an actionable message instead of failing mid-upload):
-
-| Value | Must look like | Common mistake |
+| Piece | Runs on | Notes |
 | --- | --- | --- |
-| `SUPABASE_S3_ENDPOINT_URL` | `https://PROJECT_REF.supabase.co/storage/v1/s3` | no `https://`, bucket appended, or the `/storage/v1/object/...` URL pasted instead |
-| `SUPABASE_STORAGE_BUCKET` | plain bucket name, e.g. `nexus-media` | pasting the URL or the placeholder |
-| `SUPABASE_S3_REGION_NAME` | exactly the region shown on the S3 page | leaving a placeholder, or a region from another project |
-| `SUPABASE_STORAGE_PUBLIC_URL` | `https://PROJECT_REF.supabase.co/storage/v1/object/public/<bucket>` | different bucket or different project than the endpoint |
-| `SUPABASE_S3_ACCESS_KEY_ID` / `SUPABASE_S3_SECRET_ACCESS_KEY` | the S3 access key pair | `anon`/`service_role` JWT pasted in, or both values identical |
+| Django (requests, admin, uploads) | **Vercel** serverless Python function (`api/index.py`) | one function, up to 60 s per request |
+| Static files (`/static/…`) | **Vercel** CDN | served from the build output `public/static`, never from Django |
+| Database | **Neon** PostgreSQL | pooled connection string (`-pooler`) |
+| Uploaded media | **Vercel Blob** | public CDN URLs; optional S3-compatible alternative |
 
-The project uses `django-storages` with Supabase's S3-compatible API. On Render, set
-**all** of these values and explicitly set `USE_SUPABASE_STORAGE=True` in the service's
-Environment page before deploying. The Blueprint deliberately leaves that switch unset so
-an incomplete first-time setup cannot send uploads to an empty S3 endpoint and return a 500.
+Everything that used to require a Render web service (Gunicorn, a persistent
+filesystem, the Render Blueprint) is described below. `render.yaml` and
+`build.sh` no longer exist: the build lives in `scripts/vercel_build.sh`, which
+Vercel runs on every deploy and CI runs on every push.
 
-Because Supabase only implements part of the S3 API, `conf/settings.py` deliberately:
+---
 
-* sends **no `x-amz-acl` header** (`AWS_DEFAULT_ACL` is not used — ACLs are unsupported), and
-* disables boto3's automatic data-integrity headers
-  (`request_checksum_calculation="when_required"`), because boto3 ≥ 1.36 otherwise attaches
-  `x-amz-sdk-checksum-algorithm`/`x-amz-checksum-*`, which S3-compatible providers reject
-  with `Unsupported header 'x-amz-sdk-checksum-algorithm' received for this API call`.
+## 0. Quick start (10 minutes)
 
-### Verifying the setup (bucket, endpoint, keys)
+1. Create a Neon project → copy the **pooled** connection string.
+2. Create a Vercel project from this repository (framework preset: **Other**).
+3. In the Vercel project, add the environment variables from section 4 —
+   `SECRET_KEY`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`,
+   `BLOB_READ_WRITE_TOKEN`, `ALLOWED_HOSTS`.
+4. Deploy. The build installs dependencies, builds the frontend, collects
+   static files, runs migrations and creates the first admin.
+5. Open `https://<project>.vercel.app/healthz/` → `{"status": "ok", …}`.
+6. Sign in at `/login/` and upload one file to prove the Blob store works.
 
-Two checks need no credentials at all, so they can be run from any browser, `curl`, or the
-Render log viewer. Replace `PROJECT_REF` and `BUCKET` with your own values:
+---
 
-```bash
-# 1. Is the endpoint the real Supabase S3 API? (expect the S3 XML error below)
-curl -s https://PROJECT_REF.supabase.co/storage/v1/s3
-#   <?xml ...?><Error ...><Code>AccessDenied</Code><Message>Missing signature</Message></Error>
-#   Any other body (or a DNS/TLS failure) means the project reference or the host is wrong.
+## 1. Create the Neon database
 
-# 2. Does the bucket exist, and does the public link route resolve it?
-curl -s https://PROJECT_REF.supabase.co/storage/v1/object/public/BUCKET/no-such-file.txt
-#   {"statusCode":"404","error":"not_found","message":"Object not found","code":"NoSuchKey"}
-#       -> the bucket exists; the file simply is not there.
-#   {"statusCode":"404","error":"Bucket not found","message":"Bucket not found","code":"NoSuchBucket"}
-#       -> the bucket name or the project reference in this URL is wrong.
-```
+1. Sign in at <https://console.neon.tech> → **New project**.
+   - Choose the region closest to your Vercel function (see section 8);
+     `ap-southeast-1` (Singapore) is the closest to Philippine users.
+   - Keep the default database name (`neondb`) or create `nexus`.
+2. Open **Connect** and copy **two** connection strings:
+   - **Pooled connection** → `DATABASE_URL`
+     `postgresql://USER:PASSWORD@ep-xxx-pooler.<region>.aws.neon.tech/neondb?sslmode=require`
+   - **Direct connection** → `DATABASE_URL_UNPOOLED` (used only by migrations)
 
-Those two probes cannot prove that the bucket is *public* (that needs a real object), so finish
-with the credentialled command, which uploads and re-downloads a throwaway object:
+Why both: Vercel opens a new database connection per invocation, so the
+application must use Neon's pooler (PgBouncer). PgBouncer in transaction mode
+cannot run some DDL reliably, so the build step applies migrations through the
+direct URL. `conf/db.py` documents the rest (TLS, statement timeout, named
+cursors) and `manage.py check` reports a direct URL used on serverless.
 
-```bash
-python manage.py check_file_storage              # full live check
-python manage.py check_file_storage --config-only  # settings only, no network calls
-```
+> Neon's free tier suspends an idle branch and resumes it on the next request.
+> The first request after a pause can take a second or two; that is cold start,
+> not a broken deployment.
 
-The command prints the resolved bucket/endpoint/region (secrets redacted), then performs a real
-`HeadBucket`, list, upload, read-back, public download, and delete of a throwaway object under
-`_nx_storage_check/`. Every failure is reported with the provider's own error code plus the fix,
-for example:
+---
 
-| Error | Meaning |
-| --- | --- |
-| `SignatureDoesNotMatch` (HTTP 403) | access keys or region do not belong to this project |
-| `AccessDenied: Invalid Region` | `SUPABASE_S3_REGION_NAME` does not match the project's region |
-| `NoSuchBucket` (HTTP 404) | bucket name typo, or the endpoint points at another project |
-| `InvalidAccessKeyId` | the key was rotated/deleted in Supabase, or is not an S3 access key |
-| `ValueError: Invalid endpoint` | `SUPABASE_S3_ENDPOINT_URL` is malformed (missing scheme, bucket appended) |
-| `Public download returned HTTP 400/404` | the bucket is not public, so file links will be broken |
+## 2. Create the Vercel project
 
-On Render's **free** tier there is no Shell tab: the same diagnostics appear in the service
-**Logs** (the upload view logs the full exception), and `build.sh` runs the config-only check so
-malformed settings show up in the build log. On paid plans, or from a local checkout with the
-production values exported, run the command directly.
+1. Push this repository to GitHub.
+2. <https://vercel.com/new> → **Import** the repository.
+3. **Framework preset**: *Other* (Django is not a preset; `vercel.json` owns the
+   build).
+4. **Root directory**: the repository root.
+5. Do **not** set a build command or output directory in the dashboard —
+   `vercel.json` already declares:
+   - `installCommand`: `bash scripts/vercel_install.sh`
+   - `buildCommand`: `bash scripts/vercel_build.sh`
+   - `outputDirectory`: `public`
+   - `api/index.py` as a `python3.12` function with `maxDuration` 60 and the
+     project + collected static files in its bundle
+   - a rewrite that sends every non-`/static/` request to the function
+6. Add the environment variables below, then **Deploy**.
 
-All upload forms (templates, images, reports, proposal files, MOA files, and dynamic-form
-attachments) refuse new files while this setup is incomplete. They return to the form with a
-clear message rather than saving files to an ephemeral service disk. File previews and approval
-downloads also read through the configured storage backend, so they work with both local storage
-and Supabase S3.
+### Preview deployments
 
-## 4. Static files
+Every pull request gets its own URL (`VERCEL_URL`). `conf/settings.py` trusts
+`VERCEL_URL`, `VERCEL_BRANCH_URL` and `VERCEL_PROJECT_PRODUCTION_URL`
+automatically, so previews work without a wildcard `ALLOWED_HOSTS`.
 
-Static files are served with WhiteNoise.
+Preview deployments share the production database unless you add
+`DATABASE_URL` scoped to *Preview only* pointing at a Neon branch. For anything
+that writes data, create a Neon branch per preview environment.
 
-Build command should include:
+---
 
-```bash
-python manage.py collectstatic --noinput
-```
+## 3. Create the Vercel Blob store
 
-## 5. Recommended production commands
+1. Vercel project → **Storage** → **Create** → **Blob**.
+2. Name it (e.g. `nexus-media`) and connect it to the project.
+3. Copy `BLOB_READ_WRITE_TOKEN` into the environment variables (the dashboard
+   offers to add it automatically; the token starts with `vercel_blob_rw_`).
 
-Build command:
+The backend is `conf/blob_storage.py`: a small Django `Storage` implementation
+that talks to Vercel's REST API with `urllib`, so no extra Python dependency
+(boto3) ships to production. `MEDIA_URL` becomes
+`https://<store-id>.public.blob.vercel-storage.com/`, and every upload gets a
+random suffix so files are immutable and cacheable.
 
-```bash
-pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-```
-
-Start command:
-
-```bash
-gunicorn conf.wsgi:application
-```
-
-## 6. Required environment variables
-
-Copy `.env.example` and fill in real values on your host. Never commit `.env`.
-
-Minimum production variables:
-
-```env
-SECRET_KEY=replace-this
-DEBUG=False
-ALLOWED_HOSTS=your-domain.com
-CSRF_TRUSTED_ORIGINS=https://your-domain.com
-DATABASE_URL=postgresql://...
-USE_SUPABASE_STORAGE=True
-SUPABASE_STORAGE_BUCKET=nexus-media
-SUPABASE_S3_ENDPOINT_URL=https://PROJECT_REF.supabase.co/storage/v1/s3
-SUPABASE_S3_ACCESS_KEY_ID=...
-SUPABASE_S3_SECRET_ACCESS_KEY=...
-SUPABASE_S3_REGION_NAME=your-project-region
-SUPABASE_STORAGE_PUBLIC_URL=https://PROJECT_REF.supabase.co/storage/v1/object/public/nexus-media
-```
-
-On Render specifically, `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` must include the
-`*.onrender.com` hostname Render assigns your service (shown on the service's dashboard page),
-e.g. `ALLOWED_HOSTS=project-nexus.onrender.com` and
-`CSRF_TRUSTED_ORIGINS=https://project-nexus.onrender.com` — add a custom domain to both once you
-attach one.
-
-## 7. Migrating old SQLite data to PostgreSQL
-
-If you need to keep existing local data:
+Verify the store from your machine (it reads the same env vars):
 
 ```bash
-python manage.py dumpdata --exclude auth.permission --exclude contenttypes --indent 2 > data.json
+python manage.py check_file_storage            # live write/read/delete
+python manage.py check_file_storage --config-only   # settings only, no network
 ```
 
-Then switch `DATABASE_URL` to PostgreSQL and run:
+### S3-compatible alternative
+
+If you prefer AWS S3, Cloudflare R2, Backblaze B2 or MinIO:
 
 ```bash
+pip install "django-storages[s3]"
+```
+
+```dotenv
+MEDIA_STORAGE_BACKEND=s3
+S3_BUCKET=nexus-media
+S3_ACCESS_KEY_ID=…
+S3_SECRET_ACCESS_KEY=…
+S3_REGION_NAME=ap-southeast-1
+S3_ENDPOINT_URL=https://s3.ap-southeast-1.amazonaws.com   # omit for AWS default
+S3_ADDRESSING_STYLE=virtual                               # path for most providers
+S3_PUBLIC_URL=https://cdn.example.org/nexus-media
+```
+
+`django-storages`/`boto3` are **not** in `requirements.txt` on purpose: a Vercel
+deployment that only uses Blob should not carry them. Install the extra in the
+build environment (add it to `requirements.txt` if you choose S3 permanently).
+
+---
+
+## 4. Environment variables
+
+| Variable | Required | Example / notes |
+| --- | --- | --- |
+| `SECRET_KEY` | yes | `python -c "import secrets; print(secrets.token_urlsafe(64))"` |
+| `DEBUG` | no | leave unset (defaults to `False`); `True` fails the deployment check |
+| `ALLOWED_HOSTS` | recommended | `your-domain.com,www.your-domain.com`; Vercel hostnames are added automatically |
+| `CSRF_TRUSTED_ORIGINS` | recommended | `https://your-domain.com,https://www.your-domain.com` |
+| `DATABASE_URL` | yes | Neon **pooled** connection string |
+| `DATABASE_URL_UNPOOLED` | recommended | Neon direct string, used by migrations only |
+| `BLOB_READ_WRITE_TOKEN` | yes* | Vercel Blob read-write token (*or the `S3_*` set) |
+| `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | for email | Gmail app password, SMTP defaults to Gmail |
+| `DEFAULT_FROM_EMAIL` | no | `NExUS System <office@example.com>` |
+| `IDLE_TIMEOUT_SECONDS` | no | default `600` (also drives the browser timer) |
+| `MAX_UPLOAD_BYTES` | no | default `4194304` (4 MB); keep below Vercel's 4.5 MB body limit |
+| `DATABASE_CONN_MAX_AGE` | no | default `0` on Vercel (correct for serverless) |
+| `DATABASE_STATEMENT_TIMEOUT_MS` | no | default `30000`; keep below the function timeout |
+| `RUN_MIGRATIONS` | no | `0` skips migrations during the build (see section 6) |
+| `DJANGO_SUPERUSER_USERNAME` / `_EMAIL` / `_PASSWORD` | first deploy only | creates the first admin; remove the password afterwards |
+
+`SECURE_SSL_REDIRECT` defaults to `True` on Vercel because the platform sets
+`X-Forwarded-Proto`; there is no HTTP-only phase to worry about.
+
+---
+
+## 5. What the build does
+
+`scripts/vercel_build.sh` (also run by CI, job `vercel-build`):
+
+1. deletes stale `__pycache__`/`.pyc` files (a cached build can otherwise run an
+   old module),
+2. `npm run build --prefix frontend` → Vite bundle + Tailwind CSS + vendor files,
+3. `python manage.py collectstatic --noinput`,
+4. copies `staticfiles/` to `public/static/` so the CDN serves `/static/…`,
+5. `python manage.py check` — deployment errors (missing `DATABASE_URL`, an
+   unusable Blob store, `DEBUG=True`, the development `SECRET_KEY`) fail the
+   build instead of the first request,
+6. `python manage.py migrate --noinput` against `DATABASE_URL_UNPOOLED`,
+7. `python manage.py bootstrap_admin` (no-op unless `DJANGO_SUPERUSER_*` is set),
+8. `python manage.py check_file_storage --config-only` (reported, never fatal).
+
+The function itself is `api/index.py`:
+
+```python
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "conf.settings")
+from conf.wsgi import application
+app = application
+```
+
+---
+
+## 6. Migrations and schema changes
+
+Migrations run during the build so a deploy never serves code newer than the
+schema. When you need full control:
+
+```bash
+# Skip the build-time migration for this deploy
+vercel env add RUN_MIGRATIONS production   # value: 0
+
+# Apply them from your machine against Neon
+vercel env pull .env.production
+DATABASE_URL="$(grep '^DATABASE_URL_UNPOOLED=' .env.production | cut -d= -f2-)" \
+  python manage.py migrate
+```
+
+Migrations are not automatically reversible. Take a Neon branch or snapshot
+before destructive schema work (`Neon → Branches → Create branch`), and check the
+SQL with `python manage.py sqlmigrate <app> <number>` first.
+
+---
+
+## 7. Verify a deployment
+
+```bash
+curl -s https://your-domain.com/healthz/ | python -m json.tool
+# {"status": "ok", "database": {"ok": true, …}, "storage": {"provider": "vercel", …}}
+```
+
+`/healthz/` returns `503` when Postgres is unreachable or the media store is
+misconfigured, which is exactly what a Vercel uptime check should alert on.
+
+Then, in the browser:
+
+1. `/login/` — the first admin created by `bootstrap_admin`.
+2. Admin → **Template Library** → upload a `.docx` (proves Blob writes).
+3. Open the uploaded file (proves public Blob reads).
+4. Check the console/logs for exceptions:
+   `vercel logs https://your-domain.com --follow` (or the dashboard's Logs tab).
+5. Register a test account (proves email if SMTP is configured).
+
+---
+
+## 8. Limits, performance and operations
+
+- **Request body: 4.5 MB.** Vercel rejects larger bodies before Django runs.
+  `MAX_UPLOAD_BYTES` (4 MB) enforces the same ceiling in-app so the uploader
+  sees a message instead of a reset connection.
+- **60 s per request** (`maxDuration`). Long report generation (DOCX/XLSX/PDF)
+  must stay below it; `DATABASE_STATEMENT_TIMEOUT_MS` keeps a slow query from
+  occupying the whole budget.
+- **Function region.** Vercel defaults to `iad1` (US East). For Philippine
+  users and a Neon `ap-southeast-1` database, set the project's function region
+  to `sin1` (Project → Settings → Functions) so app→database latency stays low.
+- **Neon connections.** The pooler plus `CONN_MAX_AGE=0` keeps one connection
+  per invocation. If you see `too many connections`, confirm `DATABASE_URL`
+  contains `-pooler` (`manage.py check` warns otherwise).
+- **Cold starts.** The first request after idle loads Django and its imports
+  (~1 s). Static files are on the CDN and never hit the function.
+- **Backups.** Neon keeps point-in-time restore per branch; Blob files are
+  content-addressed and immutable. Export the database before big migrations.
+- **Secrets.** Rotate `SECRET_KEY` by setting a new value and redeploying (all
+  sessions are invalidated, which is the point). Rotate the Blob token in
+  Vercel → Storage → Blob and redeploy.
+
+---
+
+## 9. Local development
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements-quality.txt     # optional: quality gate
+cp .env.example .env                        # set DEBUG=True
+npm ci --prefix frontend && npm run dev --prefix frontend   # optional hot reload
 python manage.py migrate
-python manage.py loaddata data.json
+python manage.py runserver
 ```
 
-### Uploaded media
+With no `DATABASE_URL` the project uses `db.sqlite3`; with no
+`BLOB_READ_WRITE_TOKEN` uploads go to `media/`. Both are development
+conveniences — `manage.py check` warns that they are not a deployment.
 
-Uploaded files are **not** stored in the repository — `media/` is ignored, so a fresh clone
-starts with no uploads. This is intentional.
+---
 
-The public pages handle that state: a personnel record with no photo renders an initials avatar
-rather than a broken image, and activity/section images are simply omitted. Re-upload content
-through the admin dashboard, or copy existing files into your Supabase bucket if you are
-migrating an established instance.
+## 10. Troubleshooting
 
-Note this applies only to *uploads*. The DOCX/XLSX form templates under
-`proposals/template_files/` are source assets and remain in the repository.
+| Symptom | Cause and fix |
+| --- | --- |
+| Build fails with `nexus.E001` | `DATABASE_URL` is unset. Add the Neon pooled string (Production scope). |
+| Build fails with `nexus.E003` | No Blob store/S3 configured on a serverless build. Connect Blob and redeploy. |
+| Build fails with `nexus.E004` / `nexus.E005` | `SECRET_KEY` is the development default / `DEBUG=True`. Fix the env var. |
+| `/healthz/` → `503`, `database.ok=false` | Neon unreachable or the password is URL-encoded twice. Re-copy the connection string; `%40` is `@`. |
+| `too many connections` | `DATABASE_URL` uses the direct host. Copy the `-pooler` string. |
+| Uploads fail, `check_file_storage` says `HTTP 401/403` | Token is stale, a client token, or from another project. Re-copy `BLOB_READ_WRITE_TOKEN`. |
+| Upload succeeds but links 404 | `BLOB_PUBLIC_BASE_URL` points somewhere else, or the store is private. Leave the variable unset to derive it from the token. |
+| `/static/…` 404 | `collectstatic`/`public/static` did not run. Check the build log for the `==> Publishing static files` step. |
+| Login POST returns 403 (CSRF) | `CSRF_TRUSTED_ORIGINS` misses the scheme/host. Vercel's own hostnames are added automatically; custom domains are not. |
+| Admin CSS missing | The function bundle is missing `staticfiles/**`; check `includeFiles` in `vercel.json`. |
+| 504 on report generation | The request exceeded 60 s. Reduce the document size or move generation to a background task. |
 
-## 8. Important security note
+---
 
-Do not hard-code credentials in `settings.py`. Use environment variables. If any email/app passwords were ever committed, rotate them in the provider dashboard.
+## 11. Self-hosting instead of Vercel
+
+`deploy/hostinger/` still contains a Gunicorn + systemd + Nginx recipe for a VPS.
+It uses the same settings module, so it needs the same `DATABASE_URL` and
+`BLOB_READ_WRITE_TOKEN` (or `S3_*`) variables and passes the same
+`manage.py check` deployment checks.

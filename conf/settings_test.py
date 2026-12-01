@@ -8,7 +8,15 @@ Production settings are imported unchanged; only the pieces that make tests
 slow, brittle, or dependent on external services are overridden.
 """
 
-from .settings import *  # noqa: F401,F403
+from . import settings as _production
+
+# Django settings are the uppercase module attributes, so copying exactly those
+# is equivalent to ``from .settings import *`` (the documented way to derive a
+# settings module) without also dragging helper functions, imports and
+# module-level state into a namespace Django will read.
+globals().update(
+    {name: value for name, value in vars(_production).items() if name.isupper()}
+)
 
 
 # ``CompressedManifestStaticFilesStorage`` requires ``collectstatic`` to have
@@ -24,7 +32,7 @@ STORAGES = {
 }
 
 # Keep uploads out of the real media directory.
-MEDIA_ROOT = BASE_DIR / "test-media"  # noqa: F405
+MEDIA_ROOT = BASE_DIR / "test-media"
 
 # Fast, deterministic password hashing. The default PBKDF2 hasher dominates
 # runtime once a suite creates more than a handful of users.

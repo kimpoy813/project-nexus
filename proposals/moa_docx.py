@@ -291,23 +291,23 @@ def build_moa_document(proposal, data: dict) -> BytesIO:
     p.paragraph_format.first_line_indent = Inches(0.4)
     p.paragraph_format.space_after = Pt(10)
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    r1 = p.add_run(ISPSC_FULL_NAME + ", ")
-    r1.bold = True
-    r1.font.name = "Times New Roman"
-    r1.font.size = Pt(12)
-    r2 = p.add_run(
+    ispsc_name_run = p.add_run(ISPSC_FULL_NAME + ", ")
+    ispsc_name_run.bold = True
+    ispsc_name_run.font.name = "Times New Roman"
+    ispsc_name_run.font.size = Pt(12)
+    ispsc_description_run = p.add_run(
         f"{ISPSC_DESCRIPTION}, represented herein by its President, "
     )
-    r2.font.name = "Times New Roman"
-    r2.font.size = Pt(12)
+    ispsc_description_run.font.name = "Times New Roman"
+    ispsc_description_run.font.size = Pt(12)
     ispsc_president = _resolve_ispsc_signatory(proposal, "SUC_PRESIDENT_III") or "___________________________"
-    r3 = p.add_run(f"{ispsc_president}, ")
-    r3.bold = True
-    r3.font.name = "Times New Roman"
-    r3.font.size = Pt(12)
-    r4 = p.add_run(f'hereinafter referred to as the "{ISPSC_SHORT_NAME}";')
-    r4.font.name = "Times New Roman"
-    r4.font.size = Pt(12)
+    ispsc_president_run = p.add_run(f"{ispsc_president}, ")
+    ispsc_president_run.bold = True
+    ispsc_president_run.font.name = "Times New Roman"
+    ispsc_president_run.font.size = Pt(12)
+    ispsc_short_name_run = p.add_run(f'hereinafter referred to as the "{ISPSC_SHORT_NAME}";')
+    ispsc_short_name_run.font.name = "Times New Roman"
+    ispsc_short_name_run.font.size = Pt(12)
 
     p_and = doc.add_paragraph()
     p_and.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -322,10 +322,10 @@ def build_moa_document(proposal, data: dict) -> BytesIO:
     p2.paragraph_format.first_line_indent = Inches(0.4)
     p2.paragraph_format.space_after = Pt(10)
     p2.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    r5 = p2.add_run(partner_name + ", ")
-    r5.bold = True
-    r5.font.name = "Times New Roman"
-    r5.font.size = Pt(12)
+    partner_name_run = p2.add_run(partner_name + ", ")
+    partner_name_run.bold = True
+    partner_name_run.font.name = "Times New Roman"
+    partner_name_run.font.size = Pt(12)
     desc_bits = []
     if partner_description:
         desc_bits.append(partner_description)
@@ -333,20 +333,20 @@ def build_moa_document(proposal, data: dict) -> BytesIO:
         desc_bits.append(f"with office/business address at {partner_address}")
     desc_text = ", ".join(desc_bits)
     if desc_text:
-        r6 = p2.add_run(desc_text + ", ")
-        r6.font.name = "Times New Roman"
-        r6.font.size = Pt(12)
+        partner_description_run = p2.add_run(desc_text + ", ")
+        partner_description_run.font.name = "Times New Roman"
+        partner_description_run.font.size = Pt(12)
     if partner_rep_name:
-        r7 = p2.add_run("represented herein by ")
-        r7.font.name = "Times New Roman"
-        r7.font.size = Pt(12)
-        r8 = p2.add_run(partner_rep_name + (f", {partner_rep_title}" if partner_rep_title else "") + ", ")
-        r8.bold = True
-        r8.font.name = "Times New Roman"
-        r8.font.size = Pt(12)
-    r9 = p2.add_run(f'hereinafter referred to as the "{partner_short_name}."')
-    r9.font.name = "Times New Roman"
-    r9.font.size = Pt(12)
+        partner_representative_intro_run = p2.add_run("represented herein by ")
+        partner_representative_intro_run.font.name = "Times New Roman"
+        partner_representative_intro_run.font.size = Pt(12)
+        partner_representative_run = p2.add_run(partner_rep_name + (f", {partner_rep_title}" if partner_rep_title else "") + ", ")
+        partner_representative_run.bold = True
+        partner_representative_run.font.name = "Times New Roman"
+        partner_representative_run.font.size = Pt(12)
+    partner_short_name_run = p2.add_run(f'hereinafter referred to as the "{partner_short_name}."')
+    partner_short_name_run.font.name = "Times New Roman"
+    partner_short_name_run.font.size = Pt(12)
 
     _add_body(doc, f'Collectively, {ISPSC_SHORT_NAME} and {partner_short_name} are referred to as the "Parties."', indent=True)
 

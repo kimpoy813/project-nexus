@@ -1,0 +1,9 @@
+{
+  "score": 13.49,
+  "avg_deficit_score": 6.07,
+  "ldr": 0.7605,
+  "files_analyzed": 111,
+  "recorded": "2026-12-01",
+  "tool": "ai-slop-detector",
+  "note": "Weighted deficit score of the project at the commit that recorded it. Lower is better; update with `python scripts/quality_gate.py --update` after an intentional improvement."
+}
