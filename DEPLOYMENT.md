@@ -22,7 +22,7 @@ Vercel runs on every deploy and CI runs on every push.
 2. Create a Vercel project from this repository (framework preset: **Other**).
 3. In the Vercel project, add the environment variables from section 4 —
    `SECRET_KEY`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`,
-   `BLOB_READ_WRITE_TOKEN`, `ALLOWED_HOSTS`.
+   `BLOB_STORE_ID` (or `BLOB_READ_WRITE_TOKEN`), `ALLOWED_HOSTS`.
 4. Deploy. The build installs dependencies, builds the frontend, collects
    static files, runs migrations and creates the first admin.
 5. Open `https://<project>.vercel.app/healthz/` → `{"status": "ok", …}`.
@@ -78,7 +78,9 @@ cursors) and `manage.py check` reports a direct URL used on serverless.
    - `outputDirectory`: `public`
    - `api/index.py` as the Python function, with `maxDuration` 60 and the
      project + collected static files in its bundle (the interpreter version
-     comes from `.python-version`; Vercel rejects a `runtime` key here)
+     comes from `.python-version`, which must name a **minor** version such as
+     `3.12` — an exact patch Vercel's uv does not have fails the function build
+     with `No interpreter found`; Vercel also rejects a `runtime` key here)
    - a rewrite that sends every non-`/static/` request to the function
 6. Add the environment variables below, then **Deploy**.
 
@@ -97,9 +99,22 @@ that writes data, create a Neon branch per preview environment.
 ## 3. Create the Vercel Blob store
 
 1. Vercel project → **Storage** → **Create** → **Blob**.
-2. Name it (e.g. `nexus-media`) and connect it to the project.
-3. Copy `BLOB_READ_WRITE_TOKEN` into the environment variables (the dashboard
-   offers to add it automatically; the token starts with `vercel_blob_rw_`).
+2. Name it (e.g. `nexus-media`) and connect it to the project, ticking
+   **Production** and **Preview**.
+
+Connecting the store is all that is required. The dashboard injects
+`BLOB_STORE_ID` (plus `BLOB_WEBHOOK_PUBLIC_KEY`) and Vercel signs each upload
+with the invocation's short-lived OIDC identity token, so no long-lived secret
+lives in the project: `conf/oidc.py` reads the `x-vercel-oidc-token` header and
+`conf/blob_storage.py` sends it as the bearer credential with
+`x-vercel-blob-store-id`.
+
+An older connection that injects `BLOB_READ_WRITE_TOKEN`
+(`vercel_blob_rw_<store>_<secret>`) keeps working unchanged; when both are
+present the token wins, and `check_file_storage` prints which one is in use. The
+store must be connected to the environment you deploy to — a store connected to
+Preview only leaves Production with no credential, which fails the build with
+`nexus.E003`.
 
 The backend is `conf/blob_storage.py`: a small Django `Storage` implementation
 that talks to Vercel's REST API with `urllib`, so no extra Python dependency
@@ -149,7 +164,8 @@ build environment (add it to `requirements.txt` if you choose S3 permanently).
 | `CSRF_TRUSTED_ORIGINS` | recommended | `https://your-domain.com,https://www.your-domain.com` |
 | `DATABASE_URL` | yes | Neon **pooled** connection string |
 | `DATABASE_URL_UNPOOLED` | recommended | Neon direct string, used by migrations only |
-| `BLOB_READ_WRITE_TOKEN` | yes* | Vercel Blob read-write token (*or the `S3_*` set) |
+| `BLOB_STORE_ID` | yes* | set by connecting a Blob store to the project (OIDC); the modern default |
+| `BLOB_READ_WRITE_TOKEN` | yes* | older connections only; either this or `BLOB_STORE_ID`, plus (*or the `S3_*` set) |
 | `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | for email | Gmail app password, SMTP defaults to Gmail |
 | `DEFAULT_FROM_EMAIL` | no | `NExUS System <office@example.com>` |
 | `IDLE_TIMEOUT_SECONDS` | no | default `600` (also drives the browser timer) |
@@ -268,9 +284,11 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-With no `DATABASE_URL` the project uses `db.sqlite3`; with no
-`BLOB_READ_WRITE_TOKEN` uploads go to `media/`. Both are development
-conveniences — `manage.py check` warns that they are not a deployment.
+With no `DATABASE_URL` the project uses `db.sqlite3`; with neither
+`BLOB_STORE_ID` nor `BLOB_READ_WRITE_TOKEN` uploads go to `media/`. Both are
+development conveniences — `manage.py check` warns that they are not a
+deployment. A local OIDC token is only issued inside Vercel, so ordinary
+development needs the token form (or local disk).
 
 ---
 
@@ -283,8 +301,9 @@ conveniences — `manage.py check` warns that they are not a deployment.
 | Build fails with `nexus.E004` / `nexus.E005` | `SECRET_KEY` is the development default / `DEBUG=True`. Fix the env var. |
 | `/healthz/` → `503`, `database.ok=false` | Neon unreachable or the password is URL-encoded twice. Re-copy the connection string; `%40` is `@`. |
 | `too many connections` | `DATABASE_URL` uses the direct host. Copy the `-pooler` string. |
-| Uploads fail, `check_file_storage` says `HTTP 401/403` | Token is stale, a client token, or from another project. Re-copy `BLOB_READ_WRITE_TOKEN`. |
-| Upload succeeds but links 404 | `BLOB_PUBLIC_BASE_URL` points somewhere else, or the store is private. Leave the variable unset to derive it from the token. |
+| Uploads fail, `check_file_storage` says `HTTP 401/403` | The credential does not belong to this store, or the store is not connected to this environment. Reconnect it (Storage → Blob → **Connect Project**, Production + Preview) and redeploy, or re-copy `BLOB_READ_WRITE_TOKEN`. |
+| Uploads fail with “no x-vercel-oidc-token was available” | The store was connected to another environment, or the request did not come through Vercel. Connect the store to this environment and redeploy. |
+| Upload succeeds but links 404 | `BLOB_PUBLIC_BASE_URL` points somewhere else, or the store is private. Leave the variable unset to derive it from the store id. |
 | `/static/…` 404 | `collectstatic`/`public/static` did not run. Check the build log for the `==> Publishing static files` step. |
 | Login POST returns 403 (CSRF) | `CSRF_TRUSTED_ORIGINS` misses the scheme/host. Vercel's own hostnames are added automatically; custom domains are not. |
 | Admin CSS missing | The function bundle is missing `staticfiles/**`; check `includeFiles` in `vercel.json`. |
@@ -296,5 +315,5 @@ conveniences — `manage.py check` warns that they are not a deployment.
 
 `deploy/hostinger/` still contains a Gunicorn + systemd + Nginx recipe for a VPS.
 It uses the same settings module, so it needs the same `DATABASE_URL` and
-`BLOB_READ_WRITE_TOKEN` (or `S3_*`) variables and passes the same
-`manage.py check` deployment checks.
+`BLOB_READ_WRITE_TOKEN` (a VPS has no Vercel OIDC issuer, so use the token form
+or `S3_*`) and passes the same `manage.py check` deployment checks.

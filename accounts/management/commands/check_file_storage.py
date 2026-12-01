@@ -110,7 +110,9 @@ class Command(BaseCommand):
         if self._provider == PROVIDER_VERCEL and config is not None:
             self.stdout.write(f"  blob store:   {config.blob_store_id or '(unknown)'}")
             self.stdout.write(f"  public base:  {config.blob_public_url or '(not set)'}")
-            self.stdout.write(f"  token:        {_redact(config.blob_token)}")
+            self.stdout.write(f"  auth:         {_auth_description(config)}")
+            if config.blob_token:
+                self.stdout.write(f"  token:        {_redact(config.blob_token)}")
         elif self._provider == PROVIDER_S3 and config is not None:
             self.stdout.write(f"  bucket:       {config.bucket}")
             self.stdout.write(f"  endpoint:     {config.endpoint_url or '(AWS default)'}")
@@ -142,9 +144,9 @@ class Command(BaseCommand):
 
         if self._provider == PROVIDER_LOCAL:
             self._warn(
-                "No remote storage is selected. A deployed environment must set "
-                "BLOB_READ_WRITE_TOKEN (Vercel Blob) or the S3_* variables, otherwise uploads "
-                "are lost when the function instance is recycled."
+                "No remote storage is selected. A deployed environment must connect a Vercel "
+                "Blob store (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN) or set the S3_* "
+                "variables, otherwise uploads are lost when the function instance is recycled."
             )
         elif problems:
             for problem in problems:
@@ -279,6 +281,15 @@ class Command(BaseCommand):
             "that the public base URL matches it."
         )
         return 1
+
+
+def _auth_description(config):
+    """Describe how the Blob store is authenticated, without printing secrets."""
+    if getattr(config, "blob_uses_oidc", False):
+        return "OIDC (Vercel signs each request; no long-lived token)"
+    if config.blob_token:
+        return "BLOB_READ_WRITE_TOKEN"
+    return "(not configured)"
 
 
 def _redact(value):

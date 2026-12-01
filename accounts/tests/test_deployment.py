@@ -53,6 +53,15 @@ class VercelConfigurationTests(SimpleTestCase):
         # keeps a well-meant edit from breaking the next deploy.
         self.assertNotIn("runtime", function)
         self.assertTrue((REPO_ROOT / ".python-version").read_text().startswith("3.12"))
+        # An exact patch is a trap: Vercel's uv only carries the Python builds
+        # it manages, so "3.12.8" fails the function build with "No interpreter
+        # found for Python 3.12.8" while "3.12" resolves to the one it has.
+        pinned = (REPO_ROOT / ".python-version").read_text().strip()
+        self.assertEqual(
+            len(pinned.split(".")),
+            2,
+            f".python-version must name a minor version only, not '{pinned}'.",
+        )
         included = function["includeFiles"]
         # A brace-expanded glob keeps the bundled file list short.
         self.assertTrue(included.startswith("{"))
@@ -88,6 +97,7 @@ class EnvironmentDocumentationTests(SimpleTestCase):
     def test_every_variable_the_settings_read_is_documented(self):
         for name in (
             "DATABASE_URL",
+            "BLOB_STORE_ID",
             "BLOB_READ_WRITE_TOKEN",
             "MAX_UPLOAD_BYTES",
             "SECRET_KEY",

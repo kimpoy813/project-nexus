@@ -124,6 +124,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "conf.oidc.OidcTokenMiddleware",
     "accounts.middleware.SiteControlMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     # Must run after MessageMiddleware so an oversized upload can return a safe
@@ -254,8 +255,11 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # Local default: filesystem under MEDIA_ROOT (development only).
 #
 # Production: **Vercel Blob**, the object store of the platform this project
-# deploys to. Set BLOB_READ_WRITE_TOKEN (Vercel dashboard -> Storage -> Blob ->
-# .env.local) and `MEDIA_STORAGE_BACKEND` may be left on its default of "auto".
+# deploys to. Connecting a store to the project in the Vercel dashboard sets
+# BLOB_STORE_ID and Vercel signs each upload with the invocation's short-lived
+# OIDC token (conf/oidc.py). An older connection that injects
+# BLOB_READ_WRITE_TOKEN works too. `MEDIA_STORAGE_BACKEND` may be left on its
+# default of "auto".
 #
 # Optional: any S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2,
 # MinIO, ...) by setting MEDIA_STORAGE_BACKEND=s3 plus S3_BUCKET,
@@ -299,6 +303,9 @@ if MEDIA_STORAGE_PROVIDER == PROVIDER_VERCEL and MEDIA_STORAGE.is_usable:
         "BACKEND": "conf.blob_storage.VercelBlobStorage",
         "OPTIONS": {
             "token": MEDIA_STORAGE.blob_token,
+            # Empty for OIDC connections: the store id selects the store and
+            # Vercel's per-request identity token signs the upload.
+            "store_id": MEDIA_STORAGE.blob_store_id,
             "base_url": MEDIA_STORAGE.blob_public_url,
             # Uploads get a random suffix (Vercel's own default), which makes
             # every file immutable and safe to cache forever at the CDN edge.

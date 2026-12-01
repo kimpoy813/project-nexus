@@ -1,10 +1,17 @@
 """A Django storage backend for Vercel Blob with no extra dependency.
 
-Vercel Blob is an object store behind the ``BLOB_READ_WRITE_TOKEN`` that the
-Vercel dashboard creates.  The official client is the JavaScript package
-``@vercel/blob``; its HTTP API is a small REST surface, so this module speaks to
-it directly with :mod:`urllib`.  That keeps the deployment free of an extra
-Python dependency (and of boto3, which the previous S3 backend needed).
+Vercel Blob is an object store that a project reaches in one of two ways:
+
+* ``BLOB_READ_WRITE_TOKEN`` -- a long-lived ``vercel_blob_rw_<store>_<secret>``
+  credential (what older dashboard connections inject),
+* ``BLOB_STORE_ID`` -- what the dashboard injects today; Vercel then signs each
+  request with the short-lived OIDC token it attaches to the invocation, so no
+  secret is stored in the project (see :mod:`conf.oidc`).
+
+The official client is the JavaScript package ``@vercel/blob``; its HTTP API is
+a small REST surface, so this module speaks to it directly with :mod:`urllib`
+using the same credentials and headers.  That keeps the deployment free of an
+extra Python dependency (and of boto3, which the previous S3 backend needed).
 
 Endpoints used (API version 13):
 
@@ -31,6 +38,8 @@ from django.core.files.base import File
 from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
 
+from conf.oidc import current_oidc_token
+
 #: Vercel's Blob REST API.  Overridable for tests and for self-hosted mirrors.
 DEFAULT_API_URL = "https://vercel.com/api/blob"
 
@@ -40,6 +49,17 @@ DEFAULT_API_VERSION = "13"
 #: Prefix of a read-write token; client tokens can read but never upload.
 READ_WRITE_TOKEN_PREFIX = "vercel_blob_rw_"
 CLIENT_TOKEN_PREFIX = "vercel_blob_client_"
+
+#: Prefix Vercel puts on the store id it injects; the API wants it without.
+STORE_ID_PREFIX = "store_"
+
+#: Shown when an OIDC store has no token for the current invocation.
+MISSING_OIDC_TOKEN_MESSAGE = (
+    "This deployment signs Vercel Blob uploads with its short-lived OIDC token, but no "
+    "x-vercel-oidc-token was available for this request. Connect the Blob store to the "
+    "project in Vercel (Storage -> Blob -> Connect Project, Production and Preview) and "
+    "redeploy, or set BLOB_READ_WRITE_TOKEN."
+)
 
 #: Hostname pattern of a public blob URL.
 PUBLIC_URL_TEMPLATE = "https://{store_id}.public.blob.vercel-storage.com"
@@ -82,12 +102,24 @@ def token_store_id(token):
     return parts[3]
 
 
-def public_base_url(token, override=""):
-    """Return the public URL prefix for the store behind ``token``."""
+def normalize_store_id(store_id):
+    """Return a Blob store id without the ``store_`` prefix Vercel injects."""
+    store_id = (store_id or "").strip()
+    if store_id.startswith(STORE_ID_PREFIX):
+        return store_id[len(STORE_ID_PREFIX) :]
+    return store_id
+
+
+def public_base_url(token="", override="", *, store_id=""):
+    """Return the public URL prefix for a Blob store.
+
+    The store is identified by ``store_id`` (OIDC connections) or by the id
+    encoded in ``token`` (read-write token connections).
+    """
     override = (override or "").strip().rstrip("/")
     if override:
         return override
-    store_id = token_store_id(token)
+    store_id = normalize_store_id(store_id) or token_store_id(token)
     return PUBLIC_URL_TEMPLATE.format(store_id=store_id) if store_id else ""
 
 
@@ -105,8 +137,10 @@ class BlobApiClient:
 
     def __init__(
         self,
-        token,
+        token="",
         *,
+        store_id="",
+        oidc_token=None,
         api_url=DEFAULT_API_URL,
         api_version=DEFAULT_API_VERSION,
         timeout=DEFAULT_TIMEOUT_SECONDS,
@@ -114,24 +148,49 @@ class BlobApiClient:
         sleep=time.sleep,
     ):
         token = (token or "").strip()
-        if not token:
+        store_id = normalize_store_id(store_id) or token_store_id(token)
+        if not token and store_id and oidc_token is None:
+            oidc_token = current_oidc_token
+        if not token and not (store_id and oidc_token):
             raise VercelBlobError(
-                "BLOB_READ_WRITE_TOKEN is not set. Create a Blob store in the Vercel "
-                "dashboard (Storage -> Blob) and connect it to this project."
+                "Vercel Blob is not configured. Connect a store to the project in the Vercel "
+                "dashboard (Storage -> Blob), which sets BLOB_STORE_ID, or set "
+                "BLOB_READ_WRITE_TOKEN."
             )
         self.token = token
+        self.store_id = store_id
+        self.oidc_token = oidc_token
         self.api_url = (api_url or DEFAULT_API_URL).rstrip("/")
         self.api_version = str(api_version or DEFAULT_API_VERSION)
         self.timeout = timeout
         self._opener = opener
         self._sleep = sleep
-        self.store_id = token_store_id(token)
 
     # ---------------------------------------------------------------- requests
 
+    @property
+    def uses_oidc(self):
+        """True when requests are signed with the deployment's OIDC token."""
+        return not self.token
+
+    def _bearer_token(self):
+        """Return the credential for the next request.
+
+        An OIDC token lives for one invocation, so it is resolved per request
+        rather than captured when the client is built.
+        """
+        if self.token:
+            return self.token
+        provider = self.oidc_token
+        value = provider() if callable(provider) else provider
+        value = (value or "").strip()
+        if not value:
+            raise VercelBlobError(MISSING_OIDC_TOKEN_MESSAGE)
+        return value
+
     def _headers(self, extra=None):
         headers = {
-            "authorization": f"Bearer {self.token}",
+            "authorization": f"Bearer {self._bearer_token()}",
             "x-api-version": self.api_version,
             "x-vercel-blob-store-id": self.store_id,
             "user-agent": "project-nexus/1.0 (+django)",
@@ -270,19 +329,28 @@ class VercelBlobStorage(Storage):
         self,
         token="",
         *,
+        store_id="",
         base_url="",
         api_url=DEFAULT_API_URL,
         add_random_suffix=True,
         cache_control_max_age=DEFAULT_CACHE_CONTROL_MAX_AGE,
         timeout=DEFAULT_TIMEOUT_SECONDS,
         client=None,
+        oidc_token=None,
     ):
         self.token = token
-        self.base_url = (base_url or public_base_url(token)).rstrip("/")
+        self.store_id = normalize_store_id(store_id) or token_store_id(token)
+        self.base_url = (
+            base_url or public_base_url(token, store_id=self.store_id)
+        ).rstrip("/")
         self.add_random_suffix = add_random_suffix
         self.cache_control_max_age = cache_control_max_age
         self._client = client or BlobApiClient(
-            token, api_url=api_url, timeout=timeout
+            token,
+            store_id=self.store_id,
+            oidc_token=oidc_token,
+            api_url=api_url,
+            timeout=timeout,
         )
 
     # ------------------------------------------------------------- internals

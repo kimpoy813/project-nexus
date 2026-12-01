@@ -35,6 +35,12 @@ _FAILURE_HINTS = (
         "the provider's dashboard.",
     ),
     (
+        "oidc",
+        "The deployment's short-lived identity token was missing or rejected. In Vercel open "
+        "Storage -> Blob -> your store -> Connect Project, tick Production and Preview, then "
+        "redeploy. Or set BLOB_READ_WRITE_TOKEN.",
+    ),
+    (
         "invalid token",
         "BLOB_READ_WRITE_TOKEN is not accepted by Vercel Blob. Copy it again from Vercel -> "
         "Storage -> Blob -> .env.local (a client token cannot upload).",
@@ -99,8 +105,9 @@ _FAILURE_HINTS = (
 _STATUS_HINTS = {
     400: "The storage provider rejected the request as malformed. Re-run "
     "`python manage.py check_file_storage` to see which setting is wrong.",
-    401: "The storage credentials were not accepted. Re-copy BLOB_READ_WRITE_TOKEN (or the "
-    "S3 key pair) and redeploy.",
+    401: "The storage credentials were not accepted. Reconnect the Blob store to the project "
+    "(Vercel -> Storage -> Blob -> Connect Project), re-copy BLOB_READ_WRITE_TOKEN, or check "
+    "the S3 key pair, then redeploy.",
     403: "The storage provider rejected the credentials or the signature. Confirm the S3 key "
     "pair and S3_REGION_NAME, or re-copy the Blob token.",
     404: "The bucket or Blob store was not found. Check S3_BUCKET / S3_ENDPOINT_URL, or "

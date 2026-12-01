@@ -49,7 +49,8 @@ def check_media_storage_configuration(app_configs, **kwargs):
             Error(
                 "Uploads are configured for the local filesystem on a serverless "
                 "deployment, where /tmp is discarded. Connect a Vercel Blob store "
-                "(BLOB_READ_WRITE_TOKEN) or configure the S3_* variables.",
+                "(Storage -> Blob, which sets BLOB_STORE_ID) or configure the S3_* "
+                "variables.",
                 id="nexus.E003",
             )
         )
