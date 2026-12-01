@@ -28,6 +28,17 @@ Vercel runs on every deploy and CI runs on every push.
 5. Open `https://<project>.vercel.app/healthz/` → `{"status": "ok", …}`.
 6. Sign in at `/login/` and upload one file to prove the Blob store works.
 
+Until step 3 is done the build stops at its configuration check, on purpose,
+with the two things that are missing rather than a 500 on the first request:
+
+```
+?: (nexus.E001) DATABASE_URL is not set, so the app is using a local SQLite file. …
+?: (nexus.E003) Uploads are configured for the local filesystem on a serverless
+    deployment, where /tmp is discarded. Connect a Vercel Blob store …
+```
+
+Add the variables in the dashboard and redeploy (Deployments → ⋯ → Redeploy).
+
 ---
 
 ## 1. Create the Neon database
