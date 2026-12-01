@@ -5,6 +5,15 @@ read-only apart from ``/tmp`` and is discarded after the request.  Production
 therefore stores files in **Vercel Blob** (the platform's own object store) or,
 optionally, in any **S3-compatible** bucket.
 
+Vercel connects a Blob store to a project in one of two ways, and both are
+supported here:
+
+* **OIDC** (what the dashboard does today): Vercel sets ``BLOB_STORE_ID`` and
+  signs each request with a short-lived identity token, so no long-lived secret
+  exists in the project's environment variables.
+* **Read-write token** (older connections): ``BLOB_READ_WRITE_TOKEN`` holds a
+  ``vercel_blob_rw_<store>_<secret>`` credential.
+
 Most "the file could not be uploaded" reports come from a handful of setting
 problems:
 
@@ -35,11 +44,23 @@ PROVIDER_S3 = "s3"
 READ_WRITE_TOKEN_PREFIX = "vercel_blob_rw_"
 CLIENT_TOKEN_PREFIX = "vercel_blob_client_"
 
+#: Environment variables that configure Vercel Blob.  Either one is enough:
+#: the token carries the credential, the store id relies on Vercel's OIDC.
+BLOB_TOKEN_ENV = "BLOB_READ_WRITE_TOKEN"
+BLOB_STORE_ID_ENV = "BLOB_STORE_ID"
+
+#: How the Blob API is authenticated.
+AUTH_READ_WRITE_TOKEN = "token"
+AUTH_OIDC = "oidc"
+
+#: Prefix Vercel puts on the store id it injects; the API wants it without.
+BLOB_STORE_ID_PREFIX = "store_"
+
 #: Public hostname suffix of a Vercel Blob store.
 BLOB_PUBLIC_HOST_SUFFIX = ".public.blob.vercel-storage.com"
 
-#: Environment variables that must be set for each remote provider.
-REQUIRED_VERCEL_ENV = ("BLOB_READ_WRITE_TOKEN",)
+#: Credentials that satisfy the Vercel provider, in either form.
+REQUIRED_VERCEL_ENV = (BLOB_TOKEN_ENV, BLOB_STORE_ID_ENV)
 REQUIRED_S3_ENV = (
     "S3_BUCKET",
     "S3_ACCESS_KEY_ID",
@@ -99,6 +120,7 @@ class StorageConfig:
     blob_token: str = ""
     blob_store_id: str = ""
     blob_public_url: str = ""
+    blob_auth: str = ""
 
     # S3-compatible
     bucket: str = ""
@@ -117,6 +139,11 @@ class StorageConfig:
     @property
     def is_remote(self):
         return self.provider in (PROVIDER_VERCEL, PROVIDER_S3)
+
+    @property
+    def blob_uses_oidc(self):
+        """True when the store is authenticated by Vercel's OIDC token."""
+        return self.provider == PROVIDER_VERCEL and self.blob_auth == AUTH_OIDC
 
     @property
     def public_base_url(self):
@@ -145,12 +172,13 @@ def build_storage_config(env):
 
     ``env`` is any mapping, normally ``os.environ``.  The provider is chosen in
     this order: ``MEDIA_STORAGE_BACKEND`` when it names one, then Vercel Blob
-    (``BLOB_READ_WRITE_TOKEN``), then S3 (``S3_BUCKET``), then local disk.
+    (``BLOB_READ_WRITE_TOKEN`` or ``BLOB_STORE_ID``), then S3 (``S3_BUCKET``),
+    then local disk.
     """
     warnings = []
     requested = _provider_key(env, warnings)
 
-    if requested == PROVIDER_VERCEL or (requested == "auto" and _clean(env.get("BLOB_READ_WRITE_TOKEN"))):
+    if requested == PROVIDER_VERCEL or (requested == "auto" and _blob_configured(env)):
         return _build_vercel(env, requested=requested, warnings=warnings)
     if requested == PROVIDER_S3 or (requested == "auto" and _clean(env.get("S3_BUCKET"))):
         return _build_s3(env, requested=requested, warnings=warnings)
@@ -159,11 +187,16 @@ def build_storage_config(env):
 
     # Automatic selection found no remote configuration. Report why, because a
     # deployment that silently writes to /tmp loses every upload.
-    if _clean(env.get("BLOB_READ_WRITE_TOKEN")):
+    if _blob_configured(env):
         return _build_vercel(env, requested=requested, warnings=warnings)
     if _clean(env.get("S3_BUCKET")):
         return _build_s3(env, requested=requested, warnings=warnings)
     return _build_local(env, requested=requested, warnings=warnings)
+
+
+def _blob_configured(env):
+    """True when either way of connecting a Blob store is present."""
+    return bool(_clean(env.get(BLOB_TOKEN_ENV)) or _clean(env.get(BLOB_STORE_ID_ENV)))
 
 
 def _provider_key(env, warnings):
@@ -179,45 +212,18 @@ def _provider_key(env, warnings):
 
 
 def _build_vercel(env, *, requested, warnings):
-    token = _clean(env.get("BLOB_READ_WRITE_TOKEN"))
-    errors = []
-    missing = [name for name in REQUIRED_VERCEL_ENV if not token]
+    """Validate a Vercel Blob store connected with a token or with OIDC."""
+    token = _clean(env.get(BLOB_TOKEN_ENV))
+    store_id = _store_id(token) or _store_id_env(env)
 
-    if missing:
-        errors.append(
-            "Vercel Blob is the media backend but BLOB_READ_WRITE_TOKEN is not set. "
-            "In the Vercel dashboard open Storage -> Blob, create or connect a store, then "
-            "copy BLOB_READ_WRITE_TOKEN into the project's environment variables."
-        )
-        return StorageConfig(
-            provider=PROVIDER_VERCEL,
-            requested_provider=requested,
-            missing_env_vars=tuple(missing),
-            errors=tuple(errors),
-            warnings=tuple(warnings),
-        )
+    if not token and not store_id:
+        return _missing_blob_credentials(requested=requested, warnings=warnings)
 
-    if _is_placeholder(token):
-        errors.append(
-            "BLOB_READ_WRITE_TOKEN still contains a documentation placeholder. Copy the real "
-            "token from Vercel -> Storage -> Blob -> .env.local."
-        )
-    elif token.startswith(CLIENT_TOKEN_PREFIX):
-        errors.append(
-            "BLOB_READ_WRITE_TOKEN is a client token, which can only read blobs. Use the "
-            "read-write token (vercel_blob_rw_...) so uploads and deletes are allowed."
-        )
-    elif not token.startswith(READ_WRITE_TOKEN_PREFIX):
-        errors.append(
-            "BLOB_READ_WRITE_TOKEN does not look like a Vercel Blob token. Expected a value "
-            "starting with 'vercel_blob_rw_'."
-        )
-
-    store_id = _store_id(token)
-    if token.startswith(READ_WRITE_TOKEN_PREFIX) and not store_id:
-        errors.append(
-            "BLOB_READ_WRITE_TOKEN is missing its store id (the value between 'vercel_blob_rw_' "
-            "and the secret). Copy the whole token again."
+    errors = _blob_token_errors(token) if token else _blob_store_id_errors(store_id)
+    if token and _clean(env.get(BLOB_STORE_ID_ENV)):
+        warnings.append(
+            "BLOB_STORE_ID and BLOB_READ_WRITE_TOKEN are both set; the read-write token is "
+            "used. Revoke the token in the Blob dashboard once the OIDC connection is trusted."
         )
 
     public_url, public_errors, public_warnings = _validate_blob_public_url(
@@ -229,7 +235,7 @@ def _build_vercel(env, *, requested, warnings):
     if _clean(env.get("USE_SUPABASE_STORAGE")).lower() in {"1", "true", "yes", "on"}:
         warnings.append(
             "USE_SUPABASE_STORAGE is still set, but Supabase storage settings are no longer "
-            "read. Remove the variable once the Vercel Blob token is in place."
+            "read. Remove the variable once the Vercel Blob store is connected."
         )
 
     return StorageConfig(
@@ -238,9 +244,61 @@ def _build_vercel(env, *, requested, warnings):
         blob_token=token,
         blob_store_id=store_id,
         blob_public_url=public_url,
+        blob_auth=AUTH_READ_WRITE_TOKEN if token else AUTH_OIDC,
         errors=tuple(errors),
         warnings=tuple(warnings),
     )
+
+
+def _missing_blob_credentials(*, requested, warnings):
+    """Report a Vercel provider that has no store connected at all."""
+    return StorageConfig(
+        provider=PROVIDER_VERCEL,
+        requested_provider=requested,
+        missing_env_vars=tuple(REQUIRED_VERCEL_ENV),
+        errors=(
+            "Vercel Blob is the media backend but neither BLOB_STORE_ID nor "
+            "BLOB_READ_WRITE_TOKEN is set. In the Vercel dashboard open Storage -> Blob, "
+            "connect a store to this project (Production and Preview), then redeploy so "
+            "Vercel injects the store variables.",
+        ),
+        warnings=tuple(warnings),
+    )
+
+
+def _blob_store_id_errors(store_id):
+    """Return the problems with a standalone ``BLOB_STORE_ID`` value."""
+    if _is_placeholder(store_id):
+        return [
+            "BLOB_STORE_ID still contains a documentation placeholder. Copy the id from "
+            "Vercel -> Storage -> Blob, or reconnect the store to the project."
+        ]
+    return []
+
+
+def _blob_token_errors(token):
+    """Return the problems with a ``BLOB_READ_WRITE_TOKEN`` value."""
+    if _is_placeholder(token):
+        return [
+            "BLOB_READ_WRITE_TOKEN still contains a documentation placeholder. Copy the real "
+            "token from Vercel -> Storage -> Blob -> .env.local."
+        ]
+    if token.startswith(CLIENT_TOKEN_PREFIX):
+        return [
+            "BLOB_READ_WRITE_TOKEN is a client token, which can only read blobs. Use the "
+            "read-write token (vercel_blob_rw_...) so uploads and deletes are allowed."
+        ]
+    if not token.startswith(READ_WRITE_TOKEN_PREFIX):
+        return [
+            "BLOB_READ_WRITE_TOKEN does not look like a Vercel Blob token. Expected a value "
+            "starting with 'vercel_blob_rw_'."
+        ]
+    if not _store_id(token):
+        return [
+            "BLOB_READ_WRITE_TOKEN is missing its store id (the value between 'vercel_blob_rw_' "
+            "and the secret). Copy the whole token again."
+        ]
+    return []
 
 
 def _build_s3(env, *, requested, warnings):
@@ -346,8 +404,8 @@ def _build_local(env, *, requested, warnings):
     if _is_serverless(env):
         warnings.append(
             "Uploads are stored on the local filesystem, which is read-only apart from /tmp on "
-            "Vercel and is discarded after the request. Connect a Blob store "
-            "(BLOB_READ_WRITE_TOKEN) or set the S3_* variables before uploading real files."
+            "Vercel and is discarded after the request. Connect a Blob store (BLOB_STORE_ID or "
+            "BLOB_READ_WRITE_TOKEN) or set the S3_* variables before uploading real files."
         )
     return StorageConfig(
         provider=PROVIDER_LOCAL, requested_provider=requested, warnings=tuple(warnings)
@@ -373,8 +431,21 @@ def _is_serverless(env):
 
 
 def _store_id(token):
+    """Return the store id encoded in a ``vercel_blob_rw_<store>_<secret>`` token."""
     parts = token.split("_")
     return parts[3] if len(parts) >= 4 else ""
+
+
+def _store_id_env(env):
+    """Return the normalized ``BLOB_STORE_ID``, the credential OIDC uploads use.
+
+    Vercel injects the id as ``store_<id>``; the Blob API and the public URL
+    both use it without the prefix.
+    """
+    value = _clean(env.get(BLOB_STORE_ID_ENV))
+    if value.startswith(BLOB_STORE_ID_PREFIX):
+        value = value[len(BLOB_STORE_ID_PREFIX) :]
+    return value
 
 
 def _validate_blob_public_url(value, *, store_id):

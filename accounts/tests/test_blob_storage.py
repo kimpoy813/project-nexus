@@ -18,9 +18,12 @@ from conf.blob_storage import (
     VercelBlobError,
     VercelBlobNotFound,
     VercelBlobStorage,
+    MISSING_OIDC_TOKEN_MESSAGE,
+    normalize_store_id,
     public_base_url,
     token_store_id,
 )
+from conf.oidc import OidcTokenMiddleware, current_oidc_token
 
 TOKEN = "vercel_blob_rw_store1234567890_secretvalue"
 PUBLIC_BASE = "https://store1234567890.public.blob.vercel-storage.com"
@@ -249,3 +252,105 @@ class VercelBlobStorageTests(SimpleTestCase):
             storage.listdir("docs")
 
         self.assertIn("check_file_storage", str(caught.exception))
+
+
+class StoreIdTests(SimpleTestCase):
+    def test_the_injected_prefix_is_dropped_for_the_api(self):
+        self.assertEqual(normalize_store_id("store_abc123"), "abc123")
+
+    def test_a_bare_store_id_is_left_alone(self):
+        self.assertEqual(normalize_store_id(" abc123 "), "abc123")
+
+    def test_the_public_url_is_derived_from_the_store_id(self):
+        self.assertEqual(
+            public_base_url(store_id="store_abc123"),
+            "https://abc123.public.blob.vercel-storage.com",
+        )
+
+
+class OidcClientTests(SimpleTestCase):
+    """A store connected through OIDC has no long-lived credential to read."""
+
+    def build_client(self, oidc_token, *responses):
+        opener = FakeOpener(*responses)
+        client = BlobApiClient(
+            store_id="store_abc123", oidc_token=oidc_token, opener=opener
+        )
+        return client, opener
+
+    def test_uploads_are_signed_with_the_identity_token(self):
+        client, opener = self.build_client("oidc-jwt-value", FakeResponse(200, b"{}"))
+
+        client.put("docs/a.pdf", b"%PDF-1.4")
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(request.get_header("Authorization"), "Bearer oidc-jwt-value")
+        self.assertEqual(request.get_header("X-vercel-blob-store-id"), "abc123")
+        self.assertTrue(client.uses_oidc)
+
+    def test_the_token_is_resolved_for_every_request(self):
+        tokens = iter(["first-token", "second-token"])
+        client, opener = self.build_client(
+            lambda: next(tokens, ""),
+            FakeResponse(200, b"{}"),
+            FakeResponse(200, b"{}"),
+        )
+
+        client.put("docs/a.pdf", b"one")
+        client.put("docs/b.pdf", b"two")
+
+        first, second = (request for request, _timeout in opener.requests)
+        self.assertEqual(first.get_header("Authorization"), "Bearer first-token")
+        self.assertEqual(second.get_header("Authorization"), "Bearer second-token")
+
+    def test_a_missing_identity_token_explains_how_to_connect_the_store(self):
+        client, opener = self.build_client(lambda: "")
+
+        with self.assertRaises(VercelBlobError) as caught:
+            client.put("docs/a.pdf", b"x")
+
+        self.assertEqual(str(caught.exception), MISSING_OIDC_TOKEN_MESSAGE)
+        self.assertIn("Connect Project", str(caught.exception))
+        self.assertEqual(opener.requests, [])
+
+    def test_no_credential_at_all_fails_fast(self):
+        with self.assertRaises(VercelBlobError):
+            BlobApiClient()
+
+    def test_an_oidc_store_derives_its_public_url(self):
+        storage = VercelBlobStorage(
+            store_id="store_abc123",
+            oidc_token="oidc-jwt-value",
+            client=BlobApiClient(store_id="store_abc123", oidc_token="oidc-jwt-value"),
+        )
+
+        self.assertEqual(
+            storage.url("docs/a.pdf"),
+            "https://abc123.public.blob.vercel-storage.com/docs/a.pdf",
+        )
+
+
+class OidcTokenMiddlewareTests(SimpleTestCase):
+    def test_the_request_header_becomes_the_current_token(self):
+        seen = {}
+
+        def get_response(request):
+            seen["token"] = current_oidc_token({"VERCEL_OIDC_TOKEN": "env-token"})
+            return "response"
+
+        request = type(
+            "Req", (), {"META": {"HTTP_X_VERCEL_OIDC_TOKEN": "header-token"}}
+        )()
+
+        self.assertEqual(OidcTokenMiddleware(get_response)(request), "response")
+        self.assertEqual(seen["token"], "header-token")
+        # The header token must not leak into the next request.
+        self.assertEqual(current_oidc_token({}), "")
+
+    def test_the_environment_variable_is_the_fallback(self):
+        self.assertEqual(
+            current_oidc_token({"VERCEL_OIDC_TOKEN": " env-token "}), "env-token"
+        )
+
+    def test_nothing_configured_returns_an_empty_token(self):
+        self.assertEqual(current_oidc_token({}), "")

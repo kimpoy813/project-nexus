@@ -88,6 +88,7 @@ class EnvironmentDocumentationTests(SimpleTestCase):
     def test_every_variable_the_settings_read_is_documented(self):
         for name in (
             "DATABASE_URL",
+            "BLOB_STORE_ID",
             "BLOB_READ_WRITE_TOKEN",
             "MAX_UPLOAD_BYTES",
             "SECRET_KEY",

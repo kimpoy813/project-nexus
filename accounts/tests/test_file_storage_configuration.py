@@ -83,13 +83,48 @@ class StorageConfigTests(SimpleTestCase):
         self.assertTrue(config.is_usable)
         self.assertEqual(config.blob_token, BLOB_TOKEN)
 
-    def test_a_missing_token_names_the_variable_and_the_dashboard_path(self):
+    def test_a_missing_credential_names_both_variables_and_the_dashboard_path(self):
         config = self.build({"MEDIA_STORAGE_BACKEND": "vercel"})
 
         self.assertEqual(config.provider, PROVIDER_VERCEL)
         self.assertFalse(config.is_usable)
-        self.assertEqual(config.missing_env_vars, ("BLOB_READ_WRITE_TOKEN",))
+        self.assertEqual(
+            config.missing_env_vars, ("BLOB_READ_WRITE_TOKEN", "BLOB_STORE_ID")
+        )
         self.assertErrorContains(config, "Storage -> Blob")
+
+    def test_a_store_id_alone_selects_vercel_blob_with_oidc(self):
+        config = self.build({"BLOB_STORE_ID": "store_izVIuzwe8eZ1hCox"})
+
+        self.assertEqual(config.provider, PROVIDER_VERCEL)
+        self.assertTrue(config.is_usable)
+        self.assertTrue(config.blob_uses_oidc)
+        self.assertEqual(config.blob_token, "")
+        self.assertEqual(config.blob_store_id, "izVIuzwe8eZ1hCox")
+        self.assertEqual(
+            config.public_base_url,
+            "https://izVIuzwe8eZ1hCox.public.blob.vercel-storage.com",
+        )
+
+    def test_a_read_write_token_reports_token_authentication(self):
+        config = self.build(VALID_VERCEL_ENV)
+
+        self.assertFalse(config.blob_uses_oidc)
+        self.assertEqual(config.blob_auth, "token")
+
+    def test_a_placeholder_store_id_is_rejected(self):
+        config = self.build({"BLOB_STORE_ID": "store_your-store"})
+
+        self.assertFalse(config.is_usable)
+        self.assertErrorContains(config, "placeholder")
+
+    def test_a_token_wins_when_both_credentials_are_present(self):
+        config = self.build({**VALID_VERCEL_ENV, "BLOB_STORE_ID": "store_other123"})
+
+        self.assertTrue(config.is_usable)
+        self.assertFalse(config.blob_uses_oidc)
+        self.assertEqual(config.blob_store_id, "store1234567890")
+        self.assertTrue(any("both set" in warning for warning in config.warnings))
 
     def test_a_client_token_is_rejected_because_it_cannot_upload(self):
         config = self.build(
@@ -243,6 +278,22 @@ class SettingsWiringTests(SimpleTestCase):
             self.assertEqual(
                 settings_module.MEDIA_URL,
                 "https://store1234567890.public.blob.vercel-storage.com/",
+            )
+        finally:
+            self.load_settings({})
+
+    def test_a_store_id_wires_the_vercel_backend_with_oidc(self):
+        settings_module = self.load_settings({"BLOB_STORE_ID": "store_izVIuzwe8eZ1hCox"})
+        try:
+            backend = settings_module.STORAGES["default"]
+            self.assertEqual(backend["BACKEND"], "conf.blob_storage.VercelBlobStorage")
+            self.assertEqual(backend["OPTIONS"]["token"], "")
+            self.assertEqual(backend["OPTIONS"]["store_id"], "izVIuzwe8eZ1hCox")
+            self.assertTrue(backend["OPTIONS"]["add_random_suffix"])
+            self.assertEqual(settings_module.MEDIA_STORAGE_CONFIGURATION_ERROR, "")
+            self.assertEqual(
+                settings_module.MEDIA_URL,
+                "https://izVIuzwe8eZ1hCox.public.blob.vercel-storage.com/",
             )
         finally:
             self.load_settings({})
