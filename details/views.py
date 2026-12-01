@@ -152,7 +152,7 @@ def program_document(request, key):
     ``key`` is an opaque entry id (see ``details.program_directory``), not a
     storage path, and only entries the directory publishes at all resolve: a
     draft's signed document 404s. Files are streamed through Django so the
-    active storage backend (local media or Supabase) behaves the same.
+    active storage backend (local media or Vercel Blob) behaves the same.
     """
     from .program_directory import find_program_document
 

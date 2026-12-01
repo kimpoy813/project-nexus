@@ -516,8 +516,8 @@ def _get_open_review_round(proposal):
         current_round = proposal.get_active_review_round()
         if current_round:
             return current_round
-    except (AttributeError, ObjectDoesNotExist):
-        pass
+    except (AttributeError, ObjectDoesNotExist) as exc:
+        logger.debug("No active review round on proposal %s: %s", proposal.pk, exc)
     except Exception:
         logger.exception("get_active_review_round failed for proposal %s.", proposal.pk)
 
@@ -525,8 +525,8 @@ def _get_open_review_round(proposal):
         current_round = proposal.get_current_review_round()
         if current_round and not getattr(current_round, "is_closed", False):
             return current_round
-    except (AttributeError, ObjectDoesNotExist):
-        pass
+    except (AttributeError, ObjectDoesNotExist) as exc:
+        logger.debug("No current review round on proposal %s: %s", proposal.pk, exc)
     except Exception:
         logger.exception("get_current_review_round failed for proposal %s.", proposal.pk)
 

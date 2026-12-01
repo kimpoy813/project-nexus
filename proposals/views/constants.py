@@ -74,10 +74,10 @@ class _DynamicStepLabels:
         return self._get_steps()[index]
 
     def __setitem__(self, index, value):
-        pass
+        raise TypeError("Wizard steps are read-only; edit them in the admin.")
 
     def __delitem__(self, index):
-        pass
+        raise TypeError("Wizard steps are read-only; edit them in the admin.")
 
     def __contains__(self, item):
         return item in self._get_steps()

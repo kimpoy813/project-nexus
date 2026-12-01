@@ -6,8 +6,6 @@ import json
 import logging
 from urllib.parse import quote
 
-from botocore.exceptions import BotoCoreError
-from botocore.exceptions import ClientError
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -43,21 +41,17 @@ from ..forms import ProposalTemplateEditForm
 from ..forms import ProposalTemplateReplacementForm
 from ..storage_diagnostics import describe_storage_exception
 from ..storage_diagnostics import storage_failure_hint
+from ..storage_errors import STORAGE_ERRORS
 from .helpers import _safe_int
 from .reports import ACCOMPLISHMENT_REPORT_ROLES
 
 
 logger = logging.getLogger(__name__)
 
-# django-storages delegates remote failures to botocore.  The remaining error
-# types cover an invalid storage setting and a local filesystem problem.
-_DOCUMENT_TEMPLATE_STORAGE_ERRORS = (
-    BotoCoreError,
-    ClientError,
-    OSError,
-    SuspiciousFileOperation,
-    ValueError,
-)
+# Remote failures arrive as VercelBlobError (an OSError) or, for S3, as
+# botocore errors. ValueError covers a storage backend rejecting its own
+# configuration while the form saves.
+_DOCUMENT_TEMPLATE_STORAGE_ERRORS = STORAGE_ERRORS + (ValueError,)
 
 
 def _template_storage_is_unavailable():
@@ -70,7 +64,7 @@ def _save_document_template(form, *, action, user):
 
     Returns ``(template, exception)``.  The exception (when there is one) is
     handed to the view so the administrator sees the provider's own error code
-    instead of only "check the Supabase bucket, endpoint, and S3 access keys".
+    instead of only "check the storage settings".
     """
     try:
         return form.save(), None
@@ -305,10 +299,10 @@ def _document_template_form_context(*, mode, form, template_obj=None):
         "form": form,
         "template_obj": template_obj,
         "storage_configuration_error": _template_storage_is_unavailable(),
-        # Non-fatal advice (for example a missing SUPABASE_STORAGE_PUBLIC_URL),
-        # shown in the form so it can be fixed before files go live.
+        # Non-fatal advice (for example a missing S3_PUBLIC_URL), shown in the
+        # form so it can be fixed before files go live.
         "storage_configuration_warnings": getattr(
-            settings, "SUPABASE_STORAGE_CONFIGURATION_WARNINGS", ()
+            settings, "MEDIA_STORAGE_CONFIGURATION_WARNINGS", ()
         ),
     }
 
@@ -331,8 +325,8 @@ def document_template_create(request):
             messages.error(
                 request,
                 _storage_failure_message(
-                    "The template could not be uploaded to file storage. Check the Supabase "
-                    "bucket, endpoint, and S3 access keys, then try again.",
+                    "The template could not be uploaded to file storage. Check the Vercel Blob "
+                    "token (or the S3 bucket, endpoint and access keys), then try again.",
                     storage_exc,
                 ),
             )
@@ -370,8 +364,8 @@ def document_template_edit(request, pk):
             messages.error(
                 request,
                 _storage_failure_message(
-                    "The template could not be saved to file storage. Check the Supabase bucket, "
-                    "endpoint, and S3 access keys, then try again.",
+                    "The template could not be saved to file storage. Check the Vercel Blob "
+                    "token (or the S3 bucket, endpoint and access keys), then try again.",
                     storage_exc,
                 ),
             )
@@ -425,7 +419,7 @@ def _proposal_template_storage_context(**extra):
     context = {
         "storage_configuration_error": _template_storage_is_unavailable(),
         "storage_configuration_warnings": getattr(
-            settings, "SUPABASE_STORAGE_CONFIGURATION_WARNINGS", ()
+            settings, "MEDIA_STORAGE_CONFIGURATION_WARNINGS", ()
         ),
     }
     context.update(extra)
@@ -540,7 +534,8 @@ def proposal_template_replace(request):
             request,
             _storage_failure_message(
                 f'The replacement for "{label}" could not be saved to file storage. '
-                "Check the Supabase bucket, endpoint, and S3 access keys, then try again.",
+                "Check the Vercel Blob token (or the S3 bucket, endpoint and "
+                "access keys), then try again.",
                 exc,
             ),
         )
@@ -658,7 +653,8 @@ def proposal_template_edit(request, key):
                     request,
                     _storage_failure_message(
                         f'The changes to "{label}" could not be saved to file storage. '
-                        "Check the Supabase bucket, endpoint, and S3 access keys, then try again.",
+                        "Check the Vercel Blob token (or the S3 bucket, endpoint and "
+                "access keys), then try again.",
                         exc,
                     ),
                 )
@@ -734,7 +730,8 @@ def proposal_custom_template_add(request):
                 request,
                 _storage_failure_message(
                     f'"{upload.name}" could not be saved to file storage. '
-                    "Check the Supabase bucket, endpoint, and S3 access keys, then try again.",
+                    "Check the Vercel Blob token (or the S3 bucket, endpoint and "
+                "access keys), then try again.",
                     exc,
                 ),
             )
@@ -781,7 +778,7 @@ def proposal_custom_template_edit(request, pk):
                 messages.error(
                     request,
                     _storage_failure_message(
-                        "The template could not be saved to file storage. Check the Supabase "
+                        "The template could not be saved to file storage. Check the Blob "
                         "bucket, endpoint, and S3 access keys, then try again.",
                         exc,
                     ),
@@ -813,7 +810,7 @@ def proposal_custom_template_download(request, pk):
         raise Http404("This template has no file stored.")
 
     try:
-        # Opened through the storage backend, not a disk path: Supabase's S3
+        # Opened through the storage backend, not a disk path: remote object
         # storage has no ``.path``, unlike local development.
         return _file_download_response_from_stream(
             template.file.open("rb"), template.filename or template.title

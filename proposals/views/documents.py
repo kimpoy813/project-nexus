@@ -394,7 +394,7 @@ def download_funding_template(request, proposal_id):
 def _serve_stored_file(file_field, *, inline):
     """Build a response from Django storage without assuming a local disk path.
 
-    Supabase's S3 storage deliberately has no ``.path``. Opening the FieldFile
+    Remote object storage deliberately has no ``.path``. Opening the FieldFile
     through its storage backend works for both local development and remote
     object storage.
     """

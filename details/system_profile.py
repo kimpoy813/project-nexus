@@ -14,11 +14,11 @@ OFFICE = "ISPSC-RDEI Extension Office"
 
 STACK = (
     ("Framework", "Django 5 · Python 3.12"),
-    ("Database", "PostgreSQL (SQLite for local work)"),
-    ("Files", "Supabase Storage, local storage in development"),
+    ("Database", "PostgreSQL on Neon (SQLite for local work)"),
+    ("Files", "Vercel Blob, local storage in development"),
     ("Interface", "Tailwind CSS · Alpine.js"),
     ("Documents", "python-docx · openpyxl"),
-    ("Serving", "Gunicorn · WhiteNoise"),
+    ("Serving", "Vercel serverless · WhiteNoise"),
 )
 
 

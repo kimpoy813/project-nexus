@@ -65,7 +65,7 @@ def is_valid_docx(data):
 
 
 class StoredFileResponseTests(TestCase):
-    """Uploaded files must download from Supabase as well as local storage."""
+    """Uploaded files must download from Vercel Blob as well as local storage."""
 
     @classmethod
     def setUpTestData(cls):

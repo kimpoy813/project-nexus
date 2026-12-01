@@ -606,7 +606,18 @@ class RoleCapability(models.Model):
         return f"{self.get_role_display()} - {self.get_capability_display()}"
 
 
-class AccomplishmentReport(models.Model):
+class ReportingPeriodMixin(models.Model):
+    """Display label shared by the two quarter-based report models."""
+
+    class Meta:
+        abstract = True
+
+    @property
+    def period_label(self):
+        return f"{self.get_quarter_display()} {self.year}"
+
+
+class AccomplishmentReport(ReportingPeriodMixin, models.Model):
     """Quarterly accomplishment report submitted by roles with the capability."""
 
     class Quarter(models.TextChoices):
@@ -652,10 +663,6 @@ class AccomplishmentReport(models.Model):
         return f"{self.title} ({self.year} {self.quarter})"
 
     @property
-    def period_label(self):
-        return f"{self.get_quarter_display()} {self.year}"
-
-    @property
     def has_target_contributions(self):
         return bool(self.target_contributions())
 
@@ -669,7 +676,7 @@ class AccomplishmentReport(models.Model):
         return {entry.metric: entry.value for entry in self.target_entries.all()}
 
 
-class QuarterlyReportRequest(models.Model):
+class QuarterlyReportRequest(ReportingPeriodMixin, models.Model):
     """The Extension Office asking a campus to file its quarterly report.
 
     One row per campus and quarter. Staff and Director open requests (usually
@@ -715,10 +722,6 @@ class QuarterlyReportRequest(models.Model):
 
     def __str__(self):
         return f"{self.campus} - {self.year} {self.quarter}"
-
-    @property
-    def period_label(self):
-        return f"{self.get_quarter_display()} {self.year}"
 
     @property
     def is_open(self):

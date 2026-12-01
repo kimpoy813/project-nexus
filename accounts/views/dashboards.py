@@ -53,15 +53,16 @@ logger = logging.getLogger(__name__)
 
 
 @login_required
-def dashboard(request):
+def dashboard_redirect(request):
+    """Send the signed-in user to the dashboard of their role."""
     profile, _ = _get_or_create_profile(request.user)
     return redirect(_get_role_dashboard_name(profile.role))
 
 
 @login_required
-def dashboard_redirect(request):
-    profile, _ = _get_or_create_profile(request.user)
-    return redirect(_get_role_dashboard_name(profile.role))
+def dashboard(request):
+    """Legacy URL (``/dashboard/``) kept for bookmarks and old emails."""
+    return dashboard_redirect(request)
 
 
 @login_required

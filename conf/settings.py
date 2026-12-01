@@ -1,27 +1,29 @@
 """
 Django settings for conf project.
 
-Production-ready configuration notes:
-- Use DATABASE_URL for PostgreSQL in production.
-- Use Supabase Storage's S3-compatible endpoint for uploaded media files.
+Deployment target: Vercel (Python function + CDN) with Neon PostgreSQL.
+- DATABASE_URL holds the Neon connection string (the pooled one).
+- Uploaded media lives in Vercel Blob (BLOB_READ_WRITE_TOKEN) or, optionally,
+  in any S3-compatible bucket.
 - Keep secrets in environment variables, never in source code.
 """
 
 from pathlib import Path
 import os
 
-from conf.storage_config import build_supabase_storage_config
-
-try:
-    import dj_database_url
-except ImportError:  # Allows local tooling to import settings before dependencies are installed.
-    dj_database_url = None
+from conf.db import build_database_config, is_serverless
+from conf.storage_config import (
+    PROVIDER_LOCAL,
+    PROVIDER_S3,
+    PROVIDER_VERCEL,
+    build_storage_config,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load a project-local .env into the environment, so the README's
 # `cp .env.example .env` flow actually works. Variables already present in the
-# environment are never overridden: real deployments (Render, CI, shells that
+# environment are never overridden: real deployments (Vercel, CI, shells that
 # export) keep exactly what they set. Blank lines and `#` comments are skipped;
 # values may be optionally quote-wrapped.
 _env_file = BASE_DIR / ".env"
@@ -63,6 +65,8 @@ SECRET_KEY = os.environ.get(
 # Local development opts in explicitly via .env or the environment.
 DEBUG = env_bool("DEBUG", False)
 
+IS_SERVERLESS = is_serverless(os.environ)
+
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 # Django validates the complete Origin (scheme, host, and port) for unsafe
 # requests.  Include the standard local development origins so the login form
@@ -72,6 +76,26 @@ CSRF_TRUSTED_ORIGINS = env_list(
     "CSRF_TRUSTED_ORIGINS",
     "http://localhost:8000,http://127.0.0.1:8000",
 )
+
+# Vercel injects the deployment's own hostname for every build: VERCEL_URL is
+# the unique deployment (and preview) host, VERCEL_PROJECT_PRODUCTION_URL the
+# stable production domain. Trusting them keeps preview deployments working
+# without a wildcard host, which would accept every *.vercel.app site.
+VERCEL_HOSTNAMES = [
+    host
+    for host in (
+        os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", "").strip(),
+        os.environ.get("VERCEL_BRANCH_URL", "").strip(),
+        os.environ.get("VERCEL_URL", "").strip(),
+    )
+    if host
+]
+for _hostname in VERCEL_HOSTNAMES:
+    if _hostname not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_hostname)
+    _origin = f"https://{_hostname}"
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
 
 
 # ==============================
@@ -102,6 +126,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.SiteControlMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # Must run after MessageMiddleware so an oversized upload can return a safe
+    # redirect with the limit instead of the platform's connection reset.
+    "accounts.middleware.UploadSizeLimitMiddleware",
     # Must run after MessageMiddleware so failed uploads can return a safe
     # redirect with a user-facing message instead of an unhandled 500.
     "accounts.middleware.UploadStorageErrorMiddleware",
@@ -125,6 +152,7 @@ TEMPLATES = [
                 "accounts.context_processors.site_configuration",
                 "accounts.context_processors.skeleton_variant",
                 "accounts.context_processors.undo_bar",
+                "accounts.context_processors.upload_limits",
             ],
         },
     },
@@ -134,27 +162,21 @@ WSGI_APPLICATION = "conf.wsgi.application"
 
 
 # ==============================
-# DATABASE
+# DATABASE (Neon PostgreSQL)
 # ==============================
-# Local default: SQLite.
-# Production: set DATABASE_URL to your PostgreSQL connection string, e.g.
-# postgresql://USER:PASSWORD@HOST:5432/DBNAME
+# Local default: SQLite at BASE_DIR/db.sqlite3.
+# Production: DATABASE_URL holds Neon's *pooled* connection string, e.g.
+#   postgresql://USER:PASSWORD@ep-cool-name-123456-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+#
+# conf/db.py explains why the pooled host, sslmode and
+# DISABLE_SERVER_SIDE_CURSORS matter on Vercel. The parsed result is exposed as
+# DATABASE_* below so `manage.py check` and the deployment docs can quote it.
 
-if dj_database_url:
-    DATABASES = {
-        "default": dj_database_url.config(
-            default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-            conn_max_age=600,
-            conn_health_checks=True,
-        )
-    }
-else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
-    }
+DATABASE = build_database_config(os.environ, BASE_DIR)
+DATABASES = {"default": DATABASE.as_django()}
+DATABASE_URL_CONFIGURED = bool(DATABASE.url)
+DATABASE_CONFIGURATION_WARNINGS = DATABASE.warnings
+DATABASE_CONFIGURATION_ERROR = " ".join(DATABASE.errors)
 
 
 # ==============================
@@ -229,21 +251,21 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # ==============================
 # MEDIA / FILE UPLOAD STORAGE
 # ==============================
-# Local default: filesystem under MEDIA_ROOT.
-# Production option: Supabase Storage using its S3-compatible API.
-# Required env vars when USE_SUPABASE_STORAGE=True:
-# - SUPABASE_STORAGE_BUCKET                (plain bucket name, e.g. nexus-media)
-# - SUPABASE_S3_ENDPOINT_URL               (https://<project-ref>.supabase.co/storage/v1/s3)
-# - SUPABASE_S3_ACCESS_KEY_ID
-# - SUPABASE_S3_SECRET_ACCESS_KEY
-# Strongly recommended:
-# - SUPABASE_S3_REGION_NAME                (copy it from the Supabase S3 settings page)
-# - SUPABASE_STORAGE_PUBLIC_URL            (https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>)
+# Local default: filesystem under MEDIA_ROOT (development only).
 #
-# The values are validated by conf/storage_config.py.  When something is
-# missing or malformed the remote backend is *not* selected and
-# MEDIA_STORAGE_CONFIGURATION_ERROR explains what to fix, because sending
-# uploads to a half-configured bucket is how files silently disappear.
+# Production: **Vercel Blob**, the object store of the platform this project
+# deploys to. Set BLOB_READ_WRITE_TOKEN (Vercel dashboard -> Storage -> Blob ->
+# .env.local) and `MEDIA_STORAGE_BACKEND` may be left on its default of "auto".
+#
+# Optional: any S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2,
+# MinIO, ...) by setting MEDIA_STORAGE_BACKEND=s3 plus S3_BUCKET,
+# S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_REGION_NAME and S3_ENDPOINT_URL.
+# Install the extra dependency in that case: pip install "django-storages[s3]".
+#
+# Values are validated by conf/storage_config.py. When something is missing or
+# malformed the upload views refuse to write files and
+# MEDIA_STORAGE_CONFIGURATION_ERROR explains what to fix: accepting an upload
+# that then disappears from /tmp is worse than a clear error.
 # Run `python manage.py check_file_storage` to test a live configuration.
 
 MEDIA_URL = "/media/"
@@ -254,7 +276,8 @@ STORAGES = {
         # DEBUG serves files straight from the source folders via runserver's
         # finders, so local work needs no collectstatic (unhashed names — the
         # hashed manifest entries only exist in STATIC_ROOT). Production keeps
-        # WhiteNoise's hashed + compressed manifest.
+        # WhiteNoise's hashed + compressed manifest, which also answers the
+        # requests Vercel's CDN does not have a file for.
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
             if DEBUG
@@ -263,94 +286,100 @@ STORAGES = {
     },
 }
 
-USE_SUPABASE_STORAGE = env_bool("USE_SUPABASE_STORAGE", False)
-
-# Values copied from a dashboard can carry trailing spaces or newlines. Those
-# break the SigV4 signature ("SignatureDoesNotMatch") while looking correct in
-# the Render dashboard, so every value is stripped and checked here before the
-# client is built.
-SUPABASE_STORAGE = build_supabase_storage_config(os.environ)
-
-# Kept for backwards compatibility with deployment notes written before the
-# validation module existed.
-SUPABASE_STORAGE_MISSING_ENV_VARS = SUPABASE_STORAGE.missing_env_vars
-
-# Non-fatal advice (for example a missing SUPABASE_STORAGE_PUBLIC_URL). Shown by
-# `manage.py check_file_storage` and kept out of the upload guard.
-SUPABASE_STORAGE_CONFIGURATION_WARNINGS = SUPABASE_STORAGE.warnings
-
+MEDIA_STORAGE = build_storage_config(os.environ)
+MEDIA_STORAGE_PROVIDER = MEDIA_STORAGE.provider
+MEDIA_STORAGE_IS_REMOTE = MEDIA_STORAGE.is_remote
+MEDIA_STORAGE_CONFIGURATION_WARNINGS = MEDIA_STORAGE.warnings
 # Fatal problems. Upload views and the upload middleware refuse to write files
-# while this is set so nothing lands on the ephemeral service filesystem.
-MEDIA_STORAGE_CONFIGURATION_ERROR = ""
-if USE_SUPABASE_STORAGE:
-    MEDIA_STORAGE_CONFIGURATION_ERROR = " ".join(SUPABASE_STORAGE.errors)
+# while this is set, so nothing lands on the function's ephemeral filesystem.
+MEDIA_STORAGE_CONFIGURATION_ERROR = " ".join(MEDIA_STORAGE.errors)
 
-if USE_SUPABASE_STORAGE and SUPABASE_STORAGE.is_usable:
-    SUPABASE_STORAGE_BUCKET = SUPABASE_STORAGE.bucket
-    SUPABASE_S3_ENDPOINT_URL = SUPABASE_STORAGE.endpoint_url
-    SUPABASE_S3_REGION_NAME = SUPABASE_STORAGE.region_name
-    SUPABASE_STORAGE_PUBLIC_URL = SUPABASE_STORAGE.public_url
-
-    supabase_options = {
-        "access_key": SUPABASE_STORAGE.access_key,
-        "secret_key": SUPABASE_STORAGE.secret_key,
-        "bucket_name": SUPABASE_STORAGE.bucket,
-        "endpoint_url": SUPABASE_STORAGE.endpoint_url,
-        "region_name": SUPABASE_STORAGE.region_name,
-        "addressing_style": "path",
-        "file_overwrite": False,
-        "querystring_auth": False,
-        # NOTE: Supabase Storage does not implement S3 ACLs (the
-        # compatibility table marks x-amz-acl as unsupported), so no
-        # default_acl is set. Objects are readable because the bucket itself is
-        # public and MEDIA_URL uses /storage/v1/object/public/<bucket>.
-        "object_parameters": {
-            "CacheControl": "max-age=86400",
+if MEDIA_STORAGE_PROVIDER == PROVIDER_VERCEL and MEDIA_STORAGE.is_usable:
+    STORAGES["default"] = {
+        "BACKEND": "conf.blob_storage.VercelBlobStorage",
+        "OPTIONS": {
+            "token": MEDIA_STORAGE.blob_token,
+            "base_url": MEDIA_STORAGE.blob_public_url,
+            # Uploads get a random suffix (Vercel's own default), which makes
+            # every file immutable and safe to cache forever at the CDN edge.
+            "add_random_suffix": True,
+            "cache_control_max_age": int(
+                os.environ.get("BLOB_CACHE_CONTROL_MAX_AGE", "86400")
+            ),
+            "api_url": os.environ.get("VERCEL_BLOB_API_URL", "")
+            or "https://vercel.com/api/blob",
         },
     }
+    MEDIA_URL = f"{MEDIA_STORAGE.blob_public_url}/"
+elif MEDIA_STORAGE_PROVIDER == PROVIDER_S3 and MEDIA_STORAGE.is_usable:
+    S3_STORAGE_BUCKET = MEDIA_STORAGE.bucket
+    S3_STORAGE_ENDPOINT_URL = MEDIA_STORAGE.endpoint_url
+    S3_STORAGE_REGION_NAME = MEDIA_STORAGE.region_name
 
-    # boto3 >= 1.36 attaches data-integrity headers (x-amz-sdk-checksum-algorithm
-    # and x-amz-checksum-*) to every PutObject/CreateMultipartUpload. Supabase's
-    # S3 layer does not implement those headers ("Unsupported header
-    # 'x-amz-sdk-checksum-algorithm' received" is the same failure other
-    # S3-compatible providers report), so uploads are sent the way every other
-    # Supabase client sends them: with checksums only where the API requires
-    # them.
+    s3_options = {
+        "bucket_name": MEDIA_STORAGE.bucket,
+        "access_key": MEDIA_STORAGE.access_key,
+        "secret_key": MEDIA_STORAGE.secret_key,
+        "region_name": MEDIA_STORAGE.region_name,
+        "addressing_style": MEDIA_STORAGE.addressing_style,
+        "file_overwrite": False,
+        "querystring_auth": False,
+        "object_parameters": {"CacheControl": "max-age=86400"},
+    }
+    if MEDIA_STORAGE.endpoint_url:
+        s3_options["endpoint_url"] = MEDIA_STORAGE.endpoint_url
+
     try:
         from botocore.config import Config as _BotoConfig
-
-        supabase_options["client_config"] = _BotoConfig(
+    except ImportError:
+        # django-storages needs boto3, which is only installed for S3
+        # deployments (`pip install "django-storages[s3]"`). Fail loudly instead
+        # of selecting a backend that cannot import.
+        MEDIA_STORAGE_CONFIGURATION_ERROR = (
+            "S3 storage is selected but boto3/django-storages are not installed. "
+            'Run `pip install "django-storages[s3]"` or switch to Vercel Blob.'
+        )
+    else:
+        s3_options["client_config"] = _BotoConfig(
             signature_version="s3v4",
-            s3={"addressing_style": "path"},
+            s3={"addressing_style": MEDIA_STORAGE.addressing_style},
             request_checksum_calculation="when_required",
             response_checksum_validation="when_required",
             connect_timeout=10,
             read_timeout=60,
             retries={"max_attempts": 3, "mode": "standard"},
         )
-    except ImportError:  # pragma: no cover - boto3 is a hard requirement in production.
-        pass
+        if MEDIA_STORAGE.public_url:
+            s3_options["custom_domain"] = MEDIA_STORAGE.custom_domain
+            # django-storages defaults url_protocol to https: and ignores the
+            # scheme of MEDIA_URL when a custom domain is set, which would break
+            # local S3-compatible servers served over plain http.
+            s3_options["url_protocol"] = MEDIA_STORAGE.public_url_scheme
+            MEDIA_URL = f"{MEDIA_STORAGE.public_url}/"
 
-    if SUPABASE_STORAGE.public_url:
-        supabase_options["custom_domain"] = SUPABASE_STORAGE.custom_domain
-        # django-storages defaults url_protocol to https: and ignores the
-        # scheme of MEDIA_URL when a custom domain is set, which would break
-        # self-hosted or local Supabase served over plain http.
-        supabase_options["url_protocol"] = SUPABASE_STORAGE.public_url_scheme
-        MEDIA_URL = f"{SUPABASE_STORAGE.public_url}/"
-
-    STORAGES["default"] = {
-        "BACKEND": "storages.backends.s3.S3Storage",
-        "OPTIONS": supabase_options,
-    }
+        STORAGES["default"] = {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": s3_options,
+        }
 else:
-    # This is suitable for local development. The Template Library blocks new
-    # file writes when MEDIA_STORAGE_CONFIGURATION_ERROR is set so official
-    # templates are never silently placed on an ephemeral service filesystem.
+    # Local development. The upload views block new file writes when
+    # MEDIA_STORAGE_CONFIGURATION_ERROR is set, so templates are never silently
+    # placed on a filesystem that disappears with the next deployment.
     STORAGES["default"] = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     }
 
+
+# ==============================
+# UPLOAD LIMITS
+# ==============================
+# Vercel rejects request bodies above 4.5 MB before Django ever sees them, which
+# looks like a broken form rather than a size limit. The same value is enforced
+# here so the user gets an explanation, and so local development behaves like
+# production. Raise it only if the platform limit is raised as well.
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(4 * 1024 * 1024)))
+FILE_UPLOAD_MAX_MEMORY_SIZE = min(MAX_UPLOAD_BYTES, 2_621_440)
+DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_BYTES
 
 # ==============================
 # AUTH / SESSIONS
@@ -394,8 +423,9 @@ DEFAULT_FROM_EMAIL = os.environ.get(
 # PRODUCTION SECURITY SWITCHES
 # ==============================
 
+# Vercel terminates TLS and forwards the original scheme in X-Forwarded-Proto.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", False)
+SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", IS_SERVERLESS)
 SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", not DEBUG)
 CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", not DEBUG)
 CSRF_COOKIE_HTTPONLY = env_bool("CSRF_COOKIE_HTTPONLY", False)
@@ -408,7 +438,7 @@ CSRF_COOKIE_SAMESITE = os.environ.get("CSRF_COOKIE_SAMESITE", "Lax")
 # ==============================
 # Without this, Django's default configuration discards application logs
 # entirely outside of DEBUG, so a swallowed exception left no trace at all.
-# Everything goes to stdout, which is what Render/Heroku-style hosts capture.
+# Everything goes to stdout, which is what Vercel's function logs capture.
 
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 
@@ -443,3 +473,11 @@ LOGGING = {
 
 # Preserve the existing schema explicitly instead of Django inferring PK types.
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+
+
+# ==============================
+# DEPLOYMENT CHECKS
+# ==============================
+# `manage.py check` reports a missing DATABASE_URL or a broken media-storage
+# configuration instead of letting the first request (or upload) fail.
+from conf import checks as _deployment_checks  # noqa: E402,F401  (registers system checks)

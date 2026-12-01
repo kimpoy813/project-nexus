@@ -74,13 +74,15 @@ class DocumentationPhotoUploadTests(TestCase):
         self.assertFalse(DocumentationPhoto.objects.filter(proposal=self.proposal).exists())
 
     def test_an_oversized_photo_is_rejected(self):
-        big = SimpleUploadedFile("huge.jpg", b"x" * (12 * 1024 * 1024 + 1), content_type="image/jpeg")
+        # MAX_UPLOAD_BYTES (4 MB by default) is the ceiling Vercel enforces for
+        # the whole request, so the upload guard answers before this view runs.
+        big = SimpleUploadedFile("huge.jpg", b"x" * (5 * 1024 * 1024), content_type="image/jpeg")
         response = self.post(
             self.owner_client,
             action="upload_documentation",
             documentation_photos=[big],
         )
-        self.assertContains(response, "larger than 12 MB")
+        self.assertContains(response, "above the 4 MB upload limit")
         self.assertFalse(DocumentationPhoto.objects.filter(proposal=self.proposal).exists())
 
     def test_a_good_photo_survives_a_bad_one_in_the_same_batch(self):

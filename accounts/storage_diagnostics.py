@@ -1,108 +1,118 @@
 """Translate file-storage exceptions into short, admin-readable reasons.
 
 Both the Template Library views and ``manage.py check_file_storage`` need to
-tell an administrator *why* an upload failed.  "Check the Supabase bucket,
-endpoint, and S3 access keys" is only useful once the provider's error code is
-known, because ``SignatureDoesNotMatch`` (wrong keys or region),
-``NoSuchBucket`` (wrong bucket or endpoint) and ``AccessDenied`` (revoked keys)
-each need a different fix.
+tell an administrator *why* an upload failed. "Check the storage settings" is
+only useful once the provider's own error is known, because a rejected token
+(401), an unknown store (404) and a rate limit (429) need different fixes.
+
+Two providers are supported:
+
+* **Vercel Blob** — errors are :class:`conf.blob_storage.VercelBlobError`
+  instances carrying an HTTP ``status`` and the API's ``code``.
+* **S3-compatible** — botocore raises ``ClientError``/``BotoCoreError`` with an
+  error code and HTTP status.
+
+botocore is imported lazily so the module works on deployments that only use
+Vercel Blob.
 """
 
-from botocore.exceptions import BotoCoreError
-from botocore.exceptions import ClientError
-
-#: Advice keyed by the lowercase text of the provider error. The first match
-#: wins, so put the more specific fragments first.
+#: Advice keyed by a lowercase fragment of the provider error. The first match
+#: wins, so specific fragments are listed before generic ones.
 _FAILURE_HINTS = (
     (
         "invalid region",
-        "SUPABASE_S3_REGION_NAME does not match the region of the Supabase project. "
-        "Copy the region from Project Settings -> Storage -> S3 and redeploy.",
+        "S3_REGION_NAME does not match the bucket's region. Copy the region from the "
+        "provider's dashboard and redeploy.",
     ),
     (
         "signaturedoesnotmatch",
-        "The S3 access keys or the region do not match this Supabase project. Regenerate the "
-        "S3 access keys, paste both values again, and confirm SUPABASE_S3_REGION_NAME.",
+        "The S3 access keys or the region do not match the bucket. Regenerate the key pair, "
+        "paste both values again, and confirm S3_REGION_NAME.",
     ),
     (
         "invalidaccesskeyid",
-        "SUPABASE_S3_ACCESS_KEY_ID is not an access key of this project. Create or rotate the "
-        "pair in Project Settings -> Storage -> S3 Access Keys.",
+        "S3_ACCESS_KEY_ID is not an access key of this bucket. Create or rotate the pair in "
+        "the provider's dashboard.",
+    ),
+    (
+        "invalid token",
+        "BLOB_READ_WRITE_TOKEN is not accepted by Vercel Blob. Copy it again from Vercel -> "
+        "Storage -> Blob -> .env.local (a client token cannot upload).",
+    ),
+    (
+        "token was rejected",
+        "BLOB_READ_WRITE_TOKEN is invalid or belongs to another project. Copy the read-write "
+        "token from Vercel -> Storage -> Blob and redeploy.",
     ),
     (
         "accessdenied",
-        "Supabase rejected the credentials. Confirm the keys come from this project's S3 Access "
-        "Keys page, that SUPABASE_STORAGE_BUCKET exists, and that the region matches.",
+        "The storage credentials were rejected. Confirm the S3 key pair (or the Blob token) "
+        "belongs to this bucket and that the bucket exists.",
     ),
     (
         "nosuchbucket",
-        "SUPABASE_STORAGE_BUCKET does not exist in the project the endpoint points at. Check the "
-        "bucket name in Supabase Storage and confirm SUPABASE_S3_ENDPOINT_URL uses the same "
-        "project reference as SUPABASE_STORAGE_PUBLIC_URL.",
+        "S3_BUCKET does not exist for this endpoint. Check the bucket name and that "
+        "S3_ENDPOINT_URL points at the provider's API host.",
     ),
     (
-        "unsupported header",
-        "The S3 client sent a header this Supabase project's S3 API does not implement. Make sure "
-        "the deployment is running the current conf/settings.py, which disables S3 checksum and "
-        "ACL headers.",
+        "store",
+        "The Vercel Blob store was not found for this token. Create or reconnect the Blob "
+        "store in the Vercel dashboard and redeploy.",
     ),
     (
-        "checksum",
-        "The S3 client sent a data-integrity header Supabase does not implement. The current "
-        "settings disable those headers, so redeploy with the latest conf/settings.py.",
+        "too large",
+        "The file is larger than the storage provider allows. Reduce it below MAX_UPLOAD_BYTES "
+        "(4 MB by default, the Vercel request limit).",
+    ),
+    (
+        "rate limit",
+        "The storage provider is rate limiting uploads. Retry in a moment.",
     ),
     (
         "invalid endpoint",
-        "SUPABASE_S3_ENDPOINT_URL is malformed. It must look like "
-        "https://<project-ref>.supabase.co/storage/v1/s3.",
+        "S3_ENDPOINT_URL is malformed. It must contain only the API host and path, e.g. "
+        "https://s3.us-east-1.amazonaws.com.",
     ),
     (
         "invalidendpoint",
-        "SUPABASE_S3_ENDPOINT_URL is malformed. It must look like "
-        "https://<project-ref>.supabase.co/storage/v1/s3.",
+        "S3_ENDPOINT_URL is malformed. It must contain only the API host and path, e.g. "
+        "https://s3.us-east-1.amazonaws.com.",
     ),
     (
         "no address associated",
-        "The S3 endpoint host could not be resolved. Check SUPABASE_S3_ENDPOINT_URL for a typo "
-        "in the project reference.",
+        "The storage host could not be resolved. Check S3_ENDPOINT_URL (or the Blob token) "
+        "for a typo.",
     ),
     (
-        "endpoint",
-        "The S3 endpoint could not be reached. Confirm SUPABASE_S3_ENDPOINT_URL is correct and "
-        "that outbound HTTPS from the host is allowed.",
+        "could not reach",
+        "The storage endpoint could not be reached. Check the configured URL and that outbound "
+        "HTTPS is allowed from the deployment.",
     ),
     (
         "timed out",
-        "The S3 endpoint did not respond in time. Retry; if it persists, check Supabase's status "
-        "page.",
-    ),
-    (
-        "temporarily unavailable",
-        "Supabase Storage reported a temporary problem. Retry the upload in a few minutes.",
+        "The storage endpoint did not respond in time. Retry; if it persists, check the "
+        "provider's status page.",
     ),
 )
 
-#: HEAD responses carry no error body, so botocore cannot report a code for
-#: HeadBucket/HeadObject failures. The HTTP status still narrows it down.
+#: HTTP-status advice for responses without a usable error body.
 _STATUS_HINTS = {
-    400: "Supabase rejected the request as malformed. Check SUPABASE_S3_ENDPOINT_URL "
-    "(it must end with /storage/v1/s3) and confirm the SDK is not sending unsupported "
-    "headers; update to the current conf/settings.py and redeploy.",
-    401: "The S3 credentials were not accepted. Create a fresh S3 access key pair in "
-    "Project Settings -> Storage -> S3 Access Keys.",
-    403: "Supabase rejected the signature. Confirm SUPABASE_S3_ACCESS_KEY_ID and "
-    "SUPABASE_S3_SECRET_ACCESS_KEY are the S3 access key pair (not the anon/service_role API "
-    "keys) and that SUPABASE_S3_REGION_NAME matches the project's region exactly.",
-    404: "The bucket was not found for this project. Check the spelling of "
-    "SUPABASE_STORAGE_BUCKET and that SUPABASE_S3_ENDPOINT_URL uses the same project reference "
-    "as SUPABASE_STORAGE_PUBLIC_URL.",
-    500: "Supabase Storage returned a server error. Retry in a few minutes and check "
-    "https://status.supabase.com.",
-    503: "Supabase Storage is temporarily unavailable. Retry in a few minutes.",
+    400: "The storage provider rejected the request as malformed. Re-run "
+    "`python manage.py check_file_storage` to see which setting is wrong.",
+    401: "The storage credentials were not accepted. Re-copy BLOB_READ_WRITE_TOKEN (or the "
+    "S3 key pair) and redeploy.",
+    403: "The storage provider rejected the credentials or the signature. Confirm the S3 key "
+    "pair and S3_REGION_NAME, or re-copy the Blob token.",
+    404: "The bucket or Blob store was not found. Check S3_BUCKET / S3_ENDPOINT_URL, or "
+    "reconnect the Blob store.",
+    413: "The file exceeds the provider's upload limit. Reduce it below MAX_UPLOAD_BYTES.",
+    429: "The storage provider is rate limiting requests. Retry in a moment.",
+    500: "The storage provider returned a server error. Retry in a few minutes.",
+    503: "The storage provider is temporarily unavailable. Retry in a few minutes.",
 }
 
 _DEFAULT_HINT = (
-    "Re-run `python manage.py check_file_storage` to see which part of the Supabase setup fails."
+    "Re-run `python manage.py check_file_storage` to see which part of the storage setup fails."
 )
 
 
@@ -110,20 +120,19 @@ def describe_storage_exception(exc):
     """Return a one-line description such as ``SignatureDoesNotMatch (HTTP 403)``."""
     if exc is None:
         return ""
-    if isinstance(exc, ClientError):
-        error = exc.response.get("Error") or {}
-        code = error.get("Code") or "ClientError"
-        status = (exc.response.get("ResponseMetadata") or {}).get("HTTPStatusCode")
-        detail = _shorten(error.get("Message") or "")
+
+    status = _http_status(exc)
+    code = _error_code(exc)
+    detail = _shorten(_error_message(exc))
+
+    if code:
         label = f"{code} (HTTP {status})" if status else code
-        return f"{label}: {detail}" if detail else label
-    if isinstance(exc, BotoCoreError):
-        return f"{exc.__class__.__name__}: {_shorten(str(exc))}".strip(": ")
-    if isinstance(exc, ValueError):
-        return f"ValueError: {_shorten(str(exc))}"
-    if isinstance(exc, OSError):
-        return f"{exc.__class__.__name__}: {_shorten(str(exc))}".strip(": ")
-    return f"{exc.__class__.__name__}: {_shorten(str(exc))}".strip(": ")
+    elif status:
+        label = f"HTTP {status}"
+    else:
+        label = exc.__class__.__name__
+
+    return f"{label}: {detail}" if detail else label
 
 
 def storage_failure_hint(exc):
@@ -144,9 +153,35 @@ def storage_failure_hint(exc):
 
 
 def _http_status(exc):
-    if isinstance(exc, ClientError):
-        return (exc.response.get("ResponseMetadata") or {}).get("HTTPStatusCode")
+    """Best-effort HTTP status for a botocore or Blob API error."""
+    status = getattr(exc, "status", None)
+    if isinstance(status, int):
+        return status
+    response = getattr(exc, "response", None)
+    if isinstance(response, dict):
+        metadata = response.get("ResponseMetadata") or {}
+        status = metadata.get("HTTPStatusCode")
+        if isinstance(status, int):
+            return status
     return None
+
+
+def _error_code(exc):
+    response = getattr(exc, "response", None)
+    if isinstance(response, dict):
+        error = response.get("Error") or {}
+        return str(error.get("Code") or "")
+    return str(getattr(exc, "code", "") or "")
+
+
+def _error_message(exc):
+    response = getattr(exc, "response", None)
+    if isinstance(response, dict):
+        error = response.get("Error") or {}
+        message = error.get("Message")
+        if message:
+            return message
+    return str(exc)
 
 
 def _shorten(text, limit=200):

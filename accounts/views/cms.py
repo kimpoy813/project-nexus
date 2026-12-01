@@ -8,6 +8,7 @@ keeps both the section order and each source's own item order draggable.
 """
 
 import json
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -47,6 +48,8 @@ from ..decorators import admin_required
 from ..forms import PageSectionForm
 from .process_steps import _sync_process_steps
 from .target_helpers import _parse_target_numbers
+
+logger = logging.getLogger(__name__)
 
 PAGE_PUBLIC_URL_NAMES = {
     "home": "details_page",
@@ -994,7 +997,7 @@ def home_inline_process_update(request, pk):
         try:
             process.order = int(raw_order)
         except ValueError:
-            pass
+            logger.debug("Ignoring non-numeric process order %r.", raw_order)
     process.save()
     # Steps update - same nested outline logic as the standalone editor. The
     # marker covers the case where every step was deleted: an empty editor
@@ -1102,7 +1105,9 @@ def workflow_phases_manager(request):
             try:
                 phase.weight_percent = max(0, min(100, int(raw_percent)))
             except (TypeError, ValueError):
-                pass  # model save() also clamps; keep the previous value
+                # Blank or non-numeric input keeps the stored value; model
+                # save() clamps the range as well.
+                logger.debug("Ignoring non-numeric weight percent %r.", raw_percent)
 
             phase.is_visible = request.POST.get(f"{prefix}_is_visible") == "on"
             phase.save()

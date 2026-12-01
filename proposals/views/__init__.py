@@ -91,6 +91,11 @@ from .wizard import (  # noqa: F401
     next_visible_wizard_step,
     normalize_wizard_step,
     previous_visible_wizard_step,
+    unmark_step_completed,
+    _build_wizard_context,
+    _wizard_step_config_map,
+)
+from .wizard_views import (  # noqa: F401
     proponent_search,
     proposal_create,
     proposal_editor_ping,
@@ -98,9 +103,6 @@ from .wizard import (  # noqa: F401
     proposal_submit,
     proposal_wizard,
     title_suggest,
-    unmark_step_completed,
-    _build_wizard_context,
-    _wizard_step_config_map,
 )
 from .legacy import (  # noqa: F401
     admin_legacy_proposal_create,

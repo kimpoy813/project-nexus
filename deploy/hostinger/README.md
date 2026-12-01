@@ -4,13 +4,15 @@ This recipe targets an **Ubuntu 24.04 Hostinger VPS with SSH and root/sudo**.
 NExUS is a Django/Python application, not a static site or PHP application;
 ordinary shared hosting or a static upload to `public_html` is not sufficient
 unless your particular plan explicitly supports a persistent Python WSGI service.
-The examples use PostgreSQL and the existing Supabase Storage integration. You
-still need a reachable PostgreSQL database and a Supabase project; the VPS does
-not create either. No changes are made to your Hostinger account by this repo.
+The examples use PostgreSQL and the project's remote media storage (Vercel Blob
+or an S3-compatible bucket). You still need a reachable PostgreSQL database and
+an object store; the VPS does not create either. No changes are made to your
+Hostinger account by this repo. The primary deployment target is Vercel — this
+recipe exists for self-hosting.
 
-**Privacy:** the existing Supabase integration generates public bucket URLs.
-Anyone with a link can read an uploaded file. Do not use it for confidential
-proposals or personal documents without first implementing private storage and
+**Privacy:** the media integration generates public object URLs. Anyone with a
+link can read an uploaded file. Do not use it for confidential proposals or
+personal documents without first implementing private storage and
 authorization-controlled downloads. See `DEPLOYMENT.md` for storage details.
 
 ## 1. Prepare the server and DNS
@@ -46,7 +48,7 @@ Create `/srv/nexus/.env`, owned by `nexus` with mode `600`. Start with the root
 - `DATABASE_URL`: PostgreSQL URL; percent-encode reserved characters in the
   username and password. Configure database access, TLS and backups with your
   provider. SQLite is not the recommended production database.
-- `USE_SUPABASE_STORAGE=True` and all Supabase S3/bucket values described in
+- `BLOB_READ_WRITE_TOKEN` (Vercel Blob) or the `S3_*` variables described in
   `DEPLOYMENT.md`. Configure SMTP values for email features.
 - `SESSION_COOKIE_SECURE=True`, `CSRF_COOKIE_SECURE=True`. Leave
   `SECURE_SSL_REDIRECT=False` for initial HTTP certificate setup, then set it
@@ -117,8 +119,8 @@ sudo journalctl -u nexus -n 100 --no-pager
 
 The deploy script does not pull code or restart the service. Migrations are not
 automatically reversible: test updates and plan database rollback separately.
-Use your database provider's backup/restore process and back up the Supabase
-bucket separately; the VPS snapshot alone does not cover either. Verify TLS
+Use your database provider's backup/restore process and back up the object
+store separately; the VPS snapshot alone does not cover either. Verify TLS
 renewal with `sudo certbot renew --dry-run`. Monitor disk, logs, expiry and
 backups. For troubleshooting check `journalctl -u nexus`, Nginx logs, and
 `python manage.py check_file_storage` as the `nexus` user.

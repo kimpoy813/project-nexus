@@ -1,0 +1,15 @@
+# Upload only what a deployment needs. Source, the frontend build inputs and
+# the test suite stay in the repository, but never enter the function bundle.
+.git
+.github
+.venv
+venv
+media
+public
+db.sqlite3
+*.sqlite3
+*.log
+**/__pycache__
+**/*.pyc
+**/node_modules
+frontend/dist

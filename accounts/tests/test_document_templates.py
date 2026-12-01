@@ -57,10 +57,10 @@ class DocumentTemplateUploadTests(TestCase):
 
     @override_settings(
         MEDIA_STORAGE_CONFIGURATION_ERROR=(
-            "Supabase file storage is enabled but is missing: SUPABASE_S3_ENDPOINT_URL."
+            "Vercel Blob is the media backend but BLOB_READ_WRITE_TOKEN is not set."
         )
     )
-    def test_incomplete_supabase_configuration_shows_an_actionable_error_without_uploading(self):
+    def test_incomplete_storage_configuration_shows_an_actionable_error_without_uploading(self):
         response = self.client.post(
             reverse("document_template_create"), self._payload(), follow=True
         )
@@ -82,7 +82,7 @@ class DocumentTemplateUploadTests(TestCase):
         self.assertContains(response, "The template could not be uploaded to file storage")
         self.assertFalse(DocumentTemplate.objects.exists())
 
-    @override_settings(MEDIA_STORAGE_CONFIGURATION_ERROR="Supabase file storage is incomplete.")
+    @override_settings(MEDIA_STORAGE_CONFIGURATION_ERROR="Vercel Blob storage is incomplete.")
     def test_replacing_a_file_with_incomplete_storage_keeps_the_existing_template_intact(self):
         template = DocumentTemplate.objects.create(
             title="Existing template",
@@ -102,7 +102,7 @@ class DocumentTemplateUploadTests(TestCase):
         self.assertEqual(template.title, "Existing template")
         self.assertEqual(template.file.name, "office_templates/existing.docx")
 
-    @override_settings(MEDIA_STORAGE_CONFIGURATION_ERROR="Supabase file storage is incomplete.")
+    @override_settings(MEDIA_STORAGE_CONFIGURATION_ERROR="Vercel Blob storage is incomplete.")
     def test_admin_can_still_change_template_metadata_without_replacing_its_file(self):
         template = DocumentTemplate.objects.create(
             title="Old template",

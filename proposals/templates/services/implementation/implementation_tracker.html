@@ -275,7 +275,7 @@
                                x-text="photos.length ? (photos.length + ' photo' + (photos.length === 1 ? '' : 's') + ' selected') : 'Click to choose photos'">
                                 Click to choose photos
                             </p>
-                            <p class="mt-1 text-[11px] text-gray-400">JPEG, PNG, WebP, or GIF · up to 12 MB each</p>
+                            <p class="mt-1 text-[11px] text-gray-400">JPEG, PNG, WebP, or GIF · up to {{ max_upload_label }} each</p>
                         </label>
 
                         <template x-for="(file, index) in photos" :key="index">

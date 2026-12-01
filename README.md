@@ -4,9 +4,11 @@ NExUS — Networked Extension Unified System. A Django application for managing
 institutional extension proposals from drafting through review, approval, MOA
 routing, and implementation reporting.
 
-See [`DEPLOYMENT.md`](DEPLOYMENT.md) for production setup (PostgreSQL +
-Supabase Storage) and [`docs/ARCHITECTURE_AUDIT.md`](docs/ARCHITECTURE_AUDIT.md)
-for a prioritised review of known technical debt.
+Production runs on **Vercel** (Python function + CDN) with **Neon** PostgreSQL
+and **Vercel Blob** for uploads — see [`DEPLOYMENT.md`](DEPLOYMENT.md).
+[`docs/ARCHITECTURE_AUDIT.md`](docs/ARCHITECTURE_AUDIT.md) reviews known
+technical debt and [`docs/CODE_QUALITY.md`](docs/CODE_QUALITY.md) explains the
+AI-SLOP quality gate.
 
 ---
 
@@ -61,18 +63,31 @@ python manage.py test accounts.tests.test_permissions --settings=conf.settings_t
 
 ## File storage
 
-Uploads use local storage in development and **Supabase Storage** (its
-S3-compatible API) in production — see [`DEPLOYMENT.md`](DEPLOYMENT.md) §3. The
-settings in **`conf/storage_config.py`** validate the bucket, endpoint, region,
-public URL, and access keys before the remote backend is selected, so a
-malformed value returns an actionable message instead of a mid-upload failure.
+Uploads use local storage in development and **Vercel Blob** in production, with
+an optional S3-compatible backend (AWS S3, R2, B2, MinIO) for self-hosting — see
+[`DEPLOYMENT.md`](DEPLOYMENT.md) §3.
+
+- `conf/blob_storage.py` is the Vercel Blob `Storage` backend: the REST API over
+  `urllib`, so no boto3 in the serverless bundle.
+- `conf/storage_config.py` validates every value before a backend is selected, so
+  a malformed token or endpoint returns an actionable message instead of a
+  mid-upload failure.
+- `accounts/upload_limits.py` keeps the upload ceiling below Vercel's 4.5 MB
+  request limit and is the single source for the limit shown in the UI.
 
 To test a live configuration end to end (writes and removes a throwaway object
 under `_nx_storage_check/`):
 
 ```bash
-python manage.py check_file_storage              # full check, talks to Supabase
+python manage.py check_file_storage                # full check, talks to the store
 python manage.py check_file_storage --config-only  # settings only, no network
+```
+
+## Deployment health and checks
+
+```bash
+python manage.py check --deploy   # deployment errors (DATABASE_URL, storage, DEBUG, SECRET_KEY)
+curl -s https://your-domain.com/healthz/   # database + storage status as JSON
 ```
 
 ### What is covered
@@ -94,7 +109,10 @@ python manage.py check_file_storage --config-only  # settings only, no network
 | `accounts/tests/test_layout.py` | Full-bleed layout: no capped page shells, stylesheet linked, auth/wizard/dashboard shells intact |
 | `accounts/tests/test_loading_skeleton.py` | Overlay, eight layouts, route → variant, dest matching (login/logout plus JS vs Python for every named URL), the way out of a wait that never ends, and the download opt-outs |
 | `tests/nexus-loader.test.cjs` | The skeleton controller's lifecycle: the page being left cannot take a slow navigation down, the escape control, the backstop, and the `?nx-skeleton` review pin |
-| `accounts/tests/test_file_storage_configuration.py` | Supabase bucket/endpoint/region/key validation, the `check_file_storage` command, and the provider error shown after a failed upload |
+| `accounts/tests/test_file_storage_configuration.py` | Vercel Blob / S3 validation, the `check_file_storage` command, and the provider error shown after a failed upload |
+| `accounts/tests/test_blob_storage.py` | The Blob backend: request headers, retries, URL building, read/delete, error translation |
+| `accounts/tests/test_database_config.py` | Neon URL normalization, pooler detection, serverless connection settings |
+| `accounts/tests/test_deployment.py` | `vercel.json`, the build scripts, `/healthz/`, deployment checks and upload limits |
 | `accounts/tests/test_process_reordering.py` | Extension Process steps: nesting to any depth, parent-first saves, the drag reorder endpoint, public rendering |
 | `tests/process-steps.test.cjs` | Outline maths for the nested step editor (`node --test tests/*.test.cjs`) |
 | `accounts/tests/test_toasts.py` | Toasts: every page mounts the toaster, messages reach it, no native alerts, no leaked `{# #}` comment |

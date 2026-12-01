@@ -36,6 +36,16 @@ from django.db import DatabaseError
 
 logger = logging.getLogger(__name__)
 
+
+def _best_effort(action, exc):
+    """Record a cosmetic failure that must not stop the document build.
+
+    python-docx silently ignores unsupported style, tab-stop and column-width
+    attributes on some templates. Those are layout details, not errors, so they
+    are logged at debug level instead of disappearing.
+    """
+    logger.debug("Ignoring failure while %s: %s", action, exc)
+
 # --- Optional imports (kept defensive) ---
 try:
     from accounts.models import Signatory  # type: ignore
@@ -254,9 +264,9 @@ def _get_proponents(proposal) -> List:
     props = _get_related_list(proposal, "proponents")
     try:
         props.sort(key=lambda x: getattr(x, "id", 0))
-    except TypeError:
+    except TypeError as exc:
         # Incomparable ids; keep the queryset's own ordering.
-        pass
+        _best_effort("sorting proponents by id", exc)
     return props
 
 
@@ -264,9 +274,9 @@ def _get_program_projects(proposal) -> List:
     prjs = _get_related_list(proposal, "program_projects")
     try:
         prjs.sort(key=lambda x: (_safe_int(getattr(x, "order", 0)), _safe_int(getattr(x, "id", 0))))
-    except TypeError:
+    except TypeError as exc:
         # Incomparable sort keys; keep the queryset's own ordering.
-        pass
+        _best_effort("sorting program projects", exc)
     return prjs
 
 
@@ -345,9 +355,9 @@ def _get_gender_issues(proposal) -> List[Tuple[str, str]]:
     links = _get_related_list(proposal, "gender_issue_links")
     try:
         links.sort(key=lambda x: getattr(x, "id", 0))
-    except TypeError:
+    except TypeError as exc:
         # Incomparable ids; keep the queryset's own ordering.
-        pass
+        _best_effort("sorting gender-issue links by id", exc)
 
     entries = []
     for item in links:
@@ -424,8 +434,8 @@ def _fmt_excel_value(value: object) -> str:
         import decimal
         if isinstance(value, decimal.Decimal):
             value = float(value)
-    except Exception:
-        pass
+    except (TypeError, ValueError) as exc:
+        _best_effort("converting a decimal value", exc)
 
     if isinstance(value, int):
         return f"{value:,}"
@@ -501,8 +511,8 @@ def _extract_xlsx_lines(path: str) -> List[str]:
     finally:
         try:
             wb.close()
-        except (AttributeError, OSError):
-            pass
+        except (AttributeError, OSError) as exc:
+            _best_effort("closing the workbook", exc)
 
     return _normalize_extracted_lines(lines)
 
@@ -585,8 +595,8 @@ def _extract_xlsx_tables(
     finally:
         try:
             wb.close()
-        except (AttributeError, OSError):
-            pass
+        except (AttributeError, OSError) as exc:
+            _best_effort("closing the workbook", exc)
 
     return tables
 
@@ -763,9 +773,9 @@ def _fill_cell_single_paragraph_strict(cell, text: str, *, keep_trailing_blank_l
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
-    except (AttributeError, ValueError):
+    except (AttributeError, ValueError) as exc:
         # Style does not support these attributes; formatting only.
-        pass
+        _best_effort("applying paragraph spacing", exc)
 
     run = p.add_run("")
     for i, line in enumerate(lines):
@@ -777,9 +787,9 @@ def _fill_cell_single_paragraph_strict(cell, text: str, *, keep_trailing_blank_l
     # Cell vertical alignment top (prevents extra vertical centering)
     try:
         cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
-    except (AttributeError, ValueError):
+    except (AttributeError, ValueError) as exc:
         # Cell does not support vertical alignment; formatting only.
-        pass
+        _best_effort("setting cell vertical alignment", exc)
 
 def _fill_cell_paragraphs(cell, items: Sequence[str]) -> None:
     items = [str(item) for item in (items or []) if str(item).strip()]
@@ -967,9 +977,9 @@ def _apply_table_column_widths(
     """
     try:
         table.autofit = False
-    except (AttributeError, ValueError):
+    except (AttributeError, ValueError) as exc:
         # Table style does not expose autofit; layout only.
-        pass
+        _best_effort("disabling table autofit", exc)
 
     # 1) Explicit ratio (preferred for strict template alignment)
     if ratio:
@@ -982,13 +992,13 @@ def _apply_table_column_widths(
                     break
                 try:
                     table.columns[ci].width = w
-                except (AttributeError, IndexError, ValueError):
-                    pass
+                except (AttributeError, IndexError, ValueError) as exc:
+                    _best_effort("setting a column width", exc)
                 try:
                     for c in table.columns[ci].cells:
                         c.width = w
-                except Exception:
-                    pass
+                except Exception as exc:  # one bad cell must not stop the build
+                    _best_effort("widening the cells of a column", exc)
         return
 
     # 2) Excel-derived widths
@@ -1004,13 +1014,13 @@ def _apply_table_column_widths(
             break
         try:
             table.columns[ci].width = w
-        except (AttributeError, IndexError, ValueError):
-            pass
+        except (AttributeError, IndexError, ValueError) as exc:
+            _best_effort("setting a column width", exc)
         try:
             for c in table.columns[ci].cells:
                 c.width = w
-        except Exception:
-            pass
+        except Exception as exc:  # one bad cell must not stop the build
+            _best_effort("widening the cells of a column", exc)
 
 
 def _add_table_to_cell(cell, rows: Sequence[Sequence[str]], *, table_kind: str = "", excel_widths: Optional[Sequence[float]] = None) -> None:
@@ -1821,8 +1831,8 @@ def _fill_form1_project(doc: Document, proposal) -> None:
         try:
             qs = proposal.specific_objectives.filter(program_project__isnull=True).values_list("objective", flat=True)
             objs = [str(x).strip() for x in qs if str(x).strip()]
-        except Exception:
-            pass
+        except Exception as exc:  # a missing relation means there is no list to show
+            _best_effort("loading specific objectives", exc)
         block = ["General Objective:", gen, "", "Specific Objectives:"]
         block.extend(objs)
         _fill_cell_single_paragraph(t0.rows[idx].cells[1], "\n".join(block).strip())
@@ -1898,8 +1908,8 @@ def _cleanup_document_end(doc: Document) -> None:
             pb = p_pr.find(qn("w:pageBreakBefore"))
             if pb is not None:
                 p_pr.remove(pb)
-        except Exception:
-            pass
+        except Exception as exc:  # malformed XML must not abort the build
+            _best_effort("removing a page break", exc)
 
     # Drop trailing empty paragraphs (but keep the last sectPr paragraph intact)
     removed = 0
@@ -1912,8 +1922,8 @@ def _cleanup_document_end(doc: Document) -> None:
             p_pr = p._p.get_or_add_pPr()
             if p_pr.find(qn("w:sectPr")) is not None:
                 break
-        except Exception:
-            pass
+        except Exception as exc:  # a section break is layout only
+            _best_effort("inspecting a section break", exc)
         try:
             _remove_paragraph(p)
             removed += 1
@@ -2038,8 +2048,8 @@ def _replace_placeholders_in_doc_xml(doc: Document, compiled: Sequence[Tuple[str
                     continue
                 try:
                     parts.append(hf.part)
-                except Exception:
-                    pass
+                except Exception as exc:  # one broken header must not stop the export
+                    _best_effort("reading a header/footer part", exc)
 
         out = []
         seen = set()

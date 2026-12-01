@@ -3,12 +3,9 @@
 import logging
 from datetime import timedelta
 
-from botocore.exceptions import BotoCoreError
-from botocore.exceptions import ClientError
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
-from django.core.exceptions import SuspiciousFileOperation
 from django.db import DatabaseError
 from django.shortcuts import redirect
 from django.http import JsonResponse
@@ -16,6 +13,8 @@ from .ui import idle_timeout_seconds
 from django.utils import timezone
 
 from .storage_diagnostics import describe_storage_exception
+from .upload_limits import format_bytes, upload_limit_bytes
+from .storage_errors import STORAGE_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -25,12 +24,12 @@ class UploadStorageErrorMiddleware:
 
     A number of workflows save FileField/ImageField values directly rather
     than through the Template Library form. Without this request-boundary
-    guard, a temporary S3 outage or an incomplete Supabase setup bubbled out
-    of those views as a generic 500 response.
+    guard, a temporary Blob/S3 outage or an incomplete storage setup bubbled
+    out of those views as a generic 500 response.
     """
 
     WRITE_METHODS = {"POST", "PUT", "PATCH"}
-    STORAGE_ERRORS = (BotoCoreError, ClientError, OSError, SuspiciousFileOperation)
+    STORAGE_ERRORS = STORAGE_ERRORS
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -46,15 +45,15 @@ class UploadStorageErrorMiddleware:
         return redirect(request.get_full_path())
 
     def __call__(self, request):
-        # The configured fallback filesystem is intentionally not used when a
-        # production Supabase setup was requested but is incomplete. It would
-        # appear to work until a service restart silently removed the upload.
+        # The filesystem fallback is intentionally not used when a remote store
+        # was requested but is incomplete. On Vercel it would appear to work
+        # until the function instance was recycled and the upload vanished.
         configuration_error = getattr(settings, "MEDIA_STORAGE_CONFIGURATION_ERROR", "")
         if self._is_file_upload(request) and configuration_error:
             return self._return_to_form(
                 request,
                 "Your file was not uploaded because secure file storage is not configured. "
-                "Please contact an administrator to complete the Supabase storage setup.",
+                "Please contact an administrator to complete the Vercel Blob (or S3) setup.",
             )
 
         try:
@@ -79,13 +78,15 @@ class UploadStorageErrorMiddleware:
         except ValueError as exc:
             # boto3 reports a malformed configured endpoint as ValueError.
             # Do not swallow unrelated view bugs unless this is an S3 write.
-            if request.method not in self.WRITE_METHODS or not getattr(settings, "USE_SUPABASE_STORAGE", False):
+            if request.method not in self.WRITE_METHODS or not getattr(
+                settings, "MEDIA_STORAGE_IS_REMOTE", False
+            ):
                 raise
             return self._return_to_form(
                 request,
                 "Your file could not be saved because secure file storage is misconfigured "
-                f"({describe_storage_exception(exc)}). Please ask an administrator to check the "
-                "Supabase endpoint and access keys.",
+                f"({describe_storage_exception(exc)}). Please ask an administrator to run "
+                "`python manage.py check_file_storage`.",
                 exc_info=True,
             )
 
@@ -101,6 +102,50 @@ class UploadStorageErrorMiddleware:
             )
 
         return response
+
+
+class UploadSizeLimitMiddleware:
+    """Reject uploads above the platform limit with an explanation.
+
+    Vercel rejects request bodies over 4.5 MB before Django runs, which reaches
+    the browser as a broken form. Enforcing the same ceiling here means the
+    uploader sees the limit and the file size instead of a reset connection.
+    """
+
+    WRITE_METHODS = {"POST", "PUT", "PATCH"}
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        limit = upload_limit_bytes()
+        if request.method in self.WRITE_METHODS:
+            oversized = self._first_oversized_file(request, limit)
+            if oversized is not None:
+                name, size = oversized
+                logger.warning(
+                    "Rejected upload %r (%s bytes) above MAX_UPLOAD_BYTES=%s",
+                    name,
+                    size,
+                    limit,
+                )
+                messages.error(
+                    request,
+                    f'"{name}" is {format_bytes(size)}, which is above the '
+                    f"{format_bytes(limit)} upload limit. Compress the file or ask an "
+                    "administrator to raise MAX_UPLOAD_BYTES.",
+                )
+                # 303 keeps the browser on a GET, so a refresh cannot re-submit
+                # the rejected file.
+                return redirect(request.get_full_path(), permanent=False)
+        return self.get_response(request)
+
+    @staticmethod
+    def _first_oversized_file(request, limit):
+        for uploaded in request.FILES.values():
+            if getattr(uploaded, "size", 0) > limit:
+                return uploaded.name, uploaded.size
+        return None
 
 
 class InactiveLogoutMiddleware:
@@ -155,6 +200,7 @@ class SiteControlMiddleware:
         "/static/",
         "/media/",
         "/admin/",
+        "/healthz/",
     )
 
     def __init__(self, get_response):

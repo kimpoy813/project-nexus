@@ -27,8 +27,8 @@ if not os.environ.get('DATABASE_URL', '').startswith(('postgres://', 'postgresql
     errors.append('set DATABASE_URL to a PostgreSQL connection string')
 if not os.environ.get('ALLOWED_HOSTS') or not os.environ.get('CSRF_TRUSTED_ORIGINS'):
     errors.append('set ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS for your domain')
-if not settings.USE_SUPABASE_STORAGE or settings.MEDIA_STORAGE_CONFIGURATION_ERROR:
-    errors.append('configure Supabase Storage: ' + (settings.MEDIA_STORAGE_CONFIGURATION_ERROR or 'USE_SUPABASE_STORAGE must be True'))
+if not settings.MEDIA_STORAGE_IS_REMOTE or settings.MEDIA_STORAGE_CONFIGURATION_ERROR:
+    errors.append('configure remote file storage: ' + (settings.MEDIA_STORAGE_CONFIGURATION_ERROR or 'set BLOB_READ_WRITE_TOKEN or the S3_* variables'))
 if errors:
     raise SystemExit('Deployment configuration errors:\n- ' + '\n- '.join(errors))
 PY

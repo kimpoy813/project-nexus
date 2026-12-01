@@ -300,8 +300,15 @@ def undo_bar(request):
 
     try:
         items = deletion.pending(request)
-    except Exception:  # noqa: BLE001 - never break a page over a safety net
+    except Exception:  # provider failures are surfaced to the caller - never break a page over a safety net
         logger.exception("Could not read pending undo entries.")
         return {"undo_items": ()}
 
     return {"undo_items": items, "undo_lifetime": deletion.UNDO_LIFETIME}
+
+
+def upload_limits(request):
+    """Expose the upload ceiling so help text matches the enforced limit."""
+    from .upload_limits import upload_limit_label
+
+    return {"max_upload_label": upload_limit_label()}

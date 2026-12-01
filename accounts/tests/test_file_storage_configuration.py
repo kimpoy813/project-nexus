@@ -1,17 +1,17 @@
-"""Regression tests for the Supabase Storage configuration checks.
+"""Regression tests for the Vercel Blob / S3 storage configuration checks.
 
-The Template Library can only report "the template could not be uploaded to
-file storage"; these tests pin down that the deployment settings catch the
-usual misconfigurations *before* an upload is attempted, and that the failure
-message finally names the provider error.
+The Template Library can only report "the file could not be uploaded"; these
+tests pin down that the deployment settings catch the usual misconfigurations
+*before* an upload is attempted, and that the failure message finally names the
+provider error.
 """
 
 import importlib
 import io
 import os
+import unittest
 from unittest.mock import patch
 
-from botocore.exceptions import ClientError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -20,31 +20,43 @@ from django.urls import reverse
 
 from accounts.models import Profile
 from accounts.storage_diagnostics import describe_storage_exception, storage_failure_hint
-from conf.storage_config import build_supabase_storage_config
+from conf.blob_storage import VercelBlobError
+from conf.storage_config import (
+    PROVIDER_LOCAL,
+    PROVIDER_S3,
+    PROVIDER_VERCEL,
+    build_storage_config,
+)
 
 from . import factories
 
-VALID_ENV = {
-    "SUPABASE_STORAGE_BUCKET": "nexus-media",
-    "SUPABASE_S3_ENDPOINT_URL": "https://abcdefghijklm.supabase.co/storage/v1/s3",
-    "SUPABASE_S3_ACCESS_KEY_ID": "0123456789abcdef0123456789abcdef",
-    "SUPABASE_S3_SECRET_ACCESS_KEY": "f" * 64,
-    "SUPABASE_S3_REGION_NAME": "ap-southeast-1",
-    "SUPABASE_STORAGE_PUBLIC_URL": (
-        "https://abcdefghijklm.supabase.co/storage/v1/object/public/nexus-media"
-    ),
+BLOB_TOKEN = "vercel_blob_rw_store1234567890_secretvalue"
+
+#: boto3 is an optional extra (only S3 deployments install it), so the tests
+#: that exercise the S3 branch are skipped when it is absent.
+try:  # pragma: no cover - depends on the installed extras
+    import botocore.exceptions  # noqa: F401
+    import storages  # noqa: F401
+
+    S3_EXTRA_INSTALLED = True
+except ImportError:  # pragma: no cover
+    S3_EXTRA_INSTALLED = False
+
+VALID_VERCEL_ENV = {"BLOB_READ_WRITE_TOKEN": BLOB_TOKEN}
+
+VALID_S3_ENV = {
+    "MEDIA_STORAGE_BACKEND": "s3",
+    "S3_BUCKET": "nexus-media",
+    "S3_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",
+    "S3_SECRET_ACCESS_KEY": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+    "S3_REGION_NAME": "ap-southeast-1",
+    "S3_PUBLIC_URL": "https://nexus-media.s3.ap-southeast-1.amazonaws.com",
 }
 
 
-class SupabaseStorageConfigTests(SimpleTestCase):
-    def build(self, **overrides):
-        env = dict(VALID_ENV)
-        for key, value in overrides.items():
-            if value is None:
-                env.pop(key, None)
-            else:
-                env[key] = value
-        return build_supabase_storage_config(env)
+class StorageConfigTests(SimpleTestCase):
+    def build(self, env):
+        return build_storage_config(env)
 
     def assertErrorContains(self, config, fragment):
         self.assertTrue(
@@ -52,132 +64,163 @@ class SupabaseStorageConfigTests(SimpleTestCase):
             f"no error containing {fragment!r} in {config.errors!r}",
         )
 
-    def test_a_valid_configuration_is_accepted_without_complaints(self):
-        config = self.build()
+    def test_a_blob_token_selects_vercel_blob_automatically(self):
+        config = self.build(VALID_VERCEL_ENV)
 
+        self.assertEqual(config.provider, PROVIDER_VERCEL)
         self.assertTrue(config.is_usable)
         self.assertEqual(config.errors, ())
-        self.assertEqual(config.warnings, ())
-        self.assertEqual(config.bucket, "nexus-media")
-        self.assertEqual(config.endpoint_url, "https://abcdefghijklm.supabase.co/storage/v1/s3")
-        self.assertEqual(config.region_name, "ap-southeast-1")
+        self.assertEqual(config.blob_store_id, "store1234567890")
         self.assertEqual(
-            config.custom_domain,
-            "abcdefghijklm.supabase.co/storage/v1/object/public/nexus-media",
+            config.blob_public_url,
+            "https://store1234567890.public.blob.vercel-storage.com",
         )
+        self.assertEqual(config.public_base_url, config.blob_public_url)
 
-    def test_values_pasted_with_whitespace_are_normalized(self):
-        config = self.build(
-            SUPABASE_STORAGE_BUCKET=" nexus-media\n",
-            SUPABASE_S3_ENDPOINT_URL="  https://abcdefghijklm.supabase.co/storage/v1/s3/  ",
-            SUPABASE_S3_REGION_NAME=" AP-Southeast-1 ",
-            SUPABASE_STORAGE_PUBLIC_URL=(
-                "https://abcdefghijklm.supabase.co/storage/v1/object/public/nexus-media/ "
-            ),
-        )
+    def test_the_token_is_stripped_of_copied_whitespace_and_quotes(self):
+        config = self.build({"BLOB_READ_WRITE_TOKEN": f'  "{BLOB_TOKEN}"\n'})
 
         self.assertTrue(config.is_usable)
-        self.assertEqual(config.bucket, "nexus-media")
-        self.assertEqual(config.endpoint_url, "https://abcdefghijklm.supabase.co/storage/v1/s3")
-        self.assertEqual(config.region_name, "ap-southeast-1")
-        self.assertFalse(config.public_url.endswith("/"))
+        self.assertEqual(config.blob_token, BLOB_TOKEN)
 
-    def test_missing_values_keep_the_original_actionable_message(self):
-        config = self.build(SUPABASE_S3_ACCESS_KEY_ID="", SUPABASE_S3_ENDPOINT_URL="")
+    def test_a_missing_token_names_the_variable_and_the_dashboard_path(self):
+        config = self.build({"MEDIA_STORAGE_BACKEND": "vercel"})
+
+        self.assertEqual(config.provider, PROVIDER_VERCEL)
+        self.assertFalse(config.is_usable)
+        self.assertEqual(config.missing_env_vars, ("BLOB_READ_WRITE_TOKEN",))
+        self.assertErrorContains(config, "Storage -> Blob")
+
+    def test_a_client_token_is_rejected_because_it_cannot_upload(self):
+        config = self.build(
+            {"BLOB_READ_WRITE_TOKEN": "vercel_blob_client_store123_secret"}
+        )
 
         self.assertFalse(config.is_usable)
-        self.assertErrorContains(config, "is missing: SUPABASE_S3_ENDPOINT_URL")
-        self.assertErrorContains(config, "SUPABASE_S3_ACCESS_KEY_ID")
+        self.assertErrorContains(config, "client token")
 
-    def test_placeholder_endpoint_is_rejected(self):
-        config = self.build(
-            SUPABASE_S3_ENDPOINT_URL="https://PROJECT_REF.supabase.co/storage/v1/s3",
-            SUPABASE_STORAGE_PUBLIC_URL=(
-                "https://PROJECT_REF.supabase.co/storage/v1/object/public/nexus-media"
-            ),
-        )
+    def test_a_token_with_the_wrong_shape_is_rejected(self):
+        config = self.build({"BLOB_READ_WRITE_TOKEN": "not-a-blob-token"})
+
+        self.assertFalse(config.is_usable)
+        self.assertErrorContains(config, "vercel_blob_rw_")
+
+    def test_a_placeholder_token_is_rejected(self):
+        config = self.build({"BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_your-store_x"})
 
         self.assertFalse(config.is_usable)
         self.assertErrorContains(config, "placeholder")
 
-    def test_endpoint_without_scheme_is_rejected(self):
-        config = self.build(SUPABASE_S3_ENDPOINT_URL="abcdefghijklm.supabase.co/storage/v1/s3")
+    def test_a_public_base_url_override_is_normalized_and_checked(self):
+        config = self.build(
+            {
+                **VALID_VERCEL_ENV,
+                "BLOB_PUBLIC_BASE_URL": "https://cdn.example.org/blobs/ ",
+            }
+        )
+
+        self.assertTrue(config.is_usable)
+        self.assertEqual(config.blob_public_url, "https://cdn.example.org/blobs")
+        self.assertTrue(any("custom domain" in warning for warning in config.warnings))
+
+    def test_a_malformed_public_base_url_falls_back_to_the_store_host(self):
+        config = self.build({**VALID_VERCEL_ENV, "BLOB_PUBLIC_BASE_URL": "cdn.example.org"})
+
+        self.assertFalse(config.is_usable)
+        self.assertErrorContains(config, "not a valid URL")
+
+    def test_the_legacy_supabase_flag_only_warns(self):
+        config = self.build({**VALID_VERCEL_ENV, "USE_SUPABASE_STORAGE": "True"})
+
+        self.assertTrue(config.is_usable)
+        self.assertTrue(any("USE_SUPABASE_STORAGE" in warning for warning in config.warnings))
+
+    def test_no_configuration_at_all_falls_back_to_local_storage(self):
+        config = self.build({})
+
+        self.assertEqual(config.provider, PROVIDER_LOCAL)
+        self.assertTrue(config.is_usable)
+        self.assertFalse(config.is_remote)
+        self.assertEqual(config.warnings, ())
+
+    def test_local_storage_on_a_serverless_host_warns_about_the_ephemeral_disk(self):
+        config = self.build({"VERCEL": "1"})
+
+        self.assertEqual(config.provider, PROVIDER_LOCAL)
+        self.assertTrue(any("/tmp" in warning for warning in config.warnings))
+
+    def test_an_unknown_backend_name_warns_instead_of_crashing(self):
+        config = self.build({**VALID_VERCEL_ENV, "MEDIA_STORAGE_BACKEND": "dropbox"})
+
+        self.assertEqual(config.provider, PROVIDER_VERCEL)
+        self.assertTrue(any("not a known provider" in warning for warning in config.warnings))
+
+    # ------------------------------------------------------------- S3 backend
+
+    def test_a_complete_s3_configuration_is_accepted(self):
+        config = self.build(VALID_S3_ENV)
+
+        self.assertEqual(config.provider, PROVIDER_S3)
+        self.assertTrue(config.is_usable)
+        self.assertEqual(config.bucket, "nexus-media")
+        self.assertEqual(config.region_name, "ap-southeast-1")
+        self.assertEqual(config.public_url, VALID_S3_ENV["S3_PUBLIC_URL"])
+
+    def test_an_s3_configuration_missing_credentials_is_rejected(self):
+        env = dict(VALID_S3_ENV)
+        env.pop("S3_SECRET_ACCESS_KEY")
+        config = self.build(env)
+
+        self.assertFalse(config.is_usable)
+        self.assertErrorContains(config, "is missing: S3_SECRET_ACCESS_KEY")
+
+    def test_an_endpoint_with_a_bucket_path_is_rejected(self):
+        config = self.build(
+            {**VALID_S3_ENV, "S3_ENDPOINT_URL": "https://s3.example.org/nexus-media/files"}
+        )
+
+        self.assertFalse(config.is_usable)
+        self.assertErrorContains(config, "more than one path segment")
+
+    def test_an_endpoint_without_a_scheme_is_rejected(self):
+        config = self.build({**VALID_S3_ENV, "S3_ENDPOINT_URL": "s3.example.org"})
 
         self.assertErrorContains(config, "not a valid URL")
 
-    def test_endpoint_with_bucket_appended_is_rejected(self):
+    def test_a_jwt_pasted_as_an_s3_key_is_rejected(self):
         config = self.build(
-            SUPABASE_S3_ENDPOINT_URL="https://abcdefghijklm.supabase.co/storage/v1/s3/nexus-media"
+            {**VALID_S3_ENV, "S3_ACCESS_KEY_ID": "eyJhbGciOiJIUzI1NiJ9.abc.def"}
         )
-
-        self.assertErrorContains(config, "Do not append the bucket name")
-
-    def test_object_url_used_as_endpoint_is_rejected(self):
-        config = self.build(
-            SUPABASE_S3_ENDPOINT_URL=(
-                "https://abcdefghijklm.supabase.co/storage/v1/object/public/nexus-media"
-            )
-        )
-
-        self.assertErrorContains(config, "public object URL, not the S3 API")
-
-    def test_api_key_pasted_into_the_s3_credentials_is_rejected(self):
-        config = self.build(SUPABASE_S3_ACCESS_KEY_ID="eyJhbGciOiJIUzI1NiJ9.abc.def")
 
         self.assertErrorContains(config, "not valid for the S3 protocol")
 
     def test_identical_access_key_and_secret_are_rejected(self):
-        config = self.build(SUPABASE_S3_SECRET_ACCESS_KEY=VALID_ENV["SUPABASE_S3_ACCESS_KEY_ID"])
+        config = self.build(
+            {**VALID_S3_ENV, "S3_SECRET_ACCESS_KEY": VALID_S3_ENV["S3_ACCESS_KEY_ID"]}
+        )
 
         self.assertErrorContains(config, "are identical")
 
-    def test_bucket_name_used_as_access_key_is_rejected(self):
-        config = self.build(SUPABASE_S3_ACCESS_KEY_ID="nexus-media")
-
-        self.assertErrorContains(config, "set to the bucket name")
-
-    def test_placeholder_region_is_rejected(self):
-        config = self.build(SUPABASE_S3_REGION_NAME="project_region")
-
-        self.assertErrorContains(config, "placeholder value 'project_region'")
-
-    def test_missing_region_warns_but_does_not_block_uploads(self):
-        config = self.build(SUPABASE_S3_REGION_NAME=None)
-
-        self.assertTrue(config.is_usable)
-        self.assertEqual(config.region_name, "us-east-1")
-        self.assertTrue(any("SUPABASE_S3_REGION_NAME is not set" in w for w in config.warnings))
-
-    def test_public_url_pointing_at_another_bucket_is_rejected(self):
+    def test_a_public_url_pointing_at_another_bucket_is_rejected(self):
         config = self.build(
-            SUPABASE_STORAGE_PUBLIC_URL=(
-                "https://abcdefghijklm.supabase.co/storage/v1/object/public/other-bucket"
-            )
+            {**VALID_S3_ENV, "S3_PUBLIC_URL": "https://cdn.example.org/other-bucket"}
         )
 
         self.assertFalse(config.is_usable)
         self.assertErrorContains(config, "points at bucket 'other-bucket'")
 
-    def test_public_url_pointing_at_another_project_is_rejected(self):
-        config = self.build(
-            SUPABASE_STORAGE_PUBLIC_URL=(
-                "https://zzzzzzzzzzzzz.supabase.co/storage/v1/object/public/nexus-media"
-            )
-        )
-
-        self.assertErrorContains(config, "different Supabase projects")
-
-    def test_a_custom_domain_public_url_only_warns(self):
-        config = self.build(SUPABASE_STORAGE_PUBLIC_URL="https://cdn.example.org/nexus-media")
+    def test_a_missing_public_url_warns_but_keeps_uploads_working(self):
+        env = dict(VALID_S3_ENV)
+        env.pop("S3_PUBLIC_URL")
+        config = self.build(env)
 
         self.assertTrue(config.is_usable)
-        self.assertTrue(any("custom domain" in w for w in config.warnings))
+        self.assertTrue(any("MEDIA_URL stays /media/" in warning for warning in config.warnings))
 
-    def test_missing_public_url_warns_but_keeps_uploads_working(self):
-        config = self.build(SUPABASE_STORAGE_PUBLIC_URL=None)
+    def test_an_unknown_addressing_style_is_rejected(self):
+        config = self.build({**VALID_S3_ENV, "S3_ADDRESSING_STYLE": "dns"})
 
-        self.assertTrue(config.is_usable)
-        self.assertTrue(any("MEDIA_URL stays /media/" in w for w in config.warnings))
+        self.assertErrorContains(config, "is not supported")
 
 
 class SettingsWiringTests(SimpleTestCase):
@@ -189,97 +232,93 @@ class SettingsWiringTests(SimpleTestCase):
         with patch.dict(os.environ, env, clear=True):
             return importlib.reload(settings_module)
 
-    def test_valid_configuration_selects_the_s3_backend_without_acl_or_checksums(self):
-        settings_module = self.load_settings({"USE_SUPABASE_STORAGE": "True", **VALID_ENV})
+    def test_a_blob_token_selects_the_vercel_storage_backend(self):
+        settings_module = self.load_settings(VALID_VERCEL_ENV)
         try:
-            options = settings_module.STORAGES["default"]["OPTIONS"]
-            self.assertEqual(
-                settings_module.STORAGES["default"]["BACKEND"],
-                "storages.backends.s3.S3Storage",
-            )
+            backend = settings_module.STORAGES["default"]
+            self.assertEqual(backend["BACKEND"], "conf.blob_storage.VercelBlobStorage")
+            self.assertEqual(backend["OPTIONS"]["token"], BLOB_TOKEN)
+            self.assertTrue(backend["OPTIONS"]["add_random_suffix"])
             self.assertEqual(settings_module.MEDIA_STORAGE_CONFIGURATION_ERROR, "")
-
-            # Supabase does not implement S3 ACLs, so no x-amz-acl is sent.
-            self.assertNotIn("default_acl", options)
-
-            # boto3 >= 1.36 would otherwise attach checksum headers Supabase's
-            # S3 layer does not implement.
-            client_config = options["client_config"]
-            self.assertEqual(client_config.request_checksum_calculation, "when_required")
-            self.assertEqual(client_config.response_checksum_validation, "when_required")
-            self.assertEqual(client_config.s3["addressing_style"], "path")
-
-            self.assertEqual(settings_module.MEDIA_URL, VALID_ENV["SUPABASE_STORAGE_PUBLIC_URL"] + "/")
+            self.assertEqual(
+                settings_module.MEDIA_URL,
+                "https://store1234567890.public.blob.vercel-storage.com/",
+            )
         finally:
             self.load_settings({})
 
-    def test_malformed_endpoint_falls_back_to_local_storage_with_an_explanation(self):
+    def test_a_malformed_configuration_keeps_local_storage_with_an_explanation(self):
         settings_module = self.load_settings(
-            {
-                "USE_SUPABASE_STORAGE": "True",
-                **VALID_ENV,
-                "SUPABASE_S3_ENDPOINT_URL": "abcdefghijklm.supabase.co/storage/v1/s3",
-            }
+            {"BLOB_READ_WRITE_TOKEN": "vercel_blob_client_store_secret"}
         )
         try:
             self.assertEqual(
                 settings_module.STORAGES["default"]["BACKEND"],
                 "django.core.files.storage.FileSystemStorage",
             )
-            self.assertIn("not a valid URL", settings_module.MEDIA_STORAGE_CONFIGURATION_ERROR)
+            self.assertIn("client token", settings_module.MEDIA_STORAGE_CONFIGURATION_ERROR)
             self.assertEqual(settings_module.MEDIA_URL, "/media/")
+        finally:
+            self.load_settings({})
+
+    @unittest.skipUnless(S3_EXTRA_INSTALLED, "the s3 extra is not installed")
+    def test_s3_settings_reach_django_storages(self):
+        settings_module = self.load_settings({**VALID_S3_ENV, "S3_ENDPOINT_URL": ""})
+        try:
+            backend = settings_module.STORAGES["default"]
+            self.assertEqual(backend["BACKEND"], "storages.backends.s3.S3Storage")
+            self.assertEqual(backend["OPTIONS"]["bucket_name"], "nexus-media")
+            self.assertEqual(backend["OPTIONS"]["region_name"], "ap-southeast-1")
+            self.assertFalse(backend["OPTIONS"]["file_overwrite"])
+            self.assertEqual(
+                settings_module.MEDIA_URL, f"{VALID_S3_ENV['S3_PUBLIC_URL']}/"
+            )
         finally:
             self.load_settings({})
 
 
 class StorageDiagnosticsTests(SimpleTestCase):
-    def make_client_error(self, code, message="", status=403):
-        return ClientError(
+    def test_a_blob_token_failure_points_at_the_token(self):
+        error = VercelBlobError("PUT ?pathname=x failed with HTTP 401", status=401, code="forbidden")
+
+        described = describe_storage_exception(error)
+
+        self.assertIn("HTTP 401", described)
+        self.assertIn("BLOB_READ_WRITE_TOKEN", storage_failure_hint(error))
+
+    def test_a_missing_store_points_at_the_dashboard(self):
+        error = VercelBlobError(
+            "PUT ?pathname=x failed with HTTP 404 (store_not_found): Store not found",
+            status=404,
+            code="store_not_found",
+        )
+
+        self.assertIn("Blob store", storage_failure_hint(error))
+
+    def test_an_oversized_upload_points_at_the_limit(self):
+        error = VercelBlobError(
+            "PUT ?pathname=x failed with HTTP 413 (file_too_large): too large", status=413
+        )
+
+        self.assertIn("MAX_UPLOAD_BYTES", storage_failure_hint(error))
+
+    @unittest.skipUnless(S3_EXTRA_INSTALLED, "the s3 extra is not installed")
+    def test_an_s3_client_error_is_reported_with_code_and_status(self):
+        from botocore.exceptions import ClientError
+
+        error = ClientError(
             {
-                "Error": {"Code": code, "Message": message},
-                "ResponseMetadata": {"HTTPStatusCode": status},
+                "Error": {"Code": "SignatureDoesNotMatch", "Message": "Check your key"},
+                "ResponseMetadata": {"HTTPStatusCode": 403},
             },
             "PutObject",
         )
 
-    def test_client_error_is_reported_with_code_and_status(self):
-        described = describe_storage_exception(
-            self.make_client_error("SignatureDoesNotMatch", "Check your key and signing method")
-        )
+        described = describe_storage_exception(error)
 
         self.assertIn("SignatureDoesNotMatch", described)
         self.assertIn("HTTP 403", described)
-        self.assertIn("Check your key and signing method", described)
-
-    def test_hints_point_at_the_right_setting(self):
-        self.assertIn(
-            "SUPABASE_S3_REGION_NAME",
-            storage_failure_hint(self.make_client_error("AccessDenied", "Invalid Region")),
-        )
-        self.assertIn(
-            "SUPABASE_STORAGE_BUCKET",
-            storage_failure_hint(self.make_client_error("NoSuchBucket", "The specified bucket")),
-        )
-        self.assertIn(
-            "S3 access keys",
-            storage_failure_hint(self.make_client_error("SignatureDoesNotMatch")),
-        )
-
-    def test_a_bodiless_head_failure_still_gets_status_based_advice(self):
-        # HeadBucket/HeadObject replies carry no error body, so botocore only
-        # knows the HTTP status. That must still point at the keys/region.
-        head_failure = ClientError(
-            {
-                "Error": {"Code": "403", "Message": "Forbidden"},
-                "ResponseMetadata": {"HTTPStatusCode": 403},
-            },
-            "HeadBucket",
-        )
-
-        hint = storage_failure_hint(head_failure)
-
-        self.assertIn("SUPABASE_S3_REGION_NAME", hint)
-        self.assertIn("S3 access key pair", hint)
+        self.assertIn("S3_REGION_NAME", storage_failure_hint(error))
 
     def test_unknown_errors_fall_back_to_the_check_command(self):
         self.assertIn("check_file_storage", storage_failure_hint(OSError("boom")))
@@ -297,19 +336,17 @@ class CheckFileStorageCommandTests(SimpleTestCase):
         out = self._capture_output("check_file_storage", "--config-only")
 
         self.assertIn("NExUS file storage check", out)
-        self.assertIn("USE_SUPABASE_STORAGE is not True", out)
+        self.assertIn("No remote storage is selected", out)
 
-    def test_a_full_run_skips_live_checks_without_an_s3_backend(self):
-        # Tests use in-memory storage: the command must say so instead of
-        # crashing on the missing boto3 client.
+    def test_a_full_run_skips_live_checks_without_a_remote_store(self):
         out = self._capture_output("check_file_storage")
 
-        self.assertIn("no S3 bucket to test", out)
-        self.assertIn("no S3 bucket was tested", out)
+        self.assertIn("no remote store to test", out)
+        self.assertIn("no remote store was tested", out)
 
     @override_settings(
-        USE_SUPABASE_STORAGE=True,
-        MEDIA_STORAGE_CONFIGURATION_ERROR="SUPABASE_S3_ENDPOINT_URL is not a valid URL ('x').",
+        MEDIA_STORAGE_PROVIDER="vercel",
+        MEDIA_STORAGE_CONFIGURATION_ERROR="BLOB_READ_WRITE_TOKEN is not set.",
     )
     def test_a_broken_configuration_fails_the_command(self):
         with self.assertRaises(CommandError):
@@ -341,15 +378,8 @@ class TemplateUploadErrorMessageTests(TestCase):
         }
 
     def test_provider_error_code_and_hint_are_shown_to_the_administrator(self):
-        error = ClientError(
-            {
-                "Error": {
-                    "Code": "SignatureDoesNotMatch",
-                    "Message": "The request signature we calculated does not match.",
-                },
-                "ResponseMetadata": {"HTTPStatusCode": 403},
-            },
-            "PutObject",
+        error = VercelBlobError(
+            "PUT ?pathname=office_templates/x.docx failed with HTTP 401", status=401
         )
 
         with patch("accounts.views.builders.DocumentTemplateForm.save", side_effect=error):
@@ -358,5 +388,5 @@ class TemplateUploadErrorMessageTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "The template could not be uploaded to file storage")
-        self.assertContains(response, "SignatureDoesNotMatch")
-        self.assertContains(response, "S3 access keys")
+        self.assertContains(response, "HTTP 401")
+        self.assertContains(response, "BLOB_READ_WRITE_TOKEN")

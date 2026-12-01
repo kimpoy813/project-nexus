@@ -15,6 +15,7 @@ from ..models import ProposalCommentSummary
 from ..models import ProposalFinalDocument
 from ..models import ProposalPhaseLog
 from ..models import DocumentationPhoto
+from accounts.upload_limits import documentation_photo_limit_bytes, format_bytes
 from .permissions import _can_manage_phase, _can_view_proposal
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,21 @@ logger = logging.getLogger(__name__)
 DOCUMENTATION_IMAGE_TYPES = {
     "image/jpeg", "image/png", "image/webp", "image/gif",
 }
-DOCUMENTATION_IMAGE_MAX_BYTES = 12 * 1024 * 1024
+#: The flow's own cap; clamped to the deployment limit (Vercel rejects larger
+#: request bodies before Django sees them, so a higher number would be a lie).
+DOCUMENTATION_IMAGE_MAX_BYTES = documentation_photo_limit_bytes()
+
+#: Tracker POST actions that only attach a document or photo.
+IMPLEMENTATION_UPLOAD_ACTIONS = frozenset(
+    {
+        "upload_progress",
+        "upload_terminal",
+        "upload_certificate",
+        "upload_documentation",
+        "remove_documentation",
+        "save_documentation_caption",
+    }
+)
 
 #: Photo documentation is part of the terminal report ("Final Evaluation and
 #: Documentation", appendix E.13), so it opens once the report is being filed —
@@ -53,6 +68,274 @@ def documentation_is_open(proposal):
 
 
 @login_required
+def _ensure_implementation_started(request, proposal):
+    """Initialize the tracker once a completed MOA is in place.
+
+    Proponents then land directly on process step 7 instead of an empty
+    "not started" tracker.
+    """
+    needs_start = (
+        proposal.requires_moa
+        and proposal.moa_status == Proposal.MOAStatus.COMPLETED
+        and proposal.implementation_status
+        in {
+            Proposal.ImplementationStatus.NOT_STARTED,
+            Proposal.ImplementationStatus.PREPARATION,
+        }
+    )
+    if not needs_start:
+        return
+
+    previous_status = proposal.implementation_status
+    proposal.mark_implementation_ongoing()
+    ProposalPhaseLog.objects.create(
+        proposal=proposal,
+        phase=ProposalPhaseLog.Phase.IMPLEMENTATION,
+        from_status=previous_status,
+        to_status=proposal.implementation_status,
+        remarks="MOA completed; implementation tracker initialized at step 7.",
+        changed_by=request.user if request.user.is_authenticated else None,
+    )
+
+
+def _save_documentation_photos(request, proposal, photos):
+    """Store the submitted photos and return how many were accepted.
+
+    Alpine renders one caption box per chosen photo, so captions arrive as an
+    ordered list matching ``photos``. A single shared caption is also accepted
+    (that is what the legacy-import form sends for a whole batch); without
+    JavaScript each photo is saved uncaptioned and can be captioned afterwards.
+    """
+    captions = request.POST.getlist("documentation_captions")
+    shared = (request.POST.get("documentation_caption") or "").strip()
+    if not captions and shared:
+        captions = [shared] * len(photos)
+
+    saved = 0
+    for index, photo_file in enumerate(photos):
+        content_type = (getattr(photo_file, "content_type", "") or "").lower()
+        if content_type not in DOCUMENTATION_IMAGE_TYPES:
+            messages.error(
+                request,
+                f'"{photo_file.name}" is not a JPEG, PNG, WebP, or GIF image.',
+            )
+            continue
+        if photo_file.size > DOCUMENTATION_IMAGE_MAX_BYTES:
+            messages.error(
+                request,
+                f'"{photo_file.name}" is larger than '
+                f"{format_bytes(DOCUMENTATION_IMAGE_MAX_BYTES)}.",
+            )
+            continue
+        caption = captions[index].strip()[:200] if index < len(captions) else ""
+        DocumentationPhoto.objects.create(
+            proposal=proposal,
+            image=photo_file,
+            caption=caption,
+            uploaded_by=request.user,
+        )
+        saved += 1
+    return saved
+
+
+def _handle_documentation_upload(request, proposal):
+    """File the appendix E.13 photos that accompany the terminal report."""
+    if not documentation_is_open(proposal):
+        messages.error(
+            request,
+            "Photo documentation is submitted with the terminal report, at the Final "
+            "Evaluation and Documentation stage.",
+        )
+        return
+
+    photos = request.FILES.getlist("documentation_photos")
+    if not photos:
+        messages.error(request, "Please choose at least one photo to upload.")
+        return
+
+    saved = _save_documentation_photos(request, proposal, photos)
+    if saved:
+        messages.success(
+            request,
+            f"{saved} documentation photo{'s' if saved != 1 else ''} added. "
+            "They appear in the public Gallery.",
+        )
+
+
+def _handle_document_action(request, proposal, action, remarks):
+    """Apply one document action. The caller redirects back to the tracker."""
+    if action == "upload_progress":
+        _upload_final_document(
+            request,
+            proposal,
+            field="report_file",
+            document_type=ProposalFinalDocument.DocumentType.REPORT_PARTIAL,
+            remarks=remarks,
+            success="Post activity / progress report uploaded.",
+        )
+    elif action == "upload_terminal":
+        _upload_final_document(
+            request,
+            proposal,
+            field="report_file",
+            document_type=ProposalFinalDocument.DocumentType.REPORT_FINAL,
+            remarks=remarks,
+            success="Terminal report uploaded.",
+        )
+    elif action == "upload_documentation":
+        _handle_documentation_upload(request, proposal)
+    elif action == "save_documentation_caption":
+        _save_documentation_caption(request, proposal)
+    elif action == "remove_documentation":
+        _remove_documentation_photo(request, proposal)
+    elif action == "upload_certificate":
+        _upload_certificate(request, proposal)
+
+
+def _upload_final_document(request, proposal, *, field, document_type, remarks, success):
+    uploaded = request.FILES.get(field)
+    if not uploaded:
+        messages.error(request, "Please choose a file to upload.")
+        return
+    ProposalFinalDocument.add_version(
+        proposal=proposal,
+        document_type=document_type,
+        file=uploaded,
+        uploaded_by=request.user,
+        remarks=remarks,
+        is_verified=False,
+    )
+    messages.success(request, success)
+
+
+def _save_documentation_caption(request, proposal):
+    """Captions are part of the report, so they stay editable after upload."""
+    photo = get_object_or_404(
+        DocumentationPhoto, pk=request.POST.get("photo_id"), proposal=proposal
+    )
+    photo.caption = (request.POST.get("caption") or "").strip()[:200]
+    photo.save(update_fields=["caption"])
+    messages.success(request, "Caption saved.")
+
+
+def _remove_documentation_photo(request, proposal):
+    """Delete one photo, remembering it so the undo bar can restore it."""
+    from accounts import deletion
+
+    photo = get_object_or_404(
+        DocumentationPhoto, pk=request.POST.get("photo_id"), proposal=proposal
+    )
+    token = deletion.remember(request, photo, f'Photo "{photo.display_title}"')
+    photo.delete()
+    messages.success(request, f"Documentation photo removed.{deletion.undo_hint(token)}")
+
+
+def _upload_certificate(request, proposal):
+    certificate_file = request.FILES.get("certificate_file")
+    if not certificate_file:
+        messages.error(request, "Please choose a file to upload.")
+        return
+    proposal.certificate_of_completion_file = certificate_file
+    proposal.save(update_fields=["certificate_of_completion_file", "last_saved_at"])
+    messages.success(request, "Certificate of completion uploaded.")
+
+
+def _change_implementation_stage(request, proposal, action, remarks):
+    """Advance or send back the implementation stage, logging every move."""
+    previous_status = proposal.implementation_status
+
+    if action == "advance":
+        if proposal.implementation_status == Proposal.ImplementationStatus.COMPLETED:
+            messages.info(request, "Implementation is already completed.")
+            return
+        if not proposal.advance_implementation():
+            messages.info(request, "Implementation is already at its final stage.")
+            return
+        log_remarks = remarks
+    elif action == "back":
+        if not proposal.regress_implementation():
+            messages.info(request, "Implementation is already at its first stage.")
+            return
+        log_remarks = remarks or "Sent back to the previous stage."
+    else:
+        messages.error(request, "Unknown action.")
+        return
+
+    ProposalPhaseLog.objects.create(
+        proposal=proposal,
+        phase=ProposalPhaseLog.Phase.IMPLEMENTATION,
+        from_status=previous_status,
+        to_status=proposal.implementation_status,
+        remarks=log_remarks,
+        changed_by=request.user,
+    )
+    verb = "moved to" if action == "advance" else "sent back to"
+    messages.success(
+        request,
+        f"Implementation {verb} '{proposal.get_implementation_status_display()}'.",
+    )
+
+
+def _handle_implementation_post(request, proposal, *, can_upload, can_manage):
+    """Route one tracker POST; every branch ends on the tracker page."""
+    action = (request.POST.get("action") or "").strip()
+    remarks = (request.POST.get("remarks") or "").strip()
+
+    if action in IMPLEMENTATION_UPLOAD_ACTIONS:
+        if not can_upload:
+            messages.error(request, "You do not have permission to upload documents here.")
+        else:
+            _handle_document_action(request, proposal, action, remarks)
+    elif not can_manage:
+        messages.error(
+            request, "Only Staff or the Director can update the implementation stage."
+        )
+    else:
+        _change_implementation_stage(request, proposal, action, remarks)
+
+    return redirect("proposal_implementation_tracker", proposal_id=proposal.id)
+
+
+def _implementation_context(proposal, *, can_manage, can_upload, is_proponent):
+    """Everything the tracker template renders."""
+    progress_versions = proposal.final_documents.filter(
+        document_type=ProposalFinalDocument.DocumentType.REPORT_PARTIAL
+    ).select_related("uploaded_by").order_by("-version")
+    progress_doc = progress_versions.filter(is_current=True).first() or progress_versions.first()
+
+    terminal_versions = proposal.final_documents.filter(
+        document_type=ProposalFinalDocument.DocumentType.REPORT_FINAL
+    ).select_related("uploaded_by").order_by("-version")
+    terminal_doc = terminal_versions.filter(is_current=True).first() or terminal_versions.first()
+
+    documentation_photos = proposal.documentation_photos.select_related("uploaded_by")
+
+    return {
+        "proposal": proposal,
+        "steps": proposal.implementation_step_states(),
+        "can_manage": can_manage,
+        "can_upload": can_upload,
+        "is_proponent": is_proponent,
+        "progress_doc": progress_doc,
+        "progress_versions": progress_versions,
+        "terminal_doc": terminal_doc,
+        "terminal_versions": terminal_versions,
+        "documentation_photos": documentation_photos,
+        "documentation_photo_count": documentation_photos.count(),
+        "can_submit_documentation": can_upload and documentation_is_open(proposal),
+        "logs": proposal.phase_logs.filter(phase=ProposalPhaseLog.Phase.IMPLEMENTATION),
+        "is_first_stage": proposal.implementation_status
+        in {
+            Proposal.ImplementationStatus.NOT_STARTED,
+            Proposal.ImplementationStatus.PREPARATION,
+            Proposal.ImplementationStatus.IMPLEMENTATION,
+        },
+        "is_final_stage": proposal.implementation_status
+        == Proposal.ImplementationStatus.COMPLETED,
+    }
+
+
+@login_required
 def proposal_implementation_tracker(request, proposal_id):
     """
     Stage tracker for the Implementation phase of a proposal.
@@ -68,26 +351,8 @@ def proposal_implementation_tracker(request, proposal_id):
         messages.error(request, "You don't have access to this proposal.")
         return redirect("dashboard_redirect")
 
-    # If a previously completed MOA has not yet initialized implementation,
-    # start it here so the user lands directly in process step 7.
-    if (
-        proposal.requires_moa
-        and proposal.moa_status == Proposal.MOAStatus.COMPLETED
-        and proposal.implementation_status in {
-            Proposal.ImplementationStatus.NOT_STARTED,
-            Proposal.ImplementationStatus.PREPARATION,
-        }
-    ):
-        previous_status = proposal.implementation_status
-        proposal.mark_implementation_ongoing()
-        ProposalPhaseLog.objects.create(
-            proposal=proposal,
-            phase=ProposalPhaseLog.Phase.IMPLEMENTATION,
-            from_status=previous_status,
-            to_status=proposal.implementation_status,
-            remarks="MOA completed; implementation tracker initialized at step 7.",
-            changed_by=request.user if request.user.is_authenticated else None,
-        )
+    # A previously completed MOA starts the tracker, so the user lands on step 7.
+    _ensure_implementation_started(request, proposal)
 
     can_manage = _can_manage_phase(request.user, proposal)
     is_proponent = (
@@ -97,231 +362,17 @@ def proposal_implementation_tracker(request, proposal_id):
     can_upload = is_proponent or can_manage
 
     if request.method == "POST":
-        action = (request.POST.get("action") or "").strip()
-        remarks = (request.POST.get("remarks") or "").strip()
+        return _handle_implementation_post(
+            request, proposal, can_upload=can_upload, can_manage=can_manage
+        )
 
-        if action in {
-            "upload_progress",
-            "upload_terminal",
-            "upload_certificate",
-            "upload_documentation",
-            "remove_documentation",
-            "save_documentation_caption",
-        }:
-            if not can_upload:
-                messages.error(request, "You do not have permission to upload documents here.")
-                return redirect("proposal_implementation_tracker", proposal_id=proposal.id)
-
-            if action == "upload_progress":
-                report_file = request.FILES.get("report_file")
-                if not report_file:
-                    messages.error(request, "Please choose a file to upload.")
-                else:
-                    ProposalFinalDocument.add_version(
-                        proposal=proposal,
-                        document_type=ProposalFinalDocument.DocumentType.REPORT_PARTIAL,
-                        file=report_file,
-                        uploaded_by=request.user,
-                        remarks=remarks,
-                        is_verified=False,
-                    )
-                    messages.success(request, "Post activity / progress report uploaded.")
-
-            elif action == "upload_terminal":
-                report_file = request.FILES.get("report_file")
-                if not report_file:
-                    messages.error(request, "Please choose a file to upload.")
-                else:
-                    ProposalFinalDocument.add_version(
-                        proposal=proposal,
-                        document_type=ProposalFinalDocument.DocumentType.REPORT_FINAL,
-                        file=report_file,
-                        uploaded_by=request.user,
-                        remarks=remarks,
-                        is_verified=False,
-                    )
-                    messages.success(request, "Terminal report uploaded.")
-
-            elif action == "upload_documentation":
-                # Appendix E.13 of the terminal report: "photo documentation in
-                # action with caption". The proponent files the photos together
-                # with the report, and the public Gallery shows them.
-                if not documentation_is_open(proposal):
-                    messages.error(
-                        request,
-                        "Photo documentation is submitted with the terminal report, "
-                        "at the Final Evaluation and Documentation stage.",
-                    )
-                    return redirect("proposal_implementation_tracker", proposal_id=proposal.id)
-
-                photos = request.FILES.getlist("documentation_photos")
-                if not photos:
-                    messages.error(request, "Please choose at least one photo to upload.")
-                else:
-                    # Alpine renders one caption box per chosen photo, so the
-                    # captions arrive as an ordered list matching ``photos``.
-                    # A single shared caption is also accepted — that is what
-                    # the legacy-import form sends for a whole batch — and
-                    # without JavaScript each photo is saved uncaptioned, to be
-                    # captioned afterwards in the list below.
-                    captions = request.POST.getlist("documentation_captions")
-                    shared = (request.POST.get("documentation_caption") or "").strip()
-                    if not captions and shared:
-                        captions = [shared] * len(photos)
-                    saved = 0
-                    for index, photo_file in enumerate(photos):
-                        content_type = (getattr(photo_file, "content_type", "") or "").lower()
-                        if content_type not in DOCUMENTATION_IMAGE_TYPES:
-                            messages.error(
-                                request,
-                                f'"{photo_file.name}" is not a JPEG, PNG, WebP, or GIF image.',
-                            )
-                            continue
-                        if photo_file.size > DOCUMENTATION_IMAGE_MAX_BYTES:
-                            messages.error(
-                                request,
-                                f'"{photo_file.name}" is larger than 12 MB.',
-                            )
-                            continue
-                        caption = captions[index].strip()[:200] if index < len(captions) else ""
-                        DocumentationPhoto.objects.create(
-                            proposal=proposal,
-                            image=photo_file,
-                            caption=caption,
-                            uploaded_by=request.user,
-                        )
-                        saved += 1
-                    if saved:
-                        messages.success(
-                            request,
-                            f"{saved} documentation photo{'s' if saved != 1 else ''} "
-                            "added. They appear in the public Gallery.",
-                        )
-
-            elif action == "save_documentation_caption":
-                # Captions are part of the report, so they must stay editable
-                # after the upload (a wrong caption is a documentation error).
-                photo = get_object_or_404(
-                    DocumentationPhoto,
-                    pk=request.POST.get("photo_id"),
-                    proposal=proposal,
-                )
-                photo.caption = (request.POST.get("caption") or "").strip()[:200]
-                photo.save(update_fields=["caption"])
-                messages.success(request, "Caption saved.")
-
-            elif action == "remove_documentation":
-                # ``can_upload`` already limited this to the proposal's own
-                # proponents and the staff who manage it. The row is snapshotted
-                # first, so the undo bar can put the photo (and its caption)
-                # back — that is why this needs no confirmation prompt.
-                from accounts import deletion
-
-                photo = get_object_or_404(
-                    DocumentationPhoto,
-                    pk=request.POST.get("photo_id"),
-                    proposal=proposal,
-                )
-                token = deletion.remember(request, photo, f'Photo "{photo.display_title}"')
-                photo.delete()
-                messages.success(
-                    request, f"Documentation photo removed.{deletion.undo_hint(token)}"
-                )
-
-            elif action == "upload_certificate":
-                certificate_file = request.FILES.get("certificate_file")
-                if not certificate_file:
-                    messages.error(request, "Please choose a file to upload.")
-                else:
-                    proposal.certificate_of_completion_file = certificate_file
-                    proposal.save(update_fields=["certificate_of_completion_file", "last_saved_at"])
-                    messages.success(request, "Certificate of completion uploaded.")
-
-            return redirect("proposal_implementation_tracker", proposal_id=proposal.id)
-
-        # Everything below changes the Implementation stage -> Staff/Director only.
-        if not can_manage:
-            messages.error(request, "Only Staff or the Director can update the implementation stage.")
-            return redirect("proposal_implementation_tracker", proposal_id=proposal.id)
-
-        previous_status = proposal.implementation_status
-
-        if action == "advance":
-            if proposal.implementation_status == Proposal.ImplementationStatus.COMPLETED:
-                messages.info(request, "Implementation is already completed.")
-            elif proposal.advance_implementation():
-                ProposalPhaseLog.objects.create(
-                    proposal=proposal,
-                    phase=ProposalPhaseLog.Phase.IMPLEMENTATION,
-                    from_status=previous_status,
-                    to_status=proposal.implementation_status,
-                    remarks=remarks,
-                    changed_by=request.user,
-                )
-                messages.success(
-                    request,
-                    f"Implementation moved to '{proposal.get_implementation_status_display()}'.",
-                )
-            else:
-                messages.info(request, "Implementation is already at its final stage.")
-
-        elif action == "back":
-            if proposal.regress_implementation():
-                ProposalPhaseLog.objects.create(
-                    proposal=proposal,
-                    phase=ProposalPhaseLog.Phase.IMPLEMENTATION,
-                    from_status=previous_status,
-                    to_status=proposal.implementation_status,
-                    remarks=remarks or "Sent back to the previous stage.",
-                    changed_by=request.user,
-                )
-                messages.success(
-                    request,
-                    f"Implementation sent back to '{proposal.get_implementation_status_display()}'.",
-                )
-            else:
-                messages.info(request, "Implementation is already at its first stage.")
-
-        else:
-            messages.error(request, "Unknown action.")
-
-        return redirect("proposal_implementation_tracker", proposal_id=proposal.id)
-
-    progress_versions = proposal.final_documents.filter(
-        document_type=ProposalFinalDocument.DocumentType.REPORT_PARTIAL
-    ).select_related("uploaded_by").order_by("-version")
-    progress_doc = progress_versions.filter(is_current=True).first() or progress_versions.first()
-
-    terminal_versions = proposal.final_documents.filter(
-        document_type=ProposalFinalDocument.DocumentType.REPORT_FINAL
-    ).select_related("uploaded_by").order_by("-version")
-    terminal_doc = terminal_versions.filter(is_current=True).first() or terminal_versions.first()
-
-    documentation_photos = proposal.documentation_photos.select_related("uploaded_by")
-
-    context = {
-        "proposal": proposal,
-        "steps": proposal.implementation_step_states(),
-        "can_manage": can_manage,
-        "can_upload": can_upload,
-        "is_proponent": is_proponent,
-        "progress_doc": progress_doc,
-        "progress_versions": progress_versions,
-        "terminal_doc": terminal_doc,
-        "terminal_versions": terminal_versions,
-        "documentation_photos": documentation_photos,
-        "documentation_photo_count": documentation_photos.count(),
-        "can_submit_documentation": can_upload and documentation_is_open(proposal),
-        "logs": proposal.phase_logs.filter(phase=ProposalPhaseLog.Phase.IMPLEMENTATION),
-        "is_first_stage": proposal.implementation_status in {
-            Proposal.ImplementationStatus.NOT_STARTED,
-            Proposal.ImplementationStatus.PREPARATION,
-            Proposal.ImplementationStatus.IMPLEMENTATION,
-        },
-        "is_final_stage": proposal.implementation_status == Proposal.ImplementationStatus.COMPLETED,
-    }
-    return render(request, "services/implementation/implementation_tracker.html", context)
-
+    return render(
+        request,
+        "services/implementation/implementation_tracker.html",
+        _implementation_context(
+            proposal, can_manage=can_manage, can_upload=can_upload, is_proponent=is_proponent
+        ),
+    )
 
 @login_required
 def proposal_storage(request, proposal_id):

@@ -1,0 +1,251 @@
+"""Tests for the Vercel Blob storage backend (``conf.blob_storage``).
+
+The backend talks to Vercel's REST API through an injectable opener, so the
+whole upload/download/delete contract — including the request headers Vercel
+requires and the error translation the upload views rely on — is exercised
+without network access.
+"""
+
+import json
+from io import BytesIO
+from urllib.error import HTTPError
+
+from django.core.files.base import ContentFile
+from django.test import SimpleTestCase
+
+from conf.blob_storage import (
+    BlobApiClient,
+    VercelBlobError,
+    VercelBlobNotFound,
+    VercelBlobStorage,
+    public_base_url,
+    token_store_id,
+)
+
+TOKEN = "vercel_blob_rw_store1234567890_secretvalue"
+PUBLIC_BASE = "https://store1234567890.public.blob.vercel-storage.com"
+
+
+class FakeResponse:
+    def __init__(self, status=200, body=b"{}"):
+        self.status = status
+        self._body = body
+
+    def read(self):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        return False
+
+
+class FakeOpener:
+    """Records requests and replays queued responses."""
+
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.requests = []
+
+    def __call__(self, request, timeout=None):
+        self.requests.append((request, timeout))
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+def http_error(status, message="failed"):
+    body = json.dumps({"error": {"code": "bad_request", "message": message}}).encode()
+    return HTTPError(
+        url="https://vercel.com/api/blob",
+        code=status,
+        msg=message,
+        hdrs=None,
+        fp=BytesIO(body),
+    )
+
+
+class TokenParsingTests(SimpleTestCase):
+    def test_the_store_id_is_read_from_the_token(self):
+        self.assertEqual(token_store_id(TOKEN), "store1234567890")
+
+    def test_a_short_token_has_no_store_id(self):
+        self.assertEqual(token_store_id("vercel_blob_rw"), "")
+
+    def test_the_public_url_is_derived_from_the_store(self):
+        self.assertEqual(public_base_url(TOKEN), PUBLIC_BASE)
+
+    def test_an_override_wins_and_loses_its_trailing_slash(self):
+        self.assertEqual(
+            public_base_url(TOKEN, "https://cdn.example.org/blobs/"),
+            "https://cdn.example.org/blobs",
+        )
+
+
+class BlobApiClientTests(SimpleTestCase):
+    def build_client(self, *responses):
+        opener = FakeOpener(*responses)
+        return BlobApiClient(TOKEN, opener=opener), opener
+
+    def test_upload_sends_the_headers_vercel_requires(self):
+        client, opener = self.build_client(FakeResponse(200, b'{"pathname": "docs/a.pdf"}'))
+
+        result = client.put(
+            "docs/a.pdf",
+            b"%PDF-1.4",
+            content_type="application/pdf",
+            add_random_suffix=True,
+            cache_control_max_age=3600,
+        )
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(result["pathname"], "docs/a.pdf")
+        self.assertEqual(request.get_method(), "PUT")
+        self.assertIn("pathname=docs%2Fa.pdf", request.full_url)
+        self.assertEqual(request.get_header("Authorization"), f"Bearer {TOKEN}")
+        self.assertEqual(request.get_header("X-api-version"), "13")
+        self.assertEqual(request.get_header("X-vercel-blob-store-id"), "store1234567890")
+        self.assertEqual(request.get_header("X-content-type"), "application/pdf")
+        self.assertEqual(request.get_header("X-add-random-suffix"), "1")
+        self.assertEqual(request.get_header("X-cache-control-max-age"), "3600")
+        self.assertEqual(request.get_header("X-vercel-blob-access"), "public")
+
+    def test_a_server_error_is_retried_once(self):
+        sleeps = []
+        opener = FakeOpener(http_error(503, "unavailable"), FakeResponse(200, b'{"pathname": "a"}'))
+        client = BlobApiClient(TOKEN, opener=opener, sleep=sleeps.append)
+
+        client.put("a", b"x")
+
+        self.assertEqual(len(opener.requests), 2)
+        self.assertEqual(sleeps, [0.25])
+
+    def test_a_client_error_is_not_retried_and_carries_the_status(self):
+        client, opener = self.build_client(http_error(403, "forbidden"))
+
+        with self.assertRaises(VercelBlobError) as caught:
+            client.put("a", b"x")
+
+        self.assertEqual(caught.exception.status, 403)
+        self.assertIn("HTTP 403", str(caught.exception))
+        self.assertEqual(len(opener.requests), 1)
+
+    def test_a_missing_blob_head_returns_none(self):
+        client, _opener = self.build_client(http_error(404, "not found"))
+
+        self.assertIsNone(client.head(f"{PUBLIC_BASE}/docs/a.pdf"))
+
+    def test_delete_posts_the_urls_as_json(self):
+        client, opener = self.build_client(FakeResponse(200, b"{}"))
+
+        client.delete(f"{PUBLIC_BASE}/docs/a.pdf")
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(request.get_method(), "POST")
+        self.assertTrue(request.full_url.endswith("/delete"))
+        self.assertEqual(json.loads(request.data), {"urls": [f"{PUBLIC_BASE}/docs/a.pdf"]})
+
+    def test_a_missing_token_fails_fast(self):
+        with self.assertRaises(VercelBlobError):
+            BlobApiClient("  ")
+
+
+class VercelBlobStorageTests(SimpleTestCase):
+    def storage(self, *responses, **options):
+        opener = FakeOpener(*responses)
+        client = BlobApiClient(TOKEN, opener=opener)
+        return VercelBlobStorage(token=TOKEN, client=client, **options), opener
+
+    def test_saving_returns_the_pathname_vercel_assigned(self):
+        storage, opener = self.storage(
+            FakeResponse(200, b'{"pathname": "office_templates/plan-abc123.docx"}')
+        )
+
+        name = storage.save("office_templates/plan.docx", ContentFile(b"docx bytes"))
+
+        self.assertEqual(name, "office_templates/plan-abc123.docx")
+        self.assertIsNotNone(opener.requests)
+
+    def test_saving_sends_the_file_bytes_and_guessed_content_type(self):
+        storage, opener = self.storage(FakeResponse(200, b'{"pathname": "a.png"}'))
+
+        storage.save("a.png", ContentFile(b"\x89PNG"))
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(request.data, b"\x89PNG")
+        self.assertEqual(request.get_header("X-content-type"), "image/png")
+
+    def test_url_points_at_the_public_store(self):
+        storage, _opener = self.storage()
+
+        self.assertEqual(storage.url("docs/a b.pdf"), f"{PUBLIC_BASE}/docs/a%20b.pdf")
+
+    def test_exists_asks_the_api_about_the_public_url(self):
+        storage, opener = self.storage(FakeResponse(200, b'{"url": "x", "size": 3}'))
+
+        self.assertTrue(storage.exists("docs/a.pdf"))
+        request, _timeout = opener.requests[0]
+        self.assertIn("url=https", request.full_url)
+
+    def test_exists_is_false_for_a_missing_blob(self):
+        storage, _opener = self.storage(http_error(404))
+
+        self.assertFalse(storage.exists("docs/missing.pdf"))
+
+    def test_open_downloads_the_public_url(self):
+        storage, opener = self.storage(FakeResponse(200, b"file contents"))
+
+        with storage.open("docs/a.txt") as handle:
+            self.assertEqual(handle.read(), b"file contents")
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(request.full_url, f"{PUBLIC_BASE}/docs/a.txt")
+
+    def test_open_raises_file_not_found_for_a_missing_blob(self):
+        storage, _opener = self.storage(http_error(404))
+
+        with self.assertRaises(FileNotFoundError):
+            storage.open("docs/missing.txt")
+
+    def test_size_comes_from_the_metadata_endpoint(self):
+        storage, _opener = self.storage(FakeResponse(200, b'{"size": 2048}'))
+
+        self.assertEqual(storage.size("docs/a.pdf"), 2048)
+
+    def test_size_of_a_missing_blob_raises(self):
+        storage, _opener = self.storage(http_error(404))
+
+        with self.assertRaises(VercelBlobNotFound):
+            storage.size("docs/missing.pdf")
+
+    def test_delete_removes_the_blob(self):
+        storage, opener = self.storage(FakeResponse(200, b"{}"))
+
+        storage.delete("docs/a.pdf")
+
+        request, _timeout = opener.requests[0]
+        self.assertTrue(request.full_url.endswith("/delete"))
+
+    def test_names_with_a_double_slash_are_rejected(self):
+        storage, _opener = self.storage()
+
+        with self.assertRaises(VercelBlobError):
+            storage.get_available_name("docs//a.pdf")
+
+    def test_a_long_name_is_trimmed_to_max_length(self):
+        storage, _opener = self.storage()
+
+        name = storage.get_available_name("x" * 40 + ".docx", max_length=20)
+
+        self.assertEqual(len(name), 20)
+        self.assertTrue(name.endswith(".docx"))
+
+    def test_listing_is_not_supported_and_says_so(self):
+        storage, _opener = self.storage()
+
+        with self.assertRaises(NotImplementedError) as caught:
+            storage.listdir("docs")
+
+        self.assertIn("check_file_storage", str(caught.exception))

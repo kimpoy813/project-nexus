@@ -1,76 +1,113 @@
-"""Validation and normalization for the Supabase S3 file-storage settings.
+"""Validation and normalization for the uploaded-file storage settings.
 
-Supabase Storage exposes an S3-compatible API, but only a documented subset of
-it.  Most "the template could not be uploaded to file storage" reports trace
-back to one of a handful of setting problems:
+Uploaded media does not belong on a Vercel function's filesystem: the sandbox is
+read-only apart from ``/tmp`` and is discarded after the request.  Production
+therefore stores files in **Vercel Blob** (the platform's own object store) or,
+optionally, in any **S3-compatible** bucket.
 
-* a copied endpoint that still contains ``PROJECT_REF`` or that points at the
-  *public object* URL instead of the S3 API URL,
-* the project reference and/or bucket name in ``SUPABASE_STORAGE_BUCKET`` and
-  ``SUPABASE_STORAGE_PUBLIC_URL`` disagreeing, so uploads land in one bucket
-  while every generated link points at another,
-* Supabase *API* keys (``anon``/``service_role`` JWTs) pasted where S3 access
-  keys belong,
-* trailing spaces or newlines picked up from a dashboard copy/paste,
-* a region that does not match the project, which makes every signature
-  mismatch.
+Most "the file could not be uploaded" reports come from a handful of setting
+problems:
 
-The functions below are deliberately free of Django imports so they can be
-unit-tested and reused by the ``check_file_storage`` management command.
+* ``BLOB_READ_WRITE_TOKEN`` copied with a trailing newline, or a *client* token
+  pasted where a read-write token is required, so the upload is rejected,
+* an S3 endpoint copied with a bucket name or the documentation placeholder
+  still in it,
+* API keys (JWTs) pasted where S3 access keys belong,
+* a public base URL that does not match the store, so files upload but every
+  link 404s.
+
+Every value is stripped and checked here *before* a backend is selected, so a
+half-configured store blocks uploads with an actionable message instead of
+silently accepting files that disappear.  The module deliberately has no Django
+imports: it is reused by ``manage.py check_file_storage`` and unit-tested
+directly.
 """
 
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-#: Path every Supabase project's S3-compatible API is served from.
-S3_ENDPOINT_PATH = "/storage/v1/s3"
+#: Providers this project supports.
+PROVIDER_LOCAL = "local"
+PROVIDER_VERCEL = "vercel"
+PROVIDER_S3 = "s3"
 
-#: Path prefix of the public object URLs Supabase returns for public buckets.
-PUBLIC_OBJECT_PATH = "/storage/v1/object/public/"
+#: Vercel Blob token formats (see https://vercel.com/docs/vercel-blob).
+READ_WRITE_TOKEN_PREFIX = "vercel_blob_rw_"
+CLIENT_TOKEN_PREFIX = "vercel_blob_client_"
 
-#: Hosts that belong to Supabase-hosted projects.
-SUPABASE_HOST_SUFFIXES = (".supabase.co", ".supabase.in")
+#: Public hostname suffix of a Vercel Blob store.
+BLOB_PUBLIC_HOST_SUFFIX = ".public.blob.vercel-storage.com"
 
-#: Fragments that only ever appear in the documentation placeholders.
+#: Environment variables that must be set for each remote provider.
+REQUIRED_VERCEL_ENV = ("BLOB_READ_WRITE_TOKEN",)
+REQUIRED_S3_ENV = (
+    "S3_BUCKET",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
+)
+
+#: Default region for S3-compatible providers that do not report one.
+DEFAULT_S3_REGION = "us-east-1"
+
+#: Fragments that only ever appear in documentation placeholders.
 PLACEHOLDER_FRAGMENTS = (
     "project_ref",
     "your-project",
-    "your-supabase",
+    "your-store",
+    "your-bucket",
     "your-access-key",
     "your-secret-key",
-    "your-supabase-s3",
+    "your-domain",
     "changeme",
     "example.com",
 )
 
-#: The region Supabase's own examples use when a project does not report one.
-DEFAULT_S3_REGION = "us-east-1"
-
-#: Environment variables that must be set for the remote backend.
-REQUIRED_ENV_VARS = (
-    "SUPABASE_STORAGE_BUCKET",
-    "SUPABASE_S3_ENDPOINT_URL",
-    "SUPABASE_S3_ACCESS_KEY_ID",
-    "SUPABASE_S3_SECRET_ACCESS_KEY",
-)
-
-#: Values that mean "the region from the dashboard was not copied".
+#: Values that mean "the region was not copied from the dashboard".
 PLACEHOLDER_REGIONS = ("project_region", "your-region", "region")
+
+#: Names an operator may put in MEDIA_STORAGE_BACKEND.
+PROVIDER_ALIASES = {
+    "": "auto",
+    "auto": "auto",
+    "vercel": PROVIDER_VERCEL,
+    "blob": PROVIDER_VERCEL,
+    "vercel-blob": PROVIDER_VERCEL,
+    "vercel_blob": PROVIDER_VERCEL,
+    "s3": PROVIDER_S3,
+    "aws": PROVIDER_S3,
+    "r2": PROVIDER_S3,
+    "cloudflare": PROVIDER_S3,
+    "minio": PROVIDER_S3,
+    "supabase": PROVIDER_S3,
+    "local": PROVIDER_LOCAL,
+    "filesystem": PROVIDER_LOCAL,
+    "fs": PROVIDER_LOCAL,
+}
 
 
 @dataclass(frozen=True)
-class SupabaseStorageConfig:
-    """Normalized Supabase Storage settings plus validation results."""
+class StorageConfig:
+    """Normalized media-storage settings plus validation results."""
 
+    provider: str = PROVIDER_LOCAL
+    requested_provider: str = ""
+    missing_env_vars: tuple = ()
+    errors: tuple = ()
+    warnings: tuple = ()
+
+    # Vercel Blob
+    blob_token: str = ""
+    blob_store_id: str = ""
+    blob_public_url: str = ""
+
+    # S3-compatible
     bucket: str = ""
     endpoint_url: str = ""
     region_name: str = DEFAULT_S3_REGION
     access_key: str = ""
     secret_key: str = ""
     public_url: str = ""
-    missing_env_vars: tuple = ()
-    errors: tuple = ()
-    warnings: tuple = ()
+    addressing_style: str = "virtual"
 
     @property
     def is_usable(self):
@@ -78,8 +115,15 @@ class SupabaseStorageConfig:
         return not self.errors
 
     @property
-    def project_ref(self):
-        return _project_ref(urlparse(self.endpoint_url).hostname)
+    def is_remote(self):
+        return self.provider in (PROVIDER_VERCEL, PROVIDER_S3)
+
+    @property
+    def public_base_url(self):
+        """Public URL prefix the generated file links are built from."""
+        if self.provider == PROVIDER_VERCEL:
+            return self.blob_public_url
+        return self.public_url
 
     @property
     def custom_domain(self):
@@ -91,97 +135,230 @@ class SupabaseStorageConfig:
 
     @property
     def public_url_scheme(self):
-        """``https:``/``http:`` for django-storages' ``url_protocol`` option."""
         if not self.public_url:
             return "https:"
         return f"{urlparse(self.public_url).scheme}:"
 
 
-def build_supabase_storage_config(env):
-    """Validate the environment and return normalized Supabase settings.
+def build_storage_config(env):
+    """Validate the environment and return the normalized storage settings.
 
-    ``env`` is any mapping, normally ``os.environ``.  Missing required values
-    are reported the same way they always have been so existing deployments
-    keep the same actionable message.
+    ``env`` is any mapping, normally ``os.environ``.  The provider is chosen in
+    this order: ``MEDIA_STORAGE_BACKEND`` when it names one, then Vercel Blob
+    (``BLOB_READ_WRITE_TOKEN``), then S3 (``S3_BUCKET``), then local disk.
     """
-    bucket = _clean(env.get("SUPABASE_STORAGE_BUCKET"))
-    endpoint = _clean(env.get("SUPABASE_S3_ENDPOINT_URL"))
-    access_key = _clean(env.get("SUPABASE_S3_ACCESS_KEY_ID"))
-    secret_key = _clean(env.get("SUPABASE_S3_SECRET_ACCESS_KEY"))
-    region = _clean(env.get("SUPABASE_S3_REGION_NAME")).lower()
-    public_url = _clean(env.get("SUPABASE_STORAGE_PUBLIC_URL")).rstrip("/")
-
-    errors = []
     warnings = []
+    requested = _provider_key(env, warnings)
 
-    values = {
-        "SUPABASE_STORAGE_BUCKET": bucket,
-        "SUPABASE_S3_ENDPOINT_URL": endpoint,
-        "SUPABASE_S3_ACCESS_KEY_ID": access_key,
-        "SUPABASE_S3_SECRET_ACCESS_KEY": secret_key,
-    }
-    missing = [name for name in REQUIRED_ENV_VARS if not values[name]]
+    if requested == PROVIDER_VERCEL or (requested == "auto" and _clean(env.get("BLOB_READ_WRITE_TOKEN"))):
+        return _build_vercel(env, requested=requested, warnings=warnings)
+    if requested == PROVIDER_S3 or (requested == "auto" and _clean(env.get("S3_BUCKET"))):
+        return _build_s3(env, requested=requested, warnings=warnings)
+    if requested == PROVIDER_LOCAL:
+        return _build_local(env, requested=requested, warnings=warnings)
+
+    # Automatic selection found no remote configuration. Report why, because a
+    # deployment that silently writes to /tmp loses every upload.
+    if _clean(env.get("BLOB_READ_WRITE_TOKEN")):
+        return _build_vercel(env, requested=requested, warnings=warnings)
+    if _clean(env.get("S3_BUCKET")):
+        return _build_s3(env, requested=requested, warnings=warnings)
+    return _build_local(env, requested=requested, warnings=warnings)
+
+
+def _provider_key(env, warnings):
+    """Return the requested provider, warning instead of crashing on a typo."""
+    raw = _clean(env.get("MEDIA_STORAGE_BACKEND")).lower()
+    if raw in PROVIDER_ALIASES:
+        return PROVIDER_ALIASES[raw]
+    warnings.append(
+        f"MEDIA_STORAGE_BACKEND='{raw}' is not a known provider, so the backend was chosen "
+        "automatically. Use 'vercel' (Vercel Blob), 's3' (any S3-compatible bucket) or 'local'."
+    )
+    return "auto"
+
+
+def _build_vercel(env, *, requested, warnings):
+    token = _clean(env.get("BLOB_READ_WRITE_TOKEN"))
+    errors = []
+    missing = [name for name in REQUIRED_VERCEL_ENV if not token]
+
     if missing:
         errors.append(
-            "Supabase file storage is enabled but is missing: "
-            f"{', '.join(missing)}. "
-            "Set these deployment environment variables and redeploy before uploading files."
+            "Vercel Blob is the media backend but BLOB_READ_WRITE_TOKEN is not set. "
+            "In the Vercel dashboard open Storage -> Blob, create or connect a store, then "
+            "copy BLOB_READ_WRITE_TOKEN into the project's environment variables."
         )
-        # Without all four values there is nothing useful left to validate.
-        return SupabaseStorageConfig(
-            bucket=bucket,
+        return StorageConfig(
+            provider=PROVIDER_VERCEL,
+            requested_provider=requested,
             missing_env_vars=tuple(missing),
             errors=tuple(errors),
             warnings=tuple(warnings),
         )
 
-    endpoint, endpoint_errors = _validate_endpoint(endpoint)
-    errors.extend(endpoint_errors)
+    if _is_placeholder(token):
+        errors.append(
+            "BLOB_READ_WRITE_TOKEN still contains a documentation placeholder. Copy the real "
+            "token from Vercel -> Storage -> Blob -> .env.local."
+        )
+    elif token.startswith(CLIENT_TOKEN_PREFIX):
+        errors.append(
+            "BLOB_READ_WRITE_TOKEN is a client token, which can only read blobs. Use the "
+            "read-write token (vercel_blob_rw_...) so uploads and deletes are allowed."
+        )
+    elif not token.startswith(READ_WRITE_TOKEN_PREFIX):
+        errors.append(
+            "BLOB_READ_WRITE_TOKEN does not look like a Vercel Blob token. Expected a value "
+            "starting with 'vercel_blob_rw_'."
+        )
+
+    store_id = _store_id(token)
+    if token.startswith(READ_WRITE_TOKEN_PREFIX) and not store_id:
+        errors.append(
+            "BLOB_READ_WRITE_TOKEN is missing its store id (the value between 'vercel_blob_rw_' "
+            "and the secret). Copy the whole token again."
+        )
+
+    public_url, public_errors, public_warnings = _validate_blob_public_url(
+        _clean(env.get("BLOB_PUBLIC_BASE_URL")), store_id=store_id
+    )
+    errors.extend(public_errors)
+    warnings.extend(public_warnings)
+
+    if _clean(env.get("USE_SUPABASE_STORAGE")).lower() in {"1", "true", "yes", "on"}:
+        warnings.append(
+            "USE_SUPABASE_STORAGE is still set, but Supabase storage settings are no longer "
+            "read. Remove the variable once the Vercel Blob token is in place."
+        )
+
+    return StorageConfig(
+        provider=PROVIDER_VERCEL,
+        requested_provider=requested,
+        blob_token=token,
+        blob_store_id=store_id,
+        blob_public_url=public_url,
+        errors=tuple(errors),
+        warnings=tuple(warnings),
+    )
+
+
+def _build_s3(env, *, requested, warnings):
+    bucket = _clean(env.get("S3_BUCKET") or env.get("AWS_STORAGE_BUCKET_NAME"))
+    access_key = _clean(env.get("S3_ACCESS_KEY_ID") or env.get("AWS_ACCESS_KEY_ID"))
+    secret_key = _clean(env.get("S3_SECRET_ACCESS_KEY") or env.get("AWS_SECRET_ACCESS_KEY"))
+    endpoint = _clean(env.get("S3_ENDPOINT_URL") or env.get("AWS_S3_ENDPOINT_URL"))
+    region = _clean(env.get("S3_REGION_NAME") or env.get("AWS_S3_REGION_NAME")).lower()
+    public_url = _clean(env.get("S3_PUBLIC_URL")).rstrip("/")
+    addressing_style = _clean(env.get("S3_ADDRESSING_STYLE")).lower() or "virtual"
+
+    errors = []
+    values = {
+        "S3_BUCKET": bucket,
+        "S3_ACCESS_KEY_ID": access_key,
+        "S3_SECRET_ACCESS_KEY": secret_key,
+    }
+    missing = [name for name in REQUIRED_S3_ENV if not values.get(name)]
+    if not bucket and not access_key:
+        # Nothing was configured at all; fall back to local storage and explain.
+        return StorageConfig(
+            provider=PROVIDER_LOCAL,
+            requested_provider=requested,
+            missing_env_vars=tuple(REQUIRED_S3_ENV),
+            warnings=tuple(
+                warnings
+                + [
+                    "S3 storage was requested but S3_BUCKET and S3_ACCESS_KEY_ID are empty, so "
+                    "uploads go to the local filesystem instead."
+                ]
+            ),
+        )
+    if missing:
+        errors.append(
+            f"S3 storage is enabled but is missing: {', '.join(missing)}. Set these deployment "
+            "environment variables and redeploy before uploading files."
+        )
+        return StorageConfig(
+            provider=PROVIDER_S3,
+            requested_provider=requested,
+            missing_env_vars=tuple(missing),
+            errors=tuple(errors),
+            warnings=tuple(warnings),
+        )
 
     bucket_error = _validate_bucket(bucket)
     if bucket_error:
         errors.append(bucket_error)
 
-    errors.extend(_validate_credentials(access_key, secret_key, bucket))
+    endpoint, endpoint_errors = _validate_endpoint(endpoint)
+    errors.extend(endpoint_errors)
 
     if not region:
         region = DEFAULT_S3_REGION
         warnings.append(
-            "SUPABASE_S3_REGION_NAME is not set, so the S3 client signs with "
-            f"{DEFAULT_S3_REGION}. Open Project Settings -> Storage -> S3 in Supabase, copy the "
-            "region shown there, and set SUPABASE_S3_REGION_NAME to it. File uploads fail with "
-            "'Invalid Region' or 'SignatureDoesNotMatch' when the region and the project disagree."
+            "S3_REGION_NAME is not set, so the client signs with "
+            f"{DEFAULT_S3_REGION}. Most S3-compatible providers require the region they were "
+            "created in; copy it from the provider's dashboard if uploads fail with "
+            "'Invalid Region' or 'SignatureDoesNotMatch'."
         )
     elif region in PLACEHOLDER_REGIONS:
         errors.append(
-            f"SUPABASE_S3_REGION_NAME is still the placeholder value '{region}'. Copy the region "
-            "from Project Settings -> Storage -> S3 in the Supabase dashboard."
+            f"S3_REGION_NAME is still the placeholder value '{region}'. Copy the bucket's real "
+            "region."
         )
 
-    public_url, public_errors, public_warnings = _validate_public_url(
-        public_url,
-        bucket=bucket,
-        # Only compare projects when the endpoint itself parsed cleanly, so a
-        # placeholder endpoint does not produce two overlapping complaints.
-        endpoint_url=endpoint if not endpoint_errors else "",
-    )
+    errors.extend(_validate_credentials(access_key, secret_key, bucket))
+
+    if addressing_style not in ("path", "virtual"):
+        errors.append(
+            f"S3_ADDRESSING_STYLE='{addressing_style}' is not supported. Use 'path' (most "
+            "S3-compatible providers) or 'virtual' (AWS S3)."
+        )
+        addressing_style = "path"
+    elif endpoint and addressing_style == "virtual":
+        warnings.append(
+            "S3_ENDPOINT_URL is set together with S3_ADDRESSING_STYLE=virtual. Provider "
+            "endpoints usually require 'path' addressing; switch it if uploads fail with a "
+            "DNS or 404 error."
+        )
+
+    public_url, public_errors, public_warnings = _validate_s3_public_url(public_url, bucket=bucket)
     errors.extend(public_errors)
     warnings.extend(public_warnings)
 
-    return SupabaseStorageConfig(
+    return StorageConfig(
+        provider=PROVIDER_S3,
+        requested_provider=requested,
         bucket=bucket,
         endpoint_url=endpoint,
         region_name=region,
         access_key=access_key,
         secret_key=secret_key,
         public_url=public_url,
+        addressing_style=addressing_style,
         errors=tuple(errors),
         warnings=tuple(warnings),
     )
 
 
+def _build_local(env, *, requested, warnings):
+    warnings = list(warnings)
+    if _is_serverless(env):
+        warnings.append(
+            "Uploads are stored on the local filesystem, which is read-only apart from /tmp on "
+            "Vercel and is discarded after the request. Connect a Blob store "
+            "(BLOB_READ_WRITE_TOKEN) or set the S3_* variables before uploading real files."
+        )
+    return StorageConfig(
+        provider=PROVIDER_LOCAL, requested_provider=requested, warnings=tuple(warnings)
+    )
+
+
 def _clean(value):
-    return (value or "").strip()
+    value = (value or "").strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1].strip()
+    return value
 
 
 def _is_placeholder(value):
@@ -189,158 +366,142 @@ def _is_placeholder(value):
     return any(fragment in lowered for fragment in PLACEHOLDER_FRAGMENTS)
 
 
-def _validate_endpoint(endpoint):
-    """Return ``(normalized_endpoint, errors)``."""
-    if _is_placeholder(endpoint):
-        return endpoint, [
-            "SUPABASE_S3_ENDPOINT_URL still contains the documentation placeholder "
-            f"'{endpoint}'. Replace PROJECT_REF with your project reference, e.g. "
-            "https://abcdefghijklm.supabase.co/storage/v1/s3."
-        ]
+def _is_serverless(env):
+    return bool((env.get("VERCEL") or "").strip()) or (
+        (env.get("SERVERLESS") or "").strip().lower() in {"1", "true", "yes", "on"}
+    )
 
-    parsed = urlparse(endpoint)
+
+def _store_id(token):
+    parts = token.split("_")
+    return parts[3] if len(parts) >= 4 else ""
+
+
+def _validate_blob_public_url(value, *, store_id):
+    """Return ``(public_url, errors, warnings)`` for a Vercel Blob store."""
+    default = f"https://{store_id}{BLOB_PUBLIC_HOST_SUFFIX}" if store_id else ""
+
+    if not store_id:
+        return "", [], []
+
+    if not value:
+        return default, [], []
+
+    parsed = urlparse(value)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        return endpoint, [
-            "SUPABASE_S3_ENDPOINT_URL is not a valid URL "
-            f"('{endpoint}'). It must start with https:// and end at /storage/v1/s3, e.g. "
-            "https://abcdefghijklm.supabase.co/storage/v1/s3."
-        ]
+        return default, [
+            "BLOB_PUBLIC_BASE_URL is not a valid URL "
+            f"('{value}'). It must look like {default}."
+        ], []
 
-    path = parsed.path.rstrip("/")
-    if path.endswith(S3_ENDPOINT_PATH):
-        normalized = f"{parsed.scheme}://{parsed.netloc}{S3_ENDPOINT_PATH}"
-        return normalized, []
-
-    if S3_ENDPOINT_PATH + "/" in path:
-        extra = path.split(S3_ENDPOINT_PATH + "/", 1)[1]
-        return endpoint, [
-            "SUPABASE_S3_ENDPOINT_URL must end at /storage/v1/s3, but it also contains "
-            f"'{extra}'. Do not append the bucket name to the endpoint; put the bucket in "
-            "SUPABASE_STORAGE_BUCKET instead."
-        ]
-
-    if "/storage/v1/object" in path:
-        return endpoint, [
-            "SUPABASE_S3_ENDPOINT_URL points at the public object URL, not the S3 API. Use "
-            "https://<project-ref>.supabase.co/storage/v1/s3. The "
-            "/storage/v1/object/public/<bucket> form belongs in SUPABASE_STORAGE_PUBLIC_URL."
-        ]
-
-    return endpoint, [
-        "SUPABASE_S3_ENDPOINT_URL must end with /storage/v1/s3 (got "
-        f"'{path or '/'}'). Copy the S3 endpoint from Project Settings -> Storage -> S3 in "
-        "Supabase, e.g. https://abcdefghijklm.supabase.co/storage/v1/s3."
-    ]
+    clean_value = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
+    warnings = []
+    if parsed.scheme != "https":
+        warnings.append(
+            "BLOB_PUBLIC_BASE_URL does not use https. Vercel Blob is served over HTTPS only."
+        )
+    if not (parsed.hostname or "").endswith(BLOB_PUBLIC_HOST_SUFFIX):
+        warnings.append(
+            "BLOB_PUBLIC_BASE_URL does not point at a *.public.blob.vercel-storage.com host. "
+            "That is only correct when the store is served through a custom domain."
+        )
+    return clean_value, [], warnings
 
 
 def _validate_bucket(bucket):
     if any(char.isspace() for char in bucket) or "://" in bucket or "/" in bucket:
         return (
-            f"SUPABASE_STORAGE_BUCKET ('{bucket}') is not a bucket name. Use the plain bucket "
-            "name only, e.g. nexus-media."
+            f"S3_BUCKET ('{bucket}') is not a bucket name. Use the plain bucket name only, "
+            "e.g. nexus-media."
         )
     if _is_placeholder(bucket):
         return (
-            f"SUPABASE_STORAGE_BUCKET ('{bucket}') still contains a placeholder. Create the "
-            "bucket in Supabase (Storage -> New bucket) and use its exact name."
+            f"S3_BUCKET ('{bucket}') still contains a placeholder. Use the exact bucket name "
+            "from the provider's dashboard."
         )
     return ""
+
+
+def _validate_endpoint(endpoint):
+    """Return ``(normalized_endpoint, errors)``."""
+    if not endpoint:
+        return "", []
+
+    if _is_placeholder(endpoint):
+        return endpoint, [
+            "S3_ENDPOINT_URL still contains a documentation placeholder "
+            f"('{endpoint}'). Replace it with the endpoint shown by the provider."
+        ]
+
+    parsed = urlparse(endpoint)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return endpoint, [
+            "S3_ENDPOINT_URL is not a valid URL "
+            f"('{endpoint}'). It must start with https:// and contain only the API host and "
+            "path, e.g. https://s3.us-east-1.amazonaws.com."
+        ]
+    if parsed.query or "#" in endpoint:
+        return endpoint, [
+            "S3_ENDPOINT_URL must not contain a query string or fragment. Put credentials in "
+            "S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY instead."
+        ]
+
+    path = parsed.path.rstrip("/")
+    segments = [segment for segment in path.split("/") if segment]
+    if len(segments) > 1:
+        return endpoint, [
+            "S3_ENDPOINT_URL contains more than one path segment "
+            f"('{path}'). Do not append the bucket name to the endpoint; put the bucket in "
+            "S3_BUCKET instead."
+        ]
+    return f"{parsed.scheme}://{parsed.netloc}{path}".rstrip("/"), []
 
 
 def _validate_credentials(access_key, secret_key, bucket):
     errors = []
-
     if _looks_like_jwt(access_key) or _looks_like_jwt(secret_key):
         errors.append(
-            "SUPABASE_S3_ACCESS_KEY_ID/SUPABASE_S3_SECRET_ACCESS_KEY contain a Supabase API key "
-            "(the anon or service_role JWT). Those are not valid for the S3 protocol; create an "
-            "S3 access key pair in Project Settings -> Storage -> S3 Access Keys."
+            "S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY contain a JSON Web Token (an API key from a "
+            "dashboard), which is not valid for the S3 protocol. Create an S3 access key pair "
+            "with the provider."
         )
     elif access_key == secret_key:
         errors.append(
-            "SUPABASE_S3_ACCESS_KEY_ID and SUPABASE_S3_SECRET_ACCESS_KEY are identical. Paste "
-            "the Access key ID and the Secret access key from the same S3 access key pair."
+            "S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are identical. Paste the access key id "
+            "and the secret key from the same pair."
         )
     elif bucket and access_key == bucket:
         errors.append(
-            "SUPABASE_S3_ACCESS_KEY_ID is set to the bucket name. Supabase only accepts the "
-            "project reference there when authenticating with a session token; with static "
-            "credentials use the S3 access key created in Project Settings -> Storage."
+            "S3_ACCESS_KEY_ID is set to the bucket name. Use the bucket's access key id instead."
         )
-
     return errors
 
 
-def _validate_public_url(public_url, *, bucket, endpoint_url):
-    """Return ``(normalized_public_url, errors, warnings)``."""
+def _validate_s3_public_url(public_url, *, bucket):
+    """Return ``(public_url, errors, warnings)`` for the file-link base URL."""
     if not public_url:
         return "", [], [
-            "SUPABASE_STORAGE_PUBLIC_URL is not set, so MEDIA_URL stays /media/ and uploaded "
-            "files render as broken links in production. Set it to "
-            "https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>."
+            "S3_PUBLIC_URL is not set, so MEDIA_URL stays /media/ and generated file links will "
+            "not resolve. Set it to the bucket's public base URL (or a CDN domain) to serve "
+            "downloads."
         ]
-
-    if _is_placeholder(public_url):
-        return public_url, [
-            "SUPABASE_STORAGE_PUBLIC_URL still contains the documentation placeholder "
-            f"'{public_url}'. Replace PROJECT_REF with your project reference and keep the "
-            "bucket name identical to SUPABASE_STORAGE_BUCKET."
-        ], []
 
     parsed = urlparse(public_url)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         return public_url, [
-            "SUPABASE_STORAGE_PUBLIC_URL is not a valid URL "
-            f"('{public_url}'). Use the full https:// URL shown for public objects, e.g. "
-            "https://abcdefghijklm.supabase.co/storage/v1/object/public/nexus-media."
+            "S3_PUBLIC_URL is not a valid URL "
+            f"('{public_url}'). It must look like https://cdn.example.org/<bucket>."
         ], []
 
-    errors = []
-    warnings = []
-
-    path = parsed.path.rstrip("/")
-    if PUBLIC_OBJECT_PATH in path + "/":
-        url_bucket = path.split(PUBLIC_OBJECT_PATH, 1)[1].split("/")[0]
-        if not url_bucket:
-            errors.append(
-                "SUPABASE_STORAGE_PUBLIC_URL does not include a bucket name. Use "
-                "https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>."
-            )
-        elif url_bucket != bucket:
-            errors.append(
-                "SUPABASE_STORAGE_PUBLIC_URL points at bucket "
-                f"'{url_bucket}' but SUPABASE_STORAGE_BUCKET is '{bucket}'. Uploads would be "
-                "saved to one bucket while every download link points at another; make the two "
-                "values match."
-            )
-
-        url_ref = _project_ref(parsed.hostname)
-        endpoint_ref = _project_ref(urlparse(endpoint_url).hostname)
-        if url_ref and endpoint_ref and url_ref != endpoint_ref:
-            errors.append(
-                "SUPABASE_STORAGE_PUBLIC_URL and SUPABASE_S3_ENDPOINT_URL point at different "
-                f"Supabase projects ('{url_ref}' vs '{endpoint_ref}'). Use the same project for "
-                "both values."
-            )
-    else:
-        warnings.append(
-            "SUPABASE_STORAGE_PUBLIC_URL does not look like a Supabase public object URL "
-            f"('{public_url}'). Expected "
-            "https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>; file links "
-            "will be wrong unless you are deliberately serving media from a custom domain."
-        )
-
-    return f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/"), errors, warnings
-
-
-def _project_ref(hostname):
-    """Return the project reference of a Supabase host, or '' for other hosts."""
-    if not hostname:
-        return ""
-    host = hostname.lower()
-    if host.endswith(SUPABASE_HOST_SUFFIXES):
-        return host.split(".")[0]
-    return ""
+    clean_value = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
+    url_bucket = parsed.path.rstrip("/").rsplit("/", 1)[-1]
+    if url_bucket and url_bucket != bucket:
+        return clean_value, [
+            "S3_PUBLIC_URL points at bucket "
+            f"'{url_bucket}' but S3_BUCKET is '{bucket}'. Uploads would be saved to one bucket "
+            "while every download link points at another; make the two values match."
+        ], []
+    return clean_value, [], []
 
 
 def _looks_like_jwt(value):

@@ -6,6 +6,7 @@ name is re-exported here, so `accounts.views.<name>` and existing imports in
 urls.py continue to resolve unchanged.
 """
 
+from .health import health_check  # noqa: F401
 from .helpers import (  # noqa: F401
     BLOCK_TIMEOUT,
     FAILED_LOGIN_LIMIT,
@@ -351,6 +352,7 @@ __all__ = [
     "target_create",
     "target_delete",
     "target_edit",
+    "health_check",
     "targets_list",
     "user_has_capability",
     "undo_delete",

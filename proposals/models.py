@@ -21,7 +21,21 @@ def _round_half_up(value):
     return int(math.floor(value + 0.5))
 
 
-class Proposal(models.Model):
+class SexDisaggregatedMixin(models.Model):
+    """Participant counts split by sex, shared by the proposal and its profiling.
+
+    Both models used to carry the same ``sex_male + sex_female`` expression.
+    """
+
+    class Meta:
+        abstract = True
+
+    @property
+    def sex_total(self):
+        return (self.sex_male or 0) + (self.sex_female or 0)
+
+
+class Proposal(SexDisaggregatedMixin, models.Model):
     class OverallStatus(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
         ACTIVE = "ACTIVE", "In Progress"
@@ -319,7 +333,8 @@ class Proposal(models.Model):
 
     @property
     def total_participants_profiled(self):
-        return (self.sex_male or 0) + (self.sex_female or 0)
+        """Participants counted at profiling time (see ``sex_total``)."""
+        return self.sex_total
 
     def clean(self):
         if self.end_date and self.start_date and self.end_date < self.start_date:
@@ -1281,7 +1296,7 @@ class ExtensionThrust(models.Model):
         return self.name
 
 
-class ParticipantsProfiling(models.Model):
+class ParticipantsProfiling(SexDisaggregatedMixin, models.Model):
     proposal = models.OneToOneField(
         Proposal,
         on_delete=models.CASCADE,
@@ -1289,10 +1304,6 @@ class ParticipantsProfiling(models.Model):
     )
     sex_male = models.PositiveIntegerField(null=True, blank=True)
     sex_female = models.PositiveIntegerField(null=True, blank=True)
-
-    @property
-    def sex_total(self):
-        return (self.sex_male or 0) + (self.sex_female or 0)
 
     def __str__(self):
         return f"Profiling for {self.proposal}"
@@ -1586,7 +1597,14 @@ class ProposalReviewRound(models.Model):
         self.save(update_fields=["ready_for_staff_summary"])
 
 
-class ProposalSectionComment(models.Model):
+class ReviewRoundScopedModel(models.Model):
+    """A row that must point at a review round of its own proposal."""
+
+    class Meta:
+        abstract = True
+
+
+class ProposalSectionComment(ReviewRoundScopedModel, models.Model):
     class ReviewerRole(models.TextChoices):
         DEPARTMENT_COORDINATOR = "DEPARTMENT_COORDINATOR", "Department Coordinator"
         CAMPUS_COORDINATOR = "CAMPUS_COORDINATOR", "Campus Coordinator"
@@ -1626,15 +1644,11 @@ class ProposalSectionComment(models.Model):
         ]
         ordering = ["step_no", "created_at"]
 
-    def clean(self):
-        if self.review_round.proposal_id != self.proposal_id:
-            raise ValidationError("Review round does not belong to the selected proposal.")
-
     def __str__(self):
         return f"{self.proposal} - Round {self.review_round.round_no} - Step {self.step_no}"
 
 
-class ProposalEvaluatorAssignment(models.Model):
+class ProposalEvaluatorAssignment(ReviewRoundScopedModel, models.Model):
     proposal = models.ForeignKey(
         Proposal,
         on_delete=models.CASCADE,
@@ -1669,8 +1683,7 @@ class ProposalEvaluatorAssignment(models.Model):
         ordering = ["-assigned_at"]
 
     def clean(self):
-        if self.review_round.proposal_id != self.proposal_id:
-            raise ValidationError("Review round does not belong to the selected proposal.")
+        super().clean()
 
         assigner_profile = getattr(self.assigned_by, "profile", None)
         if not assigner_profile or assigner_profile.role != "DIRECTOR":
@@ -1689,7 +1702,7 @@ class ProposalEvaluatorAssignment(models.Model):
         return f"{self.proposal} - {self.evaluator} - Round {self.review_round.round_no}"
 
 
-class ProposalCommentSummary(models.Model):
+class ProposalCommentSummary(ReviewRoundScopedModel, models.Model):
     proposal = models.ForeignKey(
         Proposal,
         on_delete=models.CASCADE,
@@ -1717,10 +1730,6 @@ class ProposalCommentSummary(models.Model):
             )
         ]
         ordering = ["-created_at"]
-
-    def clean(self):
-        if self.review_round.proposal_id != self.proposal_id:
-            raise ValidationError("Review round does not belong to the selected proposal.")
 
     def __str__(self):
         return f"{self.proposal} - Summary Round {self.review_round.round_no}"

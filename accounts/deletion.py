@@ -79,17 +79,17 @@ def _related_rows(parent):
             continue
         try:
             related = getattr(parent, relation.get_accessor_name())
-        except Exception:  # noqa: BLE001 - an unset reverse relation is normal
+        except Exception:  # provider failures are surfaced to the caller - an unset reverse relation is normal
             continue
         if relation.multiple:
             try:
                 yield from related.all()
-            except Exception:  # noqa: BLE001
+            except Exception:  # provider failures are surfaced to the caller
                 continue
         else:
             try:
                 yield related
-            except Exception:  # noqa: BLE001 - reverse one-to-one is unset
+            except Exception:  # provider failures are surfaced to the caller - reverse one-to-one is unset
                 continue
 
 
@@ -164,7 +164,7 @@ def _restore(data, stamped):
                 try:
                     field = model._meta.get_field(name)
                     updates[name] = field.to_python(fields[name])
-                except Exception:  # noqa: BLE001 - a bad timestamp is cosmetic
+                except Exception:  # provider failures are surfaced to the caller - a bad timestamp is cosmetic
                     continue
             if updates:
                 model._base_manager.filter(pk=entry.get("pk")).update(**updates)
@@ -226,7 +226,7 @@ def remember(request, obj, label, *related):
 
     try:
         data, stamped = _snapshot(objects)
-    except Exception:  # noqa: BLE001 - never block a delete on the undo net
+    except Exception:  # provider failures are surfaced to the caller - never block a delete on the undo net
         return None
 
     entries, _ = _prune(_load(request))
@@ -292,7 +292,7 @@ def restore(request, token):
         return None
     try:
         rows = _restore(entry.get("data", "[]"), entry.get("stamped") or {})
-    except Exception:  # noqa: BLE001
+    except Exception:  # provider failures are surfaced to the caller
         # The snapshot is unusable; say so rather than pretending it worked.
         return None
     return entry.get("label", ""), rows

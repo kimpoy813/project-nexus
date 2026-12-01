@@ -231,7 +231,8 @@ def login_view(request):
                 user_obj = User.objects.get(email__iexact=identifier)
                 username_to_auth = user_obj.username
             except User.DoesNotExist:
-                pass
+                # The identifier is a username, not an email: not an error.
+                logger.debug("Sign-in identifier is not a known email address.")
             except User.MultipleObjectsReturned:
                 # Legacy accounts can share an email. Never choose one arbitrarily.
                 message = "More than one account uses this email. Please sign in with your username."

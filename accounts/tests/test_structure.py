@@ -136,7 +136,7 @@ class RepositoryHygieneTests(SimpleTestCase):
         return [line for line in result.stdout.split("\n") if line.strip()]
 
     def test_no_uploaded_media_is_tracked(self):
-        """Uploads belong in Supabase Storage, not the repository.
+        """Uploads belong in Vercel Blob, not the repository.
 
         47 files (~120 MB) were untracked deliberately; this stops them
         creeping back in via `git add -A`.
