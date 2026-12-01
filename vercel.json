@@ -6,7 +6,6 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.py": {
-      "runtime": "python3.12",
       "maxDuration": 60,
       "includeFiles": "{conf,accounts,proposals,details,templates,staticfiles}/**"
     }

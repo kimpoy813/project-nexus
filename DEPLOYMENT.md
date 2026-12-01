@@ -28,6 +28,17 @@ Vercel runs on every deploy and CI runs on every push.
 5. Open `https://<project>.vercel.app/healthz/` → `{"status": "ok", …}`.
 6. Sign in at `/login/` and upload one file to prove the Blob store works.
 
+Until step 3 is done the build stops at its configuration check, on purpose,
+with the two things that are missing rather than a 500 on the first request:
+
+```
+?: (nexus.E001) DATABASE_URL is not set, so the app is using a local SQLite file. …
+?: (nexus.E003) Uploads are configured for the local filesystem on a serverless
+    deployment, where /tmp is discarded. Connect a Vercel Blob store …
+```
+
+Add the variables in the dashboard and redeploy (Deployments → ⋯ → Redeploy).
+
 ---
 
 ## 1. Create the Neon database
@@ -65,8 +76,9 @@ cursors) and `manage.py check` reports a direct URL used on serverless.
    - `installCommand`: `bash scripts/vercel_install.sh`
    - `buildCommand`: `bash scripts/vercel_build.sh`
    - `outputDirectory`: `public`
-   - `api/index.py` as a `python3.12` function with `maxDuration` 60 and the
-     project + collected static files in its bundle
+   - `api/index.py` as the Python function, with `maxDuration` 60 and the
+     project + collected static files in its bundle (the interpreter version
+     comes from `.python-version`; Vercel rejects a `runtime` key here)
    - a rewrite that sends every non-`/static/` request to the function
 6. Add the environment variables below, then **Deploy**.
 
