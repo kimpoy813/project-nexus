@@ -1,0 +1,54 @@
+{
+  "source": "Supabase Storage bucket nexus-media",
+  "note": "Objects referenced by details_documenttemplate.file; copied to the deployment's media store at build time.",
+  "files": [
+    {
+      "name": "office_templates/48._Extension_Proposal.docx",
+      "url": "https://pdbzimkbsizckqyzbrec.supabase.co/storage/v1/object/public/nexus-media/office_templates/48._Extension_Proposal.docx",
+      "model": "details.DocumentTemplate",
+      "column": "file",
+      "title": "Extension Proposal",
+      "pk": 1
+    },
+    {
+      "name": "office_templates/49._Extension_Training_Design.docx",
+      "url": "https://pdbzimkbsizckqyzbrec.supabase.co/storage/v1/object/public/nexus-media/office_templates/49._Extension_Training_Design.docx",
+      "model": "details.DocumentTemplate",
+      "column": "file",
+      "title": "Extension Training Design",
+      "pk": 2
+    },
+    {
+      "name": "office_templates/50._Extension_Moitoring__Evaluation_Report_Form.docx",
+      "url": "https://pdbzimkbsizckqyzbrec.supabase.co/storage/v1/object/public/nexus-media/office_templates/50._Extension_Moitoring__Evaluation_Report_Form.docx",
+      "model": "details.DocumentTemplate",
+      "column": "file",
+      "title": "Extension Monitoring & Evaluation Report Form",
+      "pk": 3
+    },
+    {
+      "name": "office_templates/51._Post-Extension_Activity_Report_Form.docx",
+      "url": "https://pdbzimkbsizckqyzbrec.supabase.co/storage/v1/object/public/nexus-media/office_templates/51._Post-Extension_Activity_Report_Form.docx",
+      "model": "details.DocumentTemplate",
+      "column": "file",
+      "title": "Post-Extension Activity Report Form",
+      "pk": 4
+    },
+    {
+      "name": "office_templates/52._Extension_Progress_Report_Form.docx",
+      "url": "https://pdbzimkbsizckqyzbrec.supabase.co/storage/v1/object/public/nexus-media/office_templates/52._Extension_Progress_Report_Form.docx",
+      "model": "details.DocumentTemplate",
+      "column": "file",
+      "title": "Extension Progress Report Form",
+      "pk": 5
+    },
+    {
+      "name": "office_templates/53._Summary_of_Comments__Action_Taken.docx",
+      "url": "https://pdbzimkbsizckqyzbrec.supabase.co/storage/v1/object/public/nexus-media/office_templates/53._Summary_of_Comments__Action_Taken.docx",
+      "model": "details.DocumentTemplate",
+      "column": "file",
+      "title": "Summary of Comments & Action Taken",
+      "pk": 6
+    }
+  ]
+}

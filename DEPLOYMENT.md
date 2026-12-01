@@ -283,6 +283,45 @@ uses (Vercel Blob):
   `SUPABASE_STORAGE_URL` or `--source-media-dir` the command says so instead of
   copying rows whose files would 404 afterwards.
 
+#### Moving to Neon when nothing can reach Neon
+
+The 2026 move ran with one constraint the command above cannot satisfy on its
+own: the machine driving the migration could reach neither Supabase nor Neon.
+Rather than have a person run SQL by hand, each half went over the transport
+that already existed for it.  The result is reproducible, and worth knowing
+because it is the pattern to reuse:
+
+1. **Rows went server-to-server.** Supabase's database can dial out, so
+   `postgres_fdw` on the Supabase side imported the eleven empty Neon tables
+   into a `neon_stage` schema and a single transaction wrote them across:
+   `INSERT INTO neon_stage.<table> SELECT * FROM <table>`.  Neon's foreign keys
+   are `DEFERRABLE INITIALLY DEFERRED`, so one transaction carried a whole
+   relation graph regardless of order.  `setval(pg_get_serial_sequence(...))`
+   then moved each sequence past the copied ids.
+2. **Files went through the build.** A media store signs writes with the
+   deployer's credentials, which only exist inside a Vercel build, so
+   `deploy/supabase-media.json` names the objects and
+   `manage.py import_media_manifest` stores them, rewriting a column when the
+   store renames the object.  `scripts/vercel_build.sh` runs it on every deploy;
+   files already present are skipped, so it costs nothing after the first run.
+
+Verify from either side with the same comparison, which must report zero rows
+in both directions:
+
+```sql
+SELECT count(*) FROM (
+  (SELECT * FROM auth_user EXCEPT SELECT * FROM neon_stage.auth_user)
+  UNION ALL
+  (SELECT * FROM neon_stage.auth_user EXCEPT SELECT * FROM auth_user)
+) AS differing;
+```
+
+Two Supabase tables have no model on this side and are never copied:
+`details_homesdg` repeats `details_sustainabledevelopmentgoal` row for row, and
+`details_servicesectioncopy` is the copy that migration 0058 turns into editable
+Services blocks.  `import_supabase` names the migration that owns the second
+instead of asking for a blind `--skip`.
+
 #### When the two schemas disagree
 
 A Supabase database that predates several migrations will fail the pre-flight

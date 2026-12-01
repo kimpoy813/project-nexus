@@ -39,6 +39,17 @@ if [ "${RUN_MIGRATIONS:-1}" != "0" ]; then
   fi
 fi
 
+# The retired deployment's uploaded files. Vercel Blob signs writes with an OIDC
+# token that only a build or a function holds, so this is the one step that
+# cannot run anywhere else. The command skips files already present, so a
+# redeploy costs nothing.
+echo "==> Importing uploaded files named in deploy/supabase-media.json"
+if [ -f deploy/supabase-media.json ]; then
+  python manage.py import_media_manifest || echo "WARNING: media import did not finish; rows are in place, so re-run it after fixing the cause."
+else
+  echo "==> No media manifest; skipping"
+fi
+
 echo "==> Bootstrapping the first admin (no-op when the variables are unset)"
 python manage.py bootstrap_admin
 
