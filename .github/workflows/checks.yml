@@ -67,4 +67,16 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: pip install -r requirements-quality.txt
-      - run: python scripts/quality_gate.py --report
+      - name: AI-SLOP gate
+        run: |
+          set -o pipefail
+          ai-slop-detector --version | tee slop-gate.log
+          python --version | tee -a slop-gate.log
+          python scripts/quality_gate.py --report 2>&1 | tee -a slop-gate.log
+      - name: Keep the gate output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slop-gate
+          path: slop-gate.log
+          if-no-files-found: warn
