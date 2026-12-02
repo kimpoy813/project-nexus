@@ -65,7 +65,26 @@
         {% endif %}
     </form>
 
+    {% comment %}
+    One layout, two presentations. The table rows and the cards are built from
+    the same entry (and the same links list the Director Dashboard's All
+    Extensions tab uses), so switching views never changes what a reader can
+    reach — only how it is laid out.
+    {% endcomment %}
     <div class="bg-white border rounded-xl overflow-hidden nx-panel">
+        <div class="dashboard-panel-head border-b border-gray-100 px-5 py-3">
+            <div class="min-w-0">
+                <h2 class="text-base font-semibold text-gray-900">Published programs</h2>
+                <p class="mt-0.5 text-xs text-gray-600">The same records the Director Dashboard lists under All Extensions, once they are published.</p>
+            </div>
+            <div class="dashboard-panel-head__aside">
+                <span class="dashboard-view-toolbar-slot" data-proposal-view-slot></span>
+            </div>
+        </div>
+        <div class="p-5">
+        {% if entries %}
+        <div data-proposal-layout>
+        <div data-proposal-panel="table" hidden class="proposal-table-scroll" role="region" aria-label="Published programs table" tabindex="0">
         <table class="min-w-full nx-table">
         <thead class="bg-gray-50">
             <tr>
@@ -105,8 +124,15 @@
             <td class="p-3">{{ entry.extension_type_label }}</td>
             <td class="p-3 tabular-nums">{{ entry.beneficiaries }}</td>
             <td class="p-3 text-right">
-                <a href="{% url 'proposal_storage' entry.proposal_id %}"
-                   class="text-xs font-semibold text-primary hover:underline">Open proposal</a>
+                <div class="flex flex-wrap items-center justify-end gap-1">
+                    {% for link in entry.links %}
+                        {% if link.kind == 'document' %}
+                            <a href="{{ link.url }}" class="text-xs font-semibold text-primary hover:underline">{{ link.label }}</a>
+                        {% endif %}
+                    {% endfor %}
+                    <a href="{% url 'proposal_storage' entry.proposal_id %}"
+                       class="text-xs font-semibold text-primary hover:underline">Open proposal</a>
+                </div>
             </td>
             </tr>
             {% empty %}
@@ -120,6 +146,47 @@
             {% endfor %}
         </tbody>
         </table>
+        </div>
+
+        {# CARD VIEW — the same program, read as a card with its destinations. #}
+        <div data-proposal-panel="cards" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {% for entry in entries %}
+            <article class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+                <div class="mb-2 flex items-start justify-between gap-2">
+                    <h3 class="min-w-0 flex-1 text-sm font-semibold leading-tight text-gray-900">{{ entry.title }}</h3>
+                    {% if entry.source == "LEGACY" %}
+                        <span class="shrink-0 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Legacy upload</span>
+                    {% else %}
+                        <span class="shrink-0 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Approved proposal</span>
+                    {% endif %}
+                </div>
+                <p class="text-xs text-gray-500">{{ entry.research_basis_label }} · Led by {{ entry.led_by_label }}</p>
+                <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Campus</dt><dd class="text-gray-700">{{ entry.campus|default:"—" }}</dd></div>
+                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Year</dt><dd class="tabular-nums text-gray-700">{{ entry.year|default:"—" }}</dd></div>
+                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Type</dt><dd class="text-gray-700">{{ entry.extension_type_label }}</dd></div>
+                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Beneficiaries</dt><dd class="tabular-nums text-gray-700">{{ entry.beneficiaries }}</dd></div>
+                </dl>
+                <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+                    {% for link in entry.links %}
+                        <a href="{{ link.url }}" class="nx-btn nx-btn--secondary nx-btn--compact"
+                           {% if link.kind != 'manage' %}data-nx-tooltip="{{ link.tooltip }}"{% endif %}>{{ link.label }}</a>
+                    {% endfor %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        </div>
+        {% else %}
+        <p class="p-6 text-gray-500">
+            {% if query %}
+                No published programs match “{{ query }}”.
+            {% else %}
+                No programs have been published yet. Approve a proposal, or import older work through Legacy Records Upload.
+            {% endif %}
+        </p>
+        {% endif %}
+        </div>
     </div>
 </div>
 {% endblock %}

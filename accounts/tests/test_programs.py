@@ -16,6 +16,7 @@ seed proposals, and the photo tests seed the documentation photos that belong
 to them — there is no second table to keep in step.
 """
 
+import json
 import re
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -1199,3 +1200,274 @@ class PublicSubnavConsistencyTests(TestCase):
             self.assertNotRegex(declarations, r"overflow\s*:\s*(hidden|auto|scroll)")
             self.assertIn("overflow-x: clip", declarations)
 
+
+
+class ExtensionExplorerTests(TestCase):
+    """The Director Dashboard's *All Extensions* tab and the Programs page.
+
+    The two describe the same records. The Explorer shows the whole pipeline —
+    drafts and work in review included — while the Programs page publishes only
+    approved and legacy records. These tests pin both halves of that agreement:
+    nothing published is missing from the Explorer, and both pages offer the
+    same destinations for a record a reader finds on either one.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.director = factories.make_user("explorer_director", Profile.ROLE_DIRECTOR)
+        cls.admin = factories.make_user("explorer_admin", Profile.ROLE_ADMIN)
+
+    def setUp(self):
+        self.director_client = factories.make_client(self.director)
+        self.admin_client = factories.make_client(self.admin)
+
+    def dashboard(self, **params):
+        response = self.director_client.get(reverse("director_dashboard"), params)
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode()
+
+    def test_the_tab_offers_a_table_and_a_card_view(self):
+        make_proposal(title="VIEW-MARKER")
+        html = self.dashboard()
+        panel = html.split('data-tab-panel="extensions"', 1)[1]
+        # One layout, two panels, and the switch that moves between them.
+        self.assertIn("data-proposal-layout", panel)
+        self.assertIn('data-proposal-panel="table"', panel)
+        self.assertIn('data-proposal-panel="cards"', panel)
+        # The switch is filled in by js/dashboard-views.js from this slot.
+        self.assertIn("data-proposal-view-slot", panel)
+
+    def test_the_table_lists_the_same_records_as_the_cards(self):
+        make_proposal(title="TABLE-ROW-MARKER")
+        html = self.dashboard()
+        panel = html.split('data-tab-panel="extensions"', 1)[1]
+        table = panel.split('data-proposal-panel="cards"', 1)[0]
+        cards = panel.split('data-proposal-panel="cards"', 1)[1]
+        self.assertIn("TABLE-ROW-MARKER", table)
+        self.assertIn("TABLE-ROW-MARKER", cards)
+
+    def test_the_table_keeps_the_columns_the_reader_needs(self):
+        make_proposal(title="COLUMN-MARKER")
+        html = self.dashboard()
+        panel = html.split('data-tab-panel="extensions"', 1)[1]
+        table = panel.split('data-proposal-view-slot', 1)[1]
+        for heading in ("Proposal", "Campus", "Phase", "Status", "Progress"):
+            with self.subTest(heading=heading):
+                self.assertIn(f">{heading}<", table)
+
+    def test_every_record_in_the_explorer_is_reachable_by_pager(self):
+        # The Explorer paginates at ten; without a pager the eleventh record
+        # was invisible, which is how a complete Explorer looked incomplete.
+        for index in range(12):
+            make_proposal(title=f"PAGED-{index:02d}")
+        first = self.dashboard()
+        self.assertIn("PAGED-00", first)
+        self.assertIn("page=2", first)
+        second = self.dashboard(page=2)
+        self.assertIn("PAGED-11", second)
+
+    def test_a_draft_is_in_the_explorer_but_not_in_the_directory(self):
+        draft = make_proposal(
+            title="DRAFT-ONLY-MARKER", status="DRAFTING", overall="DRAFT"
+        )
+        html = self.dashboard()
+        self.assertIn("DRAFT-ONLY-MARKER", html)
+        programs = self.admin_client.get(reverse("programs_list")).content.decode()
+        self.assertNotIn("DRAFT-ONLY-MARKER", programs)
+        self.assertTrue(Proposal.objects.filter(pk=draft.pk).exists())
+
+    def test_every_published_program_is_a_record_in_the_explorer(self):
+        make_proposal(title="PUBLISHED-APPROVED-MARKER")
+        make_legacy_proposal(title="PUBLISHED-LEGACY-MARKER")
+        published = self.admin_client.get(reverse("programs_list")).content.decode()
+        explorer = self.dashboard()
+        for marker in ("PUBLISHED-APPROVED-MARKER", "PUBLISHED-LEGACY-MARKER"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, published)
+                self.assertIn(marker, explorer)
+
+    def test_both_pages_link_to_the_same_destinations(self):
+        proposal = make_proposal(title="LINK-MARKER")
+        make_signed_document(proposal)
+        explorer = self.dashboard()
+        programs = self.admin_client.get(reverse("programs_list")).content.decode()
+        for url in (
+            reverse("proposal_storage", args=[proposal.pk]),
+            reverse("program_document", kwargs={"key": f"p{proposal.pk}"}),
+        ):
+            with self.subTest(url=url):
+                self.assertIn(url, explorer)
+                self.assertIn(url, programs)
+
+    def test_a_record_that_is_not_on_programs_says_so(self):
+        make_proposal(title="PUBLISHED-SAYS-NOTHING")
+        make_proposal(title="DRAFT-SAYS-SO", status="DRAFTING", overall="DRAFT")
+        html = self.dashboard()
+        panel = html.split('data-tab-panel="extensions"', 1)[1]
+        cards = panel.split("<!-- MY PROPOSALS TAB", 1)[0]
+        # One "Not yet on Programs" note, for the one unpublished record.
+        self.assertEqual(cards.count("Not yet on Programs"), 1)
+
+    def test_the_card_and_the_table_offer_the_same_destinations(self):
+        proposal = make_proposal(title="SAME-ACTIONS")
+        make_signed_document(proposal)
+        html = self.dashboard()
+        panel = html.split('data-tab-panel="extensions"', 1)[1]
+        table, cards = panel.split('data-proposal-panel="cards"', 1)
+        for url in (
+            reverse("proposal_storage", args=[proposal.pk]),
+            reverse("proposal_wizard", args=[proposal.pk, 1]) + "?readonly=1",
+            reverse("program_document", kwargs={"key": f"p{proposal.pk}"}),
+        ):
+            with self.subTest(url=url):
+                self.assertIn(url, table)
+                self.assertIn(url, cards)
+
+    def test_the_published_count_is_stated_next_to_the_explorer_total(self):
+        make_proposal(title="COUNTED")
+        make_proposal(title="DRAFTED", status="DRAFTING", overall="DRAFT")
+        html = self.dashboard()
+        # Both totals are reported, so a filtered view is never mistaken for
+        # the whole institution's history.
+        self.assertIn("extension record", html)
+        self.assertIn("Programs</a> page", html)
+
+    def test_the_process_filter_keeps_imported_records_reachable(self):
+        make_legacy_proposal(title="LEGACY-FILTER-MARKER")
+        for process in ("PROPOSAL", "MOA", "IMPLEMENTATION", "COMPLETED"):
+            with self.subTest(process=process):
+                html = self.dashboard(process=process)
+                panel = html.split('data-tab-panel="extensions"', 1)[1]
+                # One of the four phases must show the imported record; before
+                # the process key was shared, none of them did.
+                if "LEGACY-FILTER-MARKER" in panel:
+                    return
+        self.fail("The legacy record vanished from every process filter.")
+
+    def test_the_programs_page_also_offers_a_table_and_a_card_view(self):
+        make_proposal(title="PROGRAMS-VIEW-MARKER")
+        html = self.admin_client.get(reverse("programs_list")).content.decode()
+        self.assertIn("data-proposal-layout", html)
+        self.assertIn('data-proposal-panel="table"', html)
+        self.assertIn('data-proposal-panel="cards"', html)
+        self.assertEqual(html.count("PROGRAMS-VIEW-MARKER"), 2)
+
+    def test_the_pager_keeps_the_active_filters(self):
+        for index in range(12):
+            make_proposal(title=f"FILTERED-{index:02d}", campus="Main Campus")
+        html = self.dashboard(campus="Main Campus")
+        # The campus selection rides along on every page link.
+        self.assertIn("campus=Main+Campus", html)
+        self.assertIn("page=2", html)
+
+
+class ExtensionExplorerFilterTests(TestCase):
+    """The Explorer's sidebar filters search every page, not just the one sent.
+
+    The filters run in the browser, so on their own they could only ever hide
+    rows that happened to be on the current page — choosing a campus or phase
+    reported "no extensions found" while matching records sat on page two. The
+    index the view ships covers the whole set, and these tests pin that down.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.director = factories.make_user("filter_director", Profile.ROLE_DIRECTOR)
+
+    def setUp(self):
+        self.client_director = factories.make_client(self.director)
+
+    def dashboard(self, **params):
+        response = self.client_director.get(reverse("director_dashboard"), params)
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode()
+
+    def index(self, html):
+        match = re.search(r"const index=(\{.*?\});", html, re.S)
+        self.assertIsNotNone(match, "the Explorer ships a filter index")
+        return json.loads(match.group(1).replace("'", '"'))
+
+    def test_the_index_covers_every_record_not_just_the_page(self):
+        for index in range(12):
+            make_proposal(title=f"INDEXED-{index:02d}")
+        html = self.dashboard()
+        index = self.index(html)
+        self.assertEqual(len(index), 12)
+        # Only ten of them fit on the page the index was shipped with.
+        self.assertEqual(html.count('class="ext-row"'), 10)
+
+    def test_a_record_on_another_page_is_still_a_filter_match(self):
+        # The Explorer orders by submission date, so an old record lands on the
+        # last page: exactly the record a page-local filter could never find.
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        now = timezone.now()
+        oldest = make_proposal(
+            title="PAGE-TWO-ONLY", campus="Candon Campus",
+            submitted_at=now - timedelta(days=30),
+        )
+        for index in range(11):
+            make_proposal(
+                title=f"FILLER-{index:02d}", campus="Main Campus",
+                submitted_at=now - timedelta(minutes=index),
+            )
+
+        # Saving re-stamps last_saved_at and can re-derive status, so pin the
+        # ordering the Explorer actually uses: submitted_at, newest first.
+        Proposal.objects.filter(pk=oldest.pk).update(
+            submitted_at=now - timedelta(days=30),
+            proposal_status=Proposal.ProposalStatus.APPROVED,
+            status=Proposal.OverallStatus.ACTIVE,
+        )
+
+        # Scope the check to the rendered rows: the filter index names every
+        # record on purpose, so the page source mentions the title even when the
+        # record's own row is on another page.
+        first_page = self.dashboard()
+        rows = first_page.split('data-proposal-panel="table"', 1)[1].split(
+            'data-proposal-panel="cards"', 1
+        )[0]
+        self.assertNotIn("PAGE-TWO-ONLY", rows)
+
+        # The filters can still see it, because the index covers every page.
+        index = self.index(first_page)
+        campus_values = [values[1] for values in index.values()]
+        self.assertIn("candon campus", campus_values)
+
+        self.assertIn("PAGE-TWO-ONLY", self.dashboard(page=2))
+        self.assertTrue(Proposal.objects.filter(pk=oldest.pk).exists())
+
+    def test_the_index_carries_the_values_the_filters_compare(self):
+        proposal = make_proposal(
+            title="INDEX-SHAPE",
+            campus="Tagudin Campus",
+            extension_type=Proposal.ExtensionType.RESEARCH_FACULTY,
+            scope_type=Proposal.ScopeType.PROJECT,
+        )
+        index = self.index(self.dashboard())
+        values = index[str(proposal.pk)]
+        self.assertEqual(len(values), 5)
+        self.assertIn("index-shape", values[0])
+        self.assertEqual(values[1], "tagudin campus")
+        self.assertEqual(values[3], "RESEARCH_FACULTY")
+        self.assertEqual(values[4], "PROJECT")
+
+    def test_the_process_filter_and_the_index_agree_on_one_key(self):
+        """A row's data-process must be the same key the index stores."""
+        make_proposal(title="KEY-AGREEMENT")
+        html = self.dashboard()
+        row_keys = set(re.findall(r'class="ext-row"\s*\n?\s*data-proposal-id="[^"]+"', html))
+        self.assertTrue(row_keys)
+        row_process = set(re.findall(r'data-process="([A-Z_]+)"', html))
+        index = self.index(html)
+        index_process = {values[2] for values in index.values()}
+        self.assertEqual(row_process, index_process)
+
+    def test_the_filter_choices_come_from_the_records(self):
+        make_proposal(title="ONE-TYPE", extension_type=Proposal.ExtensionType.REQUEST_BASED)
+        html = self.dashboard()
+        # The select offers the type the record actually has.
+        self.assertIn('value="REQUEST_BASED"', html)
+        self.assertIn("Request-based", html)

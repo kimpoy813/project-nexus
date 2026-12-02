@@ -46,7 +46,7 @@ from ..models import Signatory
 from ..models import SiteConfiguration
 from ..models import SiteConfigurationLog
 from .helpers import User, _get_or_create_profile, _get_role_dashboard_name
-from .proposal_queries import _build_proposal_dashboard_item, _get_assignable_evaluators_for_proposal, _get_assigned_evaluators_for_proposal, _get_campus_review_queue, _get_department_review_queue, _get_director_monitored_proposals, _get_evaluator_review_queue, _get_open_review_round, _get_or_create_open_review_round, _get_proposal_prohibited_evaluator_ids, _get_user_proposals_context
+from .proposal_queries import _build_extension_explorer_item, _build_proposal_dashboard_item, _get_assignable_evaluators_for_proposal, _get_assigned_evaluators_for_proposal, _get_campus_review_queue, _get_department_review_queue, _get_director_monitored_proposals, _get_evaluator_review_queue, _get_open_review_round, _get_or_create_open_review_round, _get_proposal_prohibited_evaluator_ids, _get_user_proposals_context, extension_match_index
 from .target_helpers import all_campus_target_rows, available_target_years, campus_target_rows, overall_target_rows, resolve_target_year
 
 logger = logging.getLogger(__name__)
@@ -181,7 +181,10 @@ def director_dashboard(request):
         proposal.available_evaluators = _get_assignable_evaluators_for_proposal(proposal)
 
     monitored_queryset = _get_director_monitored_proposals(request)
-    monitored_items = [_build_proposal_dashboard_item(proposal) for proposal in monitored_queryset]
+    monitored_items = [
+        _build_extension_explorer_item(proposal)
+        for proposal in monitored_queryset
+    ]
 
     selected_process = (request.GET.get("process") or "").strip()
     selected_campus = (request.GET.get("campus") or "").strip()
@@ -192,18 +195,13 @@ def director_dashboard(request):
     search_query = (request.GET.get("q") or "").strip()
 
     if selected_process:
-        process_map = {
-            "PROPOSAL": "Proposal",
-            "MOA": "MOA",
-            "IMPLEMENTATION": "Implementation",
-            "COMPLETED": "Completed",
-        }
-        wanted_label = process_map.get(selected_process)
-        if wanted_label:
-            monitored_items = [
-                item for item in monitored_items
-                if item.get("process_label") == wanted_label
-            ]
+        # Match on the item's own process key, not on the display label: an
+        # imported record whose phase reads differently still belongs to a
+        # phase, and dropping it here made it vanish from every filtered view.
+        monitored_items = [
+            item for item in monitored_items
+            if item.get("process_key") == selected_process
+        ]
 
     def build_campus_stats_from_items(items):
         grouped = {}
@@ -403,6 +401,19 @@ def director_dashboard(request):
         "review_queue": review_queue,
         "review_queue_count": action_queue_count,
         "monitored_page": monitored_page,
+        # The Explorer describes every proposal (drafts and in-review work
+        # included), while the Programs page publishes only approved and legacy
+        # records. Showing both counts keeps a reader from thinking a filtered
+        # or paginated list is the whole institution's extension history.
+        "extension_total": monitored_page.paginator.count,
+        # The sidebar filters run in the browser, so they only ever see the
+        # current page. These lists cover every page, which is what lets the
+        # selects offer the choices that actually exist.
+        "extension_filter_options": _extension_filter_options(monitored_items),
+        # Every page's matches for the filters, so a choice searches the whole
+        # Explorer and the results it finds can be linked to their own page.
+        "extension_match_index": extension_match_index(monitored_items),
+        "extension_published_total": _count_published_extensions(),
         "target_year": target_year,
         "target_years": available_target_years(),
         "target_overall": overall_target_rows(target_year),
@@ -455,6 +466,44 @@ def director_dashboard(request):
     }
 
     return render(request, "dashboard/director_dashboard.html", context)
+
+
+def _extension_filter_options(items):
+    """The filter choices the Explorer's sidebar offers, across every page.
+
+    Campus and extension type are read from the whole monitored set rather than
+    from a fixed list, so a record can never be filtered *for* but never found,
+    and a legacy import cannot sit outside every option.
+    """
+    from details.program_directory import EXTENSION_TYPE_LABELS
+
+    campuses = sorted(
+        {(item["proposal"].campus or "").strip() for item in items} - {""}
+    )
+    types = sorted(
+        {
+            item.get("extension_type")
+            for item in items
+            if item.get("extension_type")
+        },
+        key=lambda value: EXTENSION_TYPE_LABELS.get(value, value),
+    )
+    return {
+        "campuses": campuses,
+        "types": [
+            {"value": value, "label": EXTENSION_TYPE_LABELS.get(value, value)}
+            for value in types
+        ],
+    }
+
+
+def _count_published_extensions():
+    """How many records the Programs page publishes, for the Explorer's note."""
+    from details.program_directory import APPROVED_PROPOSAL_STATUSES
+
+    return Proposal.objects.filter(
+        proposal_status__in=APPROVED_PROPOSAL_STATUSES
+    ).count()
 
 
 @login_required

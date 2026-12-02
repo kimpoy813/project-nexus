@@ -46,6 +46,7 @@ from .proposal_queries import (  # noqa: F401
     _get_total_proposal_steps,
     _get_user_proposals_context,
     _review_round_field_names,
+    extension_match_index,
 )
 from .auth import (  # noqa: F401
     change_password_email_view,

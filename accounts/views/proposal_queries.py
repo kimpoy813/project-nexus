@@ -422,8 +422,9 @@ def _get_staff_summary_queue():
     )
 
 
-def _get_director_monitored_proposals(request):
-    qs = (
+def _director_monitored_base_queryset():
+    """The base query behind the Director Dashboard's Extension Data Explorer."""
+    return (
         Proposal.objects.all()
         .select_related("created_by", "created_by__profile")
         .prefetch_related("proponents__user", "collaborators__user")
@@ -431,6 +432,9 @@ def _get_director_monitored_proposals(request):
         .order_by("-submitted_at", "-last_saved_at")
     )
 
+
+def _apply_extensions_filters(request, qs):
+    """The Explorer's campus/status/scope/search/date filters, applied to ``qs``."""
     campus_filter = (request.GET.get("campus") or "").strip()
     status_filter = (request.GET.get("status") or "").strip()
     scope_filter = (request.GET.get("scope") or "").strip()
@@ -457,6 +461,10 @@ def _get_director_monitored_proposals(request):
         qs = qs.filter(last_saved_at__date__lte=date_to)
 
     return qs
+
+
+def _get_director_monitored_proposals(request):
+    return _apply_extensions_filters(request, _director_monitored_base_queryset())
 
 
 def _get_proposal_prohibited_evaluator_ids(proposal):
@@ -577,3 +585,83 @@ def _get_or_create_open_review_round(proposal, user):
     if review_round:
         return review_round
     return _create_review_round_for_proposal(proposal, user)
+
+
+#: Proposal phases the Explorer can filter on, in pipeline order.
+EXTENSION_PROCESS_CHOICES = ("PROPOSAL", "MOA", "IMPLEMENTATION", "COMPLETED")
+
+
+def _extension_process_key(item):
+    """The Explorer's process key for a dashboard item, or ``""``.
+
+    The phase filter in the sidebar is a fixed four-way choice, so a phase the
+    dashboard labels differently (an imported record, say) is reported as the
+    Proposal stage instead of silently dropping out of every filter — a record
+    that vanishes when a filter is chosen looks like missing data.
+    """
+    label = (item.get("process_label") or "").strip()
+    key = label.upper().replace(" ", "_")
+    if key in EXTENSION_PROCESS_CHOICES:
+        return key
+    if key in {"FOR_REVISION", "REVISION", "SUBMITTED", "IN_REVIEW"}:
+        return "PROPOSAL"
+    return "PROPOSAL" if not key else ""
+
+
+def _build_extension_explorer_item(proposal):
+    """One row of the Explorer — the dashboard item plus the Programs entry.
+
+    The two managers describe extension records differently: the dashboard
+    knows the workflow (who holds it, how far it got), the Programs directory
+    knows the published detail (extension type, beneficiaries, the document it
+    hands out). An item carries both, built from one proposal, so the table
+    view and the Programs table can never disagree about the same record.
+    """
+    from details.program_directory import build_entry, program_links
+
+    item = _build_proposal_dashboard_item(proposal)
+    entry = build_entry(proposal)
+    item["entry"] = entry
+    # The entry's own links plus the manager's: a director reading the Explorer
+    # can take the same next steps as from the Programs page, and one more.
+    item["links"] = program_links(
+        proposal, manage=True, document_available=entry["document_available"]
+    )
+    item["process_key"] = _extension_process_key(item)
+    item["extension_type"] = proposal.extension_type or ""
+    return item
+
+
+def extension_match_index(items):
+    """Every Explorer record's filter values, keyed by proposal id.
+
+    The sidebar filters hide and show records in the browser, so on their own
+    they can only ever search the page that was sent. A campus or phase chosen
+    from the sidebar would then report "no extensions found" while matching
+    records sat on page two. This index carries all of them, so the search can
+    cover the whole Explorer and link a result to the page it lives on.
+
+    Each record is stored as ``[search text, campus key, process key,
+    extension type, scope]`` — the five values the filters compare.
+    """
+    index = {}
+    for item in items:
+        proposal = item["proposal"]
+        entry = item.get("entry") or {}
+        search_text = " ".join(
+            str(value or "") for value in (
+                proposal.display_title,
+                proposal.campus,
+                entry.get("target_community"),
+                entry.get("research_basis_label"),
+                proposal.extension_type,
+            )
+        ).lower()
+        index[str(proposal.pk)] = [
+            search_text,
+            (proposal.campus or "").strip().lower(),
+            item.get("process_key") or "",
+            proposal.extension_type or "",
+            proposal.scope_type or "",
+        ]
+    return index
