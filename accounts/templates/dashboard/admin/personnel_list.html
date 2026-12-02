@@ -14,6 +14,7 @@
         <table class="min-w-full nx-table">
         <thead class="bg-gray-50">
             <tr>
+            <th class="text-left p-3"><span class="sr-only">Photo</span></th>
             <th class="text-left p-3">Name</th>
             <th class="text-left p-3">Position</th>
             <th class="text-left p-3">Email</th>
@@ -23,6 +24,20 @@
         <tbody>
             {% for p in personnel %}
             <tr class="border-t">
+            {% comment %}The stored photo, at the shape the public page uses.
+            `.nx-photo` falls back to the initial when the file cannot be
+            fetched, so a photo that is missing from the media store is visible
+            here as an avatar rather than as a name printed over the row.
+            {% endcomment %}
+            <td class="p-3">
+                <span class="nx-photo h-10 w-10 rounded-full border border-gray-200 text-sm font-semibold text-primary"{% if not p.photo %} data-state="missing"{% endif %}>
+                    {% if p.photo %}
+                        <img src="{{ p.photo.url }}" alt="" width="40" height="40" loading="lazy"
+                             onerror="this.parentNode.setAttribute('data-state','missing')">
+                    {% endif %}
+                    <span class="nx-photo__fallback" aria-hidden="true">{{ p.name|first|upper }}</span>
+                </span>
+            </td>
             <td class="p-3">{{ p.name }}</td>
             <td class="p-3">{{ p.position }}</td>
             <td class="p-3">{{ p.email }}</td>
@@ -49,7 +64,7 @@
             </td>
             </tr>
             {% empty %}
-            <tr><td class="p-6 text-gray-500" colspan="4">No personnel yet.</td></tr>
+            <tr><td class="p-6 text-gray-500" colspan="5">No personnel yet.</td></tr>
             {% endfor %}
         </tbody>
         </table>

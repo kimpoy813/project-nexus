@@ -460,3 +460,35 @@ button.is-busy {
   .nx-undo__text { flex: 1 1 100%; }
   .nx-undo__actions .nx-btn { min-height: 2.5rem; }
 }
+
+/* A photograph that must never paint its `alt` text as page content.
+
+   A stored upload can be missing (a row imported without its file, a store that
+   refuses anonymous reads), and a browser's response to a failed <img> is to
+   draw the alt string where the picture should be — which read as a personnel
+   card showing a name instead of a face. The wrapper keeps a real fallback in
+   the same box: the image is hidden and the initial avatar takes its place, so
+   the layout does not move and no text leaks into the picture's slot.
+
+   Markup: <span class="nx-photo" ...><img alt="" onerror="...set data-state">
+           <span class="nx-photo__fallback">…</span></span> */
+.nexus-shell .nx-photo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: rgb(var(--nexus-primary-rgb) / .05);
+}
+.nexus-shell .nx-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nexus-shell .nx-photo__fallback {
+  display: none;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+}
+.nexus-shell .nx-photo[data-state="missing"] img { visibility: hidden; }
+.nexus-shell .nx-photo[data-state="missing"] .nx-photo__fallback { display: grid; }

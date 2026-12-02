@@ -14,11 +14,15 @@ from django.core.files.base import ContentFile
 from django.test import SimpleTestCase
 
 from conf.blob_storage import (
+    ACCESS_PRIVATE,
+    ACCESS_PUBLIC,
     BlobApiClient,
     VercelBlobError,
     VercelBlobNotFound,
     VercelBlobStorage,
     MISSING_OIDC_TOKEN_MESSAGE,
+    blob_base_url,
+    normalize_access,
     normalize_store_id,
     public_base_url,
     token_store_id,
@@ -27,6 +31,7 @@ from conf.oidc import OidcTokenMiddleware, current_oidc_token
 
 TOKEN = "vercel_blob_rw_store1234567890_secretvalue"
 PUBLIC_BASE = "https://store1234567890.public.blob.vercel-storage.com"
+PRIVATE_BASE = "https://store1234567890.private.blob.vercel-storage.com"
 
 
 class FakeResponse:
@@ -374,3 +379,83 @@ class OidcTokenMiddlewareTests(SimpleTestCase):
 
     def test_nothing_configured_returns_an_empty_token(self):
         self.assertEqual(current_oidc_token({}), "")
+
+
+class PrivateStoreTests(SimpleTestCase):
+    """A store created private is served from another host, to signed reads only.
+
+    Regression: with ``BLOB_ACCESS=private`` the backend kept building
+    ``.public.`` URLs, so every uploaded photo 404d and the browser painted the
+    ``alt`` text over the personnel cards on the home page — the site showed
+    names where faces belonged. Vercel's own client puts the access mode in the
+    hostname (``constructBlobUrl``), which is what this pins down.
+    """
+
+    def storage(self, *responses, **options):
+        options.setdefault("access", ACCESS_PRIVATE)
+        opener = FakeOpener(*responses)
+        client = BlobApiClient(TOKEN, opener=opener)
+        return VercelBlobStorage(token=TOKEN, client=client, **options), opener
+
+    def test_the_url_uses_the_private_host(self):
+        storage, _opener = self.storage()
+
+        self.assertEqual(storage.url("personnel/ana.jpg"), f"{PRIVATE_BASE}/personnel/ana.jpg")
+
+    def test_a_public_store_keeps_the_public_host(self):
+        storage, _opener = self.storage(access=ACCESS_PUBLIC)
+
+        self.assertEqual(storage.url("personnel/ana.jpg"), f"{PUBLIC_BASE}/personnel/ana.jpg")
+
+    def test_an_unnamed_access_mode_is_treated_as_public(self):
+        self.assertEqual(normalize_access("PRIVATE"), ACCESS_PRIVATE)
+        self.assertEqual(normalize_access("shared"), ACCESS_PUBLIC)
+        self.assertEqual(normalize_access(""), ACCESS_PUBLIC)
+
+    def test_the_base_url_follows_the_access_mode(self):
+        self.assertEqual(
+            public_base_url(TOKEN, access=ACCESS_PRIVATE), PRIVATE_BASE
+        )
+        self.assertEqual(
+            blob_base_url("store_abc123", ACCESS_PRIVATE),
+            "https://abc123.private.blob.vercel-storage.com",
+        )
+
+    def test_open_signs_the_read_of_a_private_blob(self):
+        storage, opener = self.storage(FakeResponse(200, b"jpeg bytes"))
+
+        with storage.open("personnel/ana.jpg") as handle:
+            self.assertEqual(handle.read(), b"jpeg bytes")
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(request.full_url, f"{PRIVATE_BASE}/personnel/ana.jpg")
+        self.assertEqual(request.get_header("Authorization"), f"Bearer {TOKEN}")
+
+    def test_a_refused_private_read_names_the_credential(self):
+        storage, _opener = self.storage(http_error(403, "access denied"))
+
+        with self.assertRaises(VercelBlobError) as caught:
+            storage.open("personnel/ana.jpg")
+
+        self.assertIn("refused", str(caught.exception))
+
+    def test_a_public_read_without_a_credential_still_works(self):
+        """A missing OIDC token must not cost access to a publicly readable blob."""
+        opener = FakeOpener(FakeResponse(200, b"public bytes"))
+        client = BlobApiClient(store_id="store_abc123", oidc_token=lambda: "", opener=opener)
+
+        body = client.download(f"{PUBLIC_BASE}/personnel/ana.jpg")
+
+        self.assertEqual(body, b"public bytes")
+        request, _timeout = opener.requests[0]
+        self.assertIsNone(request.get_header("Authorization"))
+
+    def test_a_private_read_without_a_credential_explains_how_to_connect_the_store(self):
+        opener = FakeOpener()
+        client = BlobApiClient(store_id="store_abc123", oidc_token=lambda: "", opener=opener)
+
+        with self.assertRaises(VercelBlobError) as caught:
+            client.download(f"{PRIVATE_BASE}/personnel/ana.jpg", ACCESS_PRIVATE)
+
+        self.assertEqual(str(caught.exception), MISSING_OIDC_TOKEN_MESSAGE)
+        self.assertEqual(opener.requests, [])

@@ -21,6 +21,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_http_methods
 from .. import deletion
+from ..image_processing import prepare_portrait
 from details.content_sources import (
     DATA_LAYOUT_KEYS,
     all_content_sources,
@@ -847,9 +848,9 @@ def home_inline_personnel_create(request):
     name = (request.POST.get("name") or "").strip()
     position = (request.POST.get("position") or "").strip()
     email = (request.POST.get("email") or "").strip()
-    photo = request.FILES.get("photo")
+    photo, photo_error = prepare_portrait(request.FILES.get("photo"))
     if not name or not position or not photo:
-        messages.error(request, "Name, position and photo are required for personnel.")
+        messages.error(request, photo_error or "Name, position and photo are required for personnel.")
         return _home_inline_redirect(request)
     Personnel.objects.create(name=name, position=position, email=email, photo=photo)
     messages.success(request, f'Personnel \"{name}\" added.')
@@ -871,7 +872,11 @@ def home_inline_personnel_update(request, pk):
     person.position = position
     person.email = email
     if request.FILES.get("photo"):
-        person.photo = request.FILES["photo"]
+        photo, photo_error = prepare_portrait(request.FILES["photo"])
+        if photo is None:
+            messages.error(request, photo_error)
+            return _home_inline_redirect(request)
+        person.photo = photo
     person.save()
     messages.success(request, f'\"{person.name}\" updated.')
     return _home_inline_redirect(request)

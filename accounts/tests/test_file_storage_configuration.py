@@ -258,6 +258,59 @@ class StorageConfigTests(SimpleTestCase):
         self.assertErrorContains(config, "is not supported")
 
 
+class PrivateBlobStoreTests(SimpleTestCase):
+    """A store created private is not readable from a browser.
+
+    ``BLOB_ACCESS`` exists because the API rejects a write that asks for the
+    other mode, but the mode also decides which hostname serves the file and
+    whether that hostname answers an anonymous request. Getting it wrong is
+    invisible server-side — uploads succeed — and shows up as every image on the
+    public site failing to load.
+    """
+
+    PRIVATE_OIDC_ENV = {"BLOB_STORE_ID": "store_izVIuzwe8eZ1hCox", "BLOB_ACCESS": "private"}
+
+    def build(self, env):
+        return build_storage_config(env)
+
+    def test_a_private_store_reports_itself_and_its_own_host(self):
+        config = self.build(self.PRIVATE_OIDC_ENV)
+
+        self.assertTrue(config.is_usable)
+        self.assertEqual(config.blob_access, "private")
+        self.assertFalse(config.is_publicly_readable)
+        self.assertEqual(
+            config.blob_public_url,
+            "https://izVIuzwe8eZ1hCox.private.blob.vercel-storage.com",
+        )
+
+    def test_the_default_store_is_publicly_readable(self):
+        config = self.build({"BLOB_STORE_ID": "store_izVIuzwe8eZ1hCox"})
+
+        self.assertEqual(config.blob_access, "public")
+        self.assertTrue(config.is_publicly_readable)
+
+    def test_the_access_mode_is_case_insensitive(self):
+        config = self.build({**self.PRIVATE_OIDC_ENV, "BLOB_ACCESS": " Private "})
+
+        self.assertEqual(config.blob_access, "private")
+        self.assertEqual(config.errors, ())
+
+    def test_an_access_mode_that_does_not_exist_is_reported_not_guessed(self):
+        config = self.build({**self.PRIVATE_OIDC_ENV, "BLOB_ACCESS": "internal"})
+
+        self.assertEqual(config.blob_access, "public")
+        self.assertTrue(
+            any("BLOB_ACCESS" in error for error in config.errors),
+            config.errors,
+        )
+
+    def test_an_s3_bucket_stays_linked_directly(self):
+        config = self.build(VALID_S3_ENV)
+
+        self.assertTrue(config.is_publicly_readable)
+
+
 class SettingsWiringTests(SimpleTestCase):
     """The validated values must reach the storage backend."""
 
@@ -291,6 +344,35 @@ class SettingsWiringTests(SimpleTestCase):
             self.assertEqual(backend["OPTIONS"]["store_id"], "izVIuzwe8eZ1hCox")
             self.assertTrue(backend["OPTIONS"]["add_random_suffix"])
             self.assertEqual(settings_module.MEDIA_STORAGE_CONFIGURATION_ERROR, "")
+            self.assertEqual(
+                settings_module.MEDIA_URL,
+                "https://izVIuzwe8eZ1hCox.public.blob.vercel-storage.com/",
+            )
+        finally:
+            self.load_settings({})
+
+    def test_a_private_store_is_streamed_by_the_application(self):
+        """The site cannot link at a private host, so MEDIA_URL stays local."""
+        settings_module = self.load_settings(
+            {"BLOB_STORE_ID": "store_izVIuzwe8eZ1hCox", "BLOB_ACCESS": "private"}
+        )
+        try:
+            backend = settings_module.STORAGES["default"]
+            self.assertEqual(backend["BACKEND"], "conf.blob_storage.VercelBlobStorage")
+            self.assertEqual(backend["OPTIONS"]["access"], "private")
+            self.assertEqual(
+                backend["OPTIONS"]["base_url"],
+                "https://izVIuzwe8eZ1hCox.private.blob.vercel-storage.com",
+            )
+            self.assertEqual(settings_module.MEDIA_URL, "/media/")
+            self.assertTrue(settings_module.MEDIA_SERVED_BY_APP)
+        finally:
+            self.load_settings({})
+
+    def test_a_public_store_is_still_linked_directly(self):
+        settings_module = self.load_settings({"BLOB_STORE_ID": "store_izVIuzwe8eZ1hCox"})
+        try:
+            self.assertFalse(settings_module.MEDIA_SERVED_BY_APP)
             self.assertEqual(
                 settings_module.MEDIA_URL,
                 "https://izVIuzwe8eZ1hCox.public.blob.vercel-storage.com/",
@@ -394,6 +476,21 @@ class CheckFileStorageCommandTests(SimpleTestCase):
 
         self.assertIn("no remote store to test", out)
         self.assertIn("no remote store was tested", out)
+
+    @override_settings(
+        MEDIA_STORAGE_PROVIDER=PROVIDER_VERCEL,
+        MEDIA_STORAGE=build_storage_config(
+            {"BLOB_STORE_ID": "store_izVIuzwe8eZ1hCox", "BLOB_ACCESS": "private"}
+        ),
+        MEDIA_URL="/media/",
+    )
+    def test_the_report_says_a_private_store_is_streamed_by_the_application(self):
+        """The build log is where a 404ing image stops being a mystery."""
+        out = self._capture_output("check_file_storage", "--config-only")
+
+        self.assertIn("access:       private", out)
+        self.assertIn("https://izVIuzwe8eZ1hCox.private.blob.vercel-storage.com", out)
+        self.assertIn("this application (a private store refuses anonymous reads)", out)
 
     @override_settings(
         MEDIA_STORAGE_PROVIDER="vercel",

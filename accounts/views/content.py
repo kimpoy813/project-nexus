@@ -27,6 +27,7 @@ from ..campus_data import get_college_choices
 from ..campus_data import get_department_choices
 from .. import deletion
 from ..decorators import admin_required
+from ..image_processing import prepare_portrait
 from ..models import Profile
 from .process_steps import _sync_process_steps
 from .target_helpers import _parse_target_numbers
@@ -251,14 +252,15 @@ def personnel_create(request):
         name = (request.POST.get("name") or "").strip()
         position = (request.POST.get("position") or "").strip()
         email = (request.POST.get("email") or "").strip()
-        photo = request.FILES.get("photo")
+        photo, photo_error = prepare_portrait(request.FILES.get("photo"))
 
         if name and position and photo:
             Personnel.objects.create(name=name, position=position, email=email, photo=photo)
             messages.success(request, f'Personnel "{name}" added successfully!')
             return redirect("personnel_list")
 
-        messages.error(request, "Name, position, and photo are required.")
+        # A rejected photo says why; a missing field falls back to the rule.
+        messages.error(request, photo_error or "Name, position, and photo are required.")
 
     return render(request, "dashboard/admin/personnel_form.html")
 
@@ -273,7 +275,13 @@ def personnel_edit(request, pk):
         person.position = (request.POST.get("position") or "").strip()
         person.email = (request.POST.get("email") or "").strip()
         if request.FILES.get("photo"):
-            person.photo = request.FILES["photo"]
+            photo, photo_error = prepare_portrait(request.FILES["photo"])
+            if photo is None:
+                # The stored photo is left untouched rather than cleared: a
+                # bad replacement is not a request to delete the current one.
+                messages.error(request, photo_error)
+                return render(request, "dashboard/admin/personnel_form.html", {"person": person})
+            person.photo = photo
         person.save()
         messages.success(request, f'"{person.name}" updated successfully!')
         return redirect("personnel_list")

@@ -2,6 +2,11 @@
 
 {% block title %}Edit {{ page.title }} - NExUS{% endblock %}
 
+{% comment %}Loaded for every page editor, like the shared process-steps script
+below: a PERSONNEL block can be dropped onto any of these pages, and the cropper
+does nothing on a screen that has no photo field.{% endcomment %}
+{% block extra_head %}{% include "dashboard/admin/_image_cropper_assets.html" %}{% endblock %}
+
 {% block content %}
 <div class="nx-page py-6">
 

@@ -118,9 +118,42 @@ Preview only leaves Production with no credential, which fails the build with
 
 The backend is `conf/blob_storage.py`: a small Django `Storage` implementation
 that talks to Vercel's REST API with `urllib`, so no extra Python dependency
-(boto3) ships to production. `MEDIA_URL` becomes
-`https://<store-id>.public.blob.vercel-storage.com/`, and every upload gets a
-random suffix so files are immutable and cacheable.
+(boto3) ships to production. Every upload gets a random suffix, so files are
+immutable and cacheable.
+
+### Public or private reads (`BLOB_ACCESS`)
+
+A Blob store answers a read one of two ways, and the site has to match it:
+
+| `BLOB_ACCESS` | Host the store accepts reads on | `MEDIA_URL` | Who serves a photo |
+| --- | --- | --- | --- |
+| `public` (the dashboard default) | `https://<store-id>.public.blob.vercel-storage.com/…` | that URL | Vercel's edge, straight from the store |
+| `private` | `https://<store-id>.private.blob.vercel-storage.com/…` — **only** with `authorization: Bearer <token>` | `/media/…` | This application, via `conf/media_views.py` |
+
+With `BLOB_ACCESS=private` the store rejects an anonymous `GET` with 401/403, so
+pointing `MEDIA_URL` at it would render `<img>` tags that never load — the
+visitor sees the alt text or, on the home page, a person's name where their
+photo belongs. NExUS therefore keeps `MEDIA_URL=/media/` and streams the file
+itself: `conf/media_views.py` looks the path up in the configured storage, which
+downloads it from the private host with the request's bearer credential, and
+returns it as an inline `FileResponse` with a long cache header. A missing or
+malformed path is a 404, never a 500 and never a peek at the server's
+filesystem.
+
+`BLOB_ACCESS` is read at deploy time from the same env vars the store injects,
+so setting it in the Vercel dashboard (Production **and** Preview) is all that
+is required — no code change and no re-migration. `check_file_storage` prints
+the access mode it resolved and who serves media:
+
+```text
+access:       private
+served by:    this application (a private store refuses anonymous reads)
+```
+
+Because a private store costs one extra function invocation per image, keep
+photos small: `accounts/image_processing.py` normalises every personnel photo
+to a JPEG no longer than 800 px on its longest edge, which is also what keeps a
+phone's 12 MB original inside Vercel's 4.5 MB request limit.
 
 Verify the store from your machine (it reads the same env vars):
 
@@ -166,6 +199,7 @@ build environment (add it to `requirements.txt` if you choose S3 permanently).
 | `DATABASE_URL_UNPOOLED` | recommended | Neon direct string, used by migrations only |
 | `BLOB_STORE_ID` | yes* | set by connecting a Blob store to the project (OIDC); the modern default |
 | `BLOB_READ_WRITE_TOKEN` | yes* | older connections only; either this or `BLOB_STORE_ID`, plus (*or the `S3_*` set) |
+| `BLOB_ACCESS` | no | `public` (default) or `private`; must match how the store answers reads (section 3) |
 | `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | for email | Gmail app password, SMTP defaults to Gmail |
 | `DEFAULT_FROM_EMAIL` | no | `NExUS System <office@example.com>` |
 | `IDLE_TIMEOUT_SECONDS` | no | default `600` (also drives the browser timer) |
@@ -442,7 +476,9 @@ development needs the token form (or local disk).
 | `too many connections` | `DATABASE_URL` uses the direct host. Copy the `-pooler` string. |
 | Uploads fail, `check_file_storage` says `HTTP 401/403` | The credential does not belong to this store, or the store is not connected to this environment. Reconnect it (Storage → Blob → **Connect Project**, Production + Preview) and redeploy, or re-copy `BLOB_READ_WRITE_TOKEN`. |
 | Uploads fail with “no x-vercel-oidc-token was available” | The store was connected to another environment, or the request did not come through Vercel. Connect the store to this environment and redeploy. |
-| Upload succeeds but links 404 | `BLOB_PUBLIC_BASE_URL` points somewhere else, or the store is private. Leave the variable unset to derive it from the store id. |
+| Upload succeeds but images 404 — a personnel card shows the person's name where the photo belongs | `BLOB_ACCESS` disagrees with the store. A private store rejects anonymous reads, so `MEDIA_URL` must stay `/media/` and stream through the app. Set `BLOB_ACCESS=private` (Production **and** Preview) and redeploy; `python manage.py check_file_storage --config-only` prints the mode it resolved. |
+| Upload succeeds but links 404 | `BLOB_PUBLIC_BASE_URL` points somewhere else. Leave the variable unset to derive the URL from the store id and access mode. |
+| `/media/…` is a 404 although `check_file_storage` finds the file | The app is not serving media because the store looks public. Check `BLOB_ACCESS`; the storage report's `served by:` line says who answers a read. |
 | `/static/…` 404 | `collectstatic`/`public/static` did not run. Check the build log for the `==> Publishing static files` step. |
 | Login POST returns 403 (CSRF) | `CSRF_TRUSTED_ORIGINS` misses the scheme/host. Vercel's own hostnames are added automatically; custom domains are not. |
 | Admin CSS missing | The function bundle is missing `staticfiles/**`; check `includeFiles` in `vercel.json`. |
