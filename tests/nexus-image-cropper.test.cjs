@@ -73,9 +73,24 @@ class Element {
         this.textContent = '';
         this.hidden = false;
         this.value = '';
-        this.clientWidth = 320;
+        this.disabled = false;
+        this._width = 320;
         if (this.tagName === 'canvas') this.installCanvas();
     }
+
+    /* Layout, as a browser reports it: an element inside a `display: none`
+       ancestor measures zero. The cropper used to read the stage before the
+       dialog was shown, so it always fell back to a fixed width — which is the
+       bug these tests have to be able to see. */
+    get clientWidth() {
+        let node = this;
+        while (node) {
+            if (node.hidden) return 0;
+            node = node.parentNode;
+        }
+        return this._width;
+    }
+    set clientWidth(value) { this._width = value; }
 
     setAttribute(name, value) { this.attributes[name] = String(value); }
     getAttribute(name) {
@@ -103,7 +118,9 @@ class Element {
     }
 
     focus() { if (this.ownerDocument) this.ownerDocument.activeElement = this; }
-    getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientWidth }; }
+    getBoundingClientRect() {
+        return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight || this.clientWidth };
+    }
 
     descendants() {
         return this.children.reduce((all, child) => all.concat([child], child.descendants()), []);
@@ -206,8 +223,12 @@ function setup({ supportsCropping = true } = {}) {
 
     const objectUrls = [];
     const created = [];
+    const windowListeners = {};
     const window = {
         devicePixelRatio: 1,
+        addEventListener(type, handler) {
+            (windowListeners[type] = windowListeners[type] || []).push(handler);
+        },
         requestAnimationFrame(callback) { callback(); return 1; },
         URL: {
             createObjectURL(blob) { objectUrls.push(blob); return `blob:${objectUrls.length}`; },
@@ -232,7 +253,10 @@ function setup({ supportsCropping = true } = {}) {
     }
 
     runInNewContext(script, { window, document, console });
-    return { window, document, objectUrls, created };
+
+    const fire = (type, event = {}) =>
+        (windowListeners[type] || []).forEach(handler => handler(event));
+    return { window, document, objectUrls, created, fire };
 }
 
 function photoField(attributes = {}) {
@@ -258,6 +282,45 @@ function choose(input, file) {
     input.files = [file];
     input.dispatch('change');
 }
+
+/* ----------------------------------------------------------------- helpers */
+
+/** The stage element of the one shared dialog. */
+function stageOf(document) { return document.querySelector('[data-nx-crop-stage]'); }
+
+/**
+ * What a canvas is looking at, read back off its last draw, as a fraction of the
+ * source image — so the frame and the thumbnail can be compared even though they
+ * draw differently: the frame places a scaled image at an offset (5 arguments),
+ * the thumbnail names the source rectangle it copies (9).
+ */
+function framing(canvas, image, frameWidth) {
+    const drawn = canvas.drawn.at(-1);
+    if (drawn.length >= 9) {
+        // The thumbnail names the source rectangle it copies, in image pixels.
+        return { x: drawn[1] / image.width, y: drawn[2] / image.height, span: drawn[3] / image.width };
+    }
+    // The frame places the whole image at an offset, scaled: the part it shows
+    // is the frame's own width divided by that scale.
+    const scale = drawn[3] / image.width;
+    return {
+        x: (-drawn[1] / scale) / image.width,
+        y: (-drawn[2] / scale) / image.height,
+        span: (frameWidth / scale) / image.width,
+    };
+}
+
+/** Open the dialog once so it exists, then reopen it at a new stage width. */
+function reopenAt(input, file, document, width) {
+    choose(input, file);
+    document.querySelectorAll('[data-nx-crop-close]')[1].dispatch('click');
+    stageOf(document)._width = width;
+    choose(input, file);
+    return stageOf(document);
+}
+
+const PHOTO = { name: 'ana-cruz.jpg', type: 'image/jpeg', size: 3_000_000 };
+const SOURCE = { width: 800, height: 600 };
 
 /* ------------------------------------------------------------------ geometry */
 
@@ -542,4 +605,214 @@ test('a small photo is cropped at its own resolution, not blown up', () => {
     document.querySelector('.nx-crop-dialog [data-nx-crop-apply]').dispatch('click');
 
     assert.match(status.textContent, /90×90/);
+});
+
+/* ------------------------------------------------------- the frame and the guide */
+
+test('the frame follows the stage the browser laid out, not a fallback', () => {
+    const { document, window } = setup();
+    const { input } = photoField();
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    const stage = reopenAt(input, PHOTO, document, 440);
+    const canvas = stage.querySelector('canvas');
+
+    // Measured while the dialog was still hidden this reads zero, and the crop
+    // came out 320px wide inside a 440px stage: a rectangle with an oval guide.
+    assert.equal(canvas.width, 440);
+    assert.equal(canvas.height, 440);
+    assert.equal(stage.style.height, '440px', 'the stage is as tall as it is wide');
+    assert.equal(stage.style.aspectRatio, '1');
+});
+
+test('a stage the browser sized fractionally still crops a square', () => {
+    const { document, window, created } = setup();
+    const { input } = photoField({ 'data-nx-crop-size': '640' });
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    const stage = reopenAt(input, PHOTO, document, 439.6);
+    document.querySelector('.nx-crop-dialog [data-nx-crop-apply]').dispatch('click');
+
+    const output = created.filter(el => el.tagName === 'canvas').at(-1);
+    assert.equal(output.width, output.height, 'a round avatar cannot come out of a rectangle');
+    assert.equal(output.width, 600, 'the source is not upscaled past its own pixels');
+});
+
+test('a field that asks for a rectangle gets a rectangle frame', () => {
+    const { document, window } = setup();
+    const { input } = photoField({ 'data-nx-crop-ratio': '1.5' });
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    const stage = reopenAt(input, PHOTO, document, 450);
+
+    assert.equal(stage.style.aspectRatio, '1.5');
+    assert.equal(stage.style.height, '300px');
+    assert.equal(stage.querySelector('canvas').width, 450);
+    assert.equal(stage.querySelector('canvas').height, 300);
+    assert.equal(document.querySelector('[data-nx-crop-guide]').hidden, true, 'no circle over a rectangle');
+});
+
+test('the live result is round for an avatar and square for anything else', () => {
+    for (const [shape, expectRound] of [['circle', true], ['', false]]) {
+        const { document, window } = setup();
+        const { input } = photoField(shape ? { 'data-nx-crop-shape': shape } : {});
+        document.body.appendChild(input.parentNode);
+        window.nexusImageCropper.enhance(document);
+
+        choose(input, PHOTO);
+
+        const result = document.querySelector('[data-nx-crop-result]');
+        assert.equal(result.classList.contains('is-circle'), expectRound, `shape "${shape}"`);
+        assert.equal(result.hidden, false);
+    }
+});
+
+test('the thumbnail shows the same crop the frame is holding', () => {
+    const { document, window } = setup();
+    const { input } = photoField({ 'data-nx-crop-shape': 'circle' });
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    choose(input, PHOTO);
+    const stage = stageOf(document);
+    stage.dispatch('pointerdown', { clientX: 160, clientY: 160, pointerId: 1 });
+    stage.dispatch('pointermove', { clientX: 120, clientY: 140, pointerId: 1 });
+    stage.dispatch('pointerup', { pointerId: 1 });
+
+    const thumb = document.querySelector('[data-nx-crop-thumb]');
+    assert.equal(thumb.width, thumb.height, 'the avatar preview is square');
+
+    const shown = framing(thumb, SOURCE);
+    const framed = framing(stage.querySelector('canvas'), SOURCE, stage.clientWidth);
+    for (const axis of ['x', 'y', 'span']) {
+        assert.ok(
+            Math.abs(shown[axis] - framed[axis]) < 0.0001,
+            `${axis}: the thumbnail shows ${shown[axis]}, the frame holds ${framed[axis]}`
+        );
+    }
+});
+
+/* ------------------------------------------------------------------ controls */
+
+test('the zoom buttons step the crop and give up at both ends', () => {
+    const { document, window } = setup();
+    const { input } = photoField();
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    choose(input, PHOTO);
+    const dialog = document.querySelector('.nx-crop-dialog');
+    const canvas = dialog.querySelector('[data-nx-crop-canvas]');
+    const slider = dialog.querySelector('[data-nx-crop-zoom]');
+    const zoomOut = dialog.querySelector('[data-nx-crop-zoom-out]');
+    const zoomIn = dialog.querySelector('[data-nx-crop-zoom-in]');
+
+    const before = canvas.drawn.at(-1)[3];
+    zoomOut.dispatch('click');
+    assert.equal(canvas.drawn.at(-1)[3], before, 'already as far out as the frame allows');
+    assert.equal(zoomOut.disabled, true);
+
+    zoomIn.dispatch('click');
+    assert.ok(canvas.drawn.at(-1)[3] > before, 'zoomed in');
+    assert.equal(zoomOut.disabled, false);
+    assert.equal(Number(slider.value) > 0, true, 'the slider follows the buttons');
+});
+
+test('the arrow keys nudge the photo, and stop at the edge of the frame', () => {
+    const { document, window } = setup();
+    const { input } = photoField();
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    choose(input, PHOTO);
+    const dialog = document.querySelector('.nx-crop-dialog');
+    const canvas = dialog.querySelector('[data-nx-crop-canvas]');
+
+    dialog.dispatch('keydown', { key: 'ArrowLeft' });
+    assert.equal(canvas.drawn.at(-1)[1], -8, 'one nudge is 8px, fine enough to frame a face');
+
+    dialog.dispatch('keydown', { key: 'ArrowLeft', shiftKey: true });
+    assert.equal(canvas.drawn.at(-1)[1], -40, 'Shift takes a bigger step');
+
+    for (let step = 0; step < 60; step += 1) dialog.dispatch('keydown', { key: 'ArrowLeft' });
+    // 800x600 at the frame-fill scale spans 426.7px across a 320px frame.
+    assert.ok(canvas.drawn.at(-1)[1] >= -107, `clamped at ${canvas.drawn.at(-1)[1]}`);
+
+    dialog.dispatch('keydown', { key: '0' });
+    assert.equal(canvas.drawn.at(-1)[1], 0, 'zero returns to the opening framing');
+    assert.equal(canvas.drawn.at(-1)[2], 0);
+
+    dialog.dispatch('keydown', { key: 'ArrowDown' });
+    // 800x600 at the frame-fill scale is exactly 320px tall, so there is no
+    // vertical room: the nudge is refused rather than exposing bare canvas.
+    assert.equal(canvas.drawn.at(-1)[2], 0, 'a nudge with nowhere to go stays put');
+});
+
+test('a pinch zooms and pans with the two fingers', () => {
+    const { document, window } = setup();
+    const { input } = photoField();
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    choose(input, PHOTO);
+    const stage = stageOf(document);
+    const canvas = stage.querySelector('canvas');
+
+    stage.dispatch('pointerdown', { clientX: 100, clientY: 160, pointerId: 1 });
+    const before = canvas.drawn.at(-1)[3];
+    stage.dispatch('pointerdown', { clientX: 220, clientY: 160, pointerId: 2 });
+    stage.dispatch('pointermove', { clientX: 340, clientY: 160, pointerId: 2 });
+
+    const after = canvas.drawn.at(-1)[3];
+    assert.ok(after > before * 1.9, `fingers apart doubled the zoom: ${before} -> ${after}`);
+
+    stage.dispatch('pointermove', { clientX: 240, clientY: 160, pointerId: 2 });
+    assert.ok(canvas.drawn.at(-1)[3] < after, 'fingers together zooms back out');
+    assert.ok(canvas.drawn.at(-1)[3] >= 320 - 0.001, 'never far enough out to show bare canvas');
+
+    stage.dispatch('pointerup', { pointerId: 2 });
+    stage.dispatch('pointerup', { pointerId: 1 });
+});
+
+test('a rotated or resized window keeps the framing and the square', () => {
+    const { document, window, fire } = setup();
+    const { input } = photoField();
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    choose(input, PHOTO);
+    const stage = stageOf(document);
+    stage.dispatch('pointerdown', { clientX: 160, clientY: 160, pointerId: 1 });
+    stage.dispatch('pointermove', { clientX: 100, clientY: 130, pointerId: 1 });
+    stage.dispatch('pointerup', { pointerId: 1 });
+
+    const canvas = stage.querySelector('canvas');
+    const before = framing(canvas, SOURCE, stage.clientWidth);
+
+    stage._width = 480;
+    fire('resize');
+
+    assert.equal(canvas.width, 480, 'the frame follows the new stage');
+    assert.equal(canvas.height, 480, 'and stays square');
+    assert.equal(stage.style.height, '480px');
+    const after = framing(canvas, SOURCE, stage.clientWidth);
+    assert.ok(Math.abs(after.x - before.x) < 0.0001, `x framing kept: ${before.x} -> ${after.x}`);
+    assert.ok(Math.abs(after.y - before.y) < 0.0001, `y framing kept: ${before.y} -> ${after.y}`);
+    assert.ok(Math.abs(after.span - before.span) < 0.0001, 'zoom kept');
+});
+
+test('a resize while the dialog is closed changes nothing', () => {
+    const { document, window, fire } = setup();
+    const { input } = photoField();
+    document.body.appendChild(input.parentNode);
+    window.nexusImageCropper.enhance(document);
+
+    choose(input, PHOTO);
+    document.querySelectorAll('[data-nx-crop-close]')[1].dispatch('click');
+    stageOf(document)._width = 500;
+
+    assert.doesNotThrow(() => fire('resize'));
 });
