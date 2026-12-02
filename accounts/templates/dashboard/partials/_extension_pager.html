@@ -1,0 +1,34 @@
+{% comment %}
+Pager for the Director Dashboard's Extension Data Explorer.
+
+The Explorer was paginated (ten records per page) with no way to leave page
+one, so everything past the tenth record was unreachable — the dashboard looked
+like it held ten extensions while the Programs page listed them all. This strip
+is the missing control, and it carries the current filters across pages, so a
+filtered search does not silently reset when the reader goes to page two.
+{% endcomment %}
+{% if page.paginator.num_pages > 1 %}
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+    <p class="text-xs text-slate-500">
+        Showing <strong class="text-slate-700">{{ page.start_index }}–{{ page.end_index }}</strong>
+        of <strong class="text-slate-700">{{ page.paginator.count }}</strong> extension record{{ page.paginator.count|pluralize }}
+    </p>
+    <nav class="flex items-center gap-1" aria-label="Extension records pages">
+        {% if page.has_previous %}
+            <a href="{% querystring request.GET page=page.previous_page_number %}"
+               class="nx-btn nx-btn--secondary nx-btn--compact" rel="prev">Previous</a>
+        {% else %}
+            <span class="nx-btn nx-btn--secondary nx-btn--compact opacity-40" aria-disabled="true">Previous</span>
+        {% endif %}
+
+        <span class="px-2 text-xs font-semibold text-slate-600">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+
+        {% if page.has_next %}
+            <a href="{% querystring request.GET page=page.next_page_number %}"
+               class="nx-btn nx-btn--secondary nx-btn--compact" rel="next">Next</a>
+        {% else %}
+            <span class="nx-btn nx-btn--secondary nx-btn--compact opacity-40" aria-disabled="true">Next</span>
+        {% endif %}
+    </nav>
+</div>
+{% endif %}

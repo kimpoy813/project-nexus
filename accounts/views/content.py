@@ -904,7 +904,13 @@ def department_delete(request, pk):
 @login_required
 @admin_required
 def programs_list(request):
-    """The published Programs directory, with the filters an admin needs."""
+    """The published Programs directory, with the filters an admin needs.
+
+    This page and the Director Dashboard's *All Extensions* tab describe the
+    same records from the same builder (``details.program_directory``), so the
+    two can be read side by side: every published program here is a row there,
+    and vice versa.
+    """
     from details.program_directory import build_program_entries, program_entry_stats
 
     query = (request.GET.get("q") or "").strip().lower()

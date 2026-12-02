@@ -712,11 +712,12 @@ class TableAlignmentTests(SimpleTestCase):
                         if len(row) != width or row[index]['colspan'] > 1:
                             continue
                         self.assertEqual(self._alignment(row[index], header=False), 'right')
-        # 30, down from 31: details/templates/details/admin/process.html was an
-        # orphan (no view, and it linked a URL namespace that does not exist) and
-        # was removed. Update this number deliberately, never to make a failure go
-        # away: it is here to notice a table losing its Actions heading.
-        self.assertEqual(seen, 30, 'every Actions column in the app is covered')
+        # 31, up from 30: the Director Dashboard's Extension Data Explorer gained
+        # a table view beside its cards, and it ends in an Actions column like
+        # every other record table. Update this number deliberately, never to
+        # make a failure go away: it is here to notice a table losing its
+        # Actions heading.
+        self.assertEqual(seen, 31, 'every Actions column in the app is covered')
 
     def test_row_cells_share_one_vertical_alignment(self):
         css = (settings.BASE_DIR / 'static/css/nexus-components.css').read_text()

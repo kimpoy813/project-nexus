@@ -330,6 +330,10 @@ def _proposal_entry(proposal):
         "source": source,
         "source_label": SOURCE_LABELS[source],
         "is_completed": is_completed,
+        # Whether the Programs page publishes this record. The Explorer lists
+        # the whole pipeline, so it says which rows a reader will also find in
+        # the published directory instead of leaving the difference unexplained.
+        "is_published": proposal.proposal_status in APPROVED_PROPOSAL_STATUSES,
         "title": proposal.display_title,
         "campus": raw_campus,
         "campus_key": campus_key,
@@ -370,15 +374,25 @@ def _proposal_entry(proposal):
             else ""
         ),
         "document_available": document_available,
+        # The destinations both managers offer for this record, built once here
+        # so the Programs page and the Director Dashboard cannot drift apart.
+        "links": program_links(
+            proposal, document_available=document_available
+        ),
     }
 
 
-def build_program_entries():
-    """Every approved and legacy proposal, newest year first."""
+def proposal_entry_queryset():
+    """The proposals the directory can describe, with its reads pre-joined.
+
+    Both managers — the Programs page and the Director Dashboard's *All
+    Extensions* tab — build their entries from this one queryset, so a record
+    described on one page cannot be missing from the other.
+    """
     from proposals.models import Proposal
 
-    proposals = (
-        Proposal.objects.filter(proposal_status__in=APPROVED_PROPOSAL_STATUSES)
+    return (
+        Proposal.objects.all()
         .select_related("created_by__profile")
         .prefetch_related(
             "proponents__user__profile",
@@ -386,8 +400,19 @@ def build_program_entries():
             "final_documents",
             "documentation_photos",
         )
-        .order_by("-last_saved_at")
     )
+
+
+def build_entry(proposal):
+    """One directory entry, as both managers describe it."""
+    return _proposal_entry(proposal)
+
+
+def build_program_entries():
+    """Every approved and legacy proposal, newest year first."""
+    proposals = proposal_entry_queryset().filter(
+        proposal_status__in=APPROVED_PROPOSAL_STATUSES
+    ).order_by("-last_saved_at")
 
     entries = [_proposal_entry(proposal) for proposal in proposals]
 
@@ -483,3 +508,68 @@ def find_program_document(key):
             proposal.display_title,
         )
     return None
+
+
+def program_links(proposal, manage=False, document_available=None):
+    """Where a program can be read from, as one list the pages share.
+
+    The Programs page and the Director Dashboard's *All Extensions* tab both
+    offer the same destinations, so a reader who finds an activity on one page
+    can always take the same next step on the other:
+
+    * ``document`` — the file the directory hands out publicly (approved and
+      legacy proposals only, so a draft's file is never linked);
+    * ``storage``  — the proposal's own storage, where its documents and photo
+      documentation live;
+    * ``read_only`` — the wizard opened as a read-only record;
+    * ``manage``   — the editable proposal record, for a manager. Never
+      rendered on a public page.
+    """
+    from django.urls import reverse
+
+    links = []
+
+    if document_available is None:
+        document_available = _document_available(proposal)
+
+    if document_available and proposal.proposal_status in APPROVED_PROPOSAL_STATUSES:
+        links.append(
+            {
+                "kind": "document",
+                "label": "Document",
+                "url": reverse(
+                    "program_document", kwargs={"key": proposal_document_key(proposal)}
+                ),
+                "tooltip": "Open the signed proposal or legacy document",
+            }
+        )
+
+    links.append(
+        {
+            "kind": "storage",
+            "label": "Storage",
+            "url": reverse("proposal_storage", kwargs={"proposal_id": proposal.pk}),
+            "tooltip": "Open proposal storage",
+        }
+    )
+
+    links.append(
+        {
+            "kind": "read_only",
+            "label": "View",
+            "url": f"{reverse('proposal_wizard', kwargs={'proposal_id': proposal.pk, 'step': 1})}?readonly=1",
+            "tooltip": "Open the proposal record",
+        }
+    )
+
+    if manage:
+        links.append(
+            {
+                "kind": "manage",
+                "label": "Manage",
+                "url": reverse("proposal_wizard", kwargs={"proposal_id": proposal.pk, "step": 1}),
+                "tooltip": "Open the proposal for action",
+            }
+        )
+
+    return links
