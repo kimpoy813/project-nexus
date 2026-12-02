@@ -3,7 +3,13 @@
    The dialog is appended to <body>, outside `.nexus-shell`, so it carries its
    own control styling rather than inheriting the shell-scoped `.nx-btn` rules.
    Brand colours still come from the same tokens the rest of the system uses
-   (`templates/partials/_theme.html`), so an admin-selected palette reaches it. */
+   (`templates/partials/_theme.html`), so an admin-selected palette reaches it.
+
+   The one rule that matters most here is that the stage is square: the stage
+   *is* the crop frame, so if it is a rectangle the guide inside it is an oval
+   and the photo the admin framed is not the photo the site publishes. The
+   script measures the stage after the dialog is on screen and the sheet pins
+   the ratio with `aspect-ratio`, so the two agree on every screen. */
 
 .nx-crop-dialog {
   position: fixed;
@@ -23,14 +29,25 @@
 
 .nx-crop-panel {
   position: relative;
-  width: min(30rem, 100%);
+  width: min(34rem, 100%);
   max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 1.25rem;
   border-radius: 1rem;
   background: #fff;
   box-shadow: 0 24px 70px rgb(15 23 42 / .28);
 }
+
+.nx-crop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .875rem;
+}
+.nx-crop-heading { min-width: 0; }
 
 .nx-crop-title {
   margin: 0;
@@ -41,41 +58,97 @@
 }
 
 .nx-crop-hint {
-  margin: .375rem 0 1rem;
+  margin: .375rem 0 0;
   font-size: .8125rem;
   line-height: 1.5;
   color: #64748b;
 }
+.nx-crop-key {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin: 0 .125rem;
+  padding: 0 .25rem;
+  border: 1px solid #dce3e8;
+  border-bottom-width: 2px;
+  border-radius: .375rem;
+  background: #f8fafc;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+  color: #334155;
+}
+
+/* The live result: the same crop at avatar size, in the shape the site uses. */
+.nx-crop-result {
+  flex: none;
+  width: 3.75rem;
+  height: 3.75rem;
+  overflow: hidden;
+  border: 1px solid #dce3e8;
+  border-radius: .75rem;
+  background: #0f172a;
+}
+.nx-crop-result.is-circle { border-radius: 50%; }
+.nx-crop-result[hidden] { display: none; }
+.nx-crop-result canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 /* The stage *is* the crop frame: whatever is clipped away is not exported, so
-   what the admin sees is exactly what the site will show. */
+   what the admin sees is exactly what the site will show. It is as wide as the
+   panel allows and as tall as its own ratio demands — never both from
+   different sources, which is what made it a rectangle. On a short window it
+   shrinks to fit instead of pushing the buttons off screen. */
 .nx-crop-stage {
   position: relative;
-  width: 100%;
+  width: min(100%, calc(100vh - 20rem));
+  width: min(100%, calc(100dvh - 20rem));
+  aspect-ratio: 1 / 1;   /* replaced inline with the field's own ratio */
   margin: 0 auto;
   overflow: hidden;
   border-radius: .75rem;
   background: #0f172a;
   cursor: grab;
-  touch-action: none;  /* the drag is ours, not the page's */
+  touch-action: none;  /* the drag and the pinch are ours, not the page's */
   user-select: none;
+  -webkit-user-select: none;
 }
 .nx-crop-stage.is-dragging { cursor: grabbing; }
-.nx-crop-stage canvas { display: block; }
+.nx-crop-stage:focus-visible {
+  outline: 2px solid var(--nexus-primary, #103b07);
+  outline-offset: 2px;
+}
+.nx-crop-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 
+/* The round guide, with everything outside it dimmed: the circle is the avatar,
+   the square behind it is what is actually stored. `inset: 0` on an absolutely
+   positioned box makes the border box exactly the stage, so `border-radius: 50%`
+   is a true circle rather than an oval stretched across a rectangle. */
 .nx-crop-guide {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
   pointer-events: none;
-  border: 2px solid rgb(255 255 255 / .9);
-  box-shadow: inset 0 0 0 1px rgb(15 23 42 / .25);
+  border: 2px solid rgb(255 255 255 / .92);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 100vmax rgb(15 23 42 / .55),
+    inset 0 0 0 1px rgb(15 23 42 / .25);
 }
 .nx-crop-guide[hidden] { display: none; }
 
 .nx-crop-controls {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: .5rem;
   margin-top: 1rem;
 }
 
@@ -84,14 +157,22 @@
   flex: 1;
   align-items: center;
   gap: .5rem;
+  min-width: 0;
   font-size: .75rem;
   font-weight: 600;
   color: #475569;
 }
+.nx-crop-zoom-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .nx-crop-zoom input[type="range"] {
   flex: 1;
-  min-width: 6rem;
+  min-width: 4rem;
+  height: 1.5rem;   /* a thumb worth hitting on a touch screen */
   accent-color: var(--nexus-primary, #103b07);
+  cursor: pointer;
 }
 
 .nx-crop-actions {
@@ -131,7 +212,21 @@
   color: #334155;
 }
 .nx-crop-dialog .nx-btn--secondary:hover { background: #f8fafc; }
-.nx-crop-dialog .nx-btn--compact { min-height: 2rem; padding: .25rem .6rem; font-size: .8125rem; }
+.nx-crop-dialog .nx-btn--compact { min-height: 2.25rem; padding: .25rem .6rem; font-size: .8125rem; }
+.nx-crop-dialog .nx-btn--step {
+  flex: none;
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border-radius: 9999px;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+.nx-crop-dialog .nx-btn:disabled {
+  opacity: .4;
+  cursor: default;
+}
+.nx-crop-dialog .nx-btn:disabled:hover { background: #fff; }
 
 /* Stop the page behind the dialog from scrolling with the wheel zoom. */
 html.nx-crop-open, html.nx-crop-open body { overflow: hidden; }
@@ -156,6 +251,16 @@ html.nx-crop-open, html.nx-crop-open body { overflow: hidden; }
   color: #64748b;
 }
 .nx-crop-status:empty { display: none; }
+
+/* A narrow admin window: the thumbnail moves under the heading rather than
+   squeezing it, and the buttons stay reachable. */
+@media (max-width: 30rem) {
+  .nx-crop-panel { padding: 1rem; }
+  .nx-crop-head { flex-direction: column-reverse; align-items: flex-start; gap: .625rem; }
+  .nx-crop-result { width: 3.25rem; height: 3.25rem; }
+  .nx-crop-actions .nx-btn { flex: 1; }
+  .nx-crop-zoom-label { display: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .nx-crop-panel { animation: none; }

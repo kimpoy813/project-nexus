@@ -15,17 +15,29 @@
      page), so cropping to that square is what makes a team grid line up instead
      of showing six differently-framed rectangles;
    * the admin sees exactly what will be published before submitting, which a
-     server-side crop applied after the fact cannot offer.
+     server-side crop applied after the fact cannot offer. The dialog repeats it
+     as a live round thumbnail, because "what the site shows" for a personnel
+     photo is a circle cut out of the square.
 
    Options, all read from the input:
      data-nx-crop-ratio="1"     frame width / height (default 1, a square)
      data-nx-crop-size="640"    longest output edge in pixels (default 640)
-     data-nx-crop-shape="circle" draw the round guide the avatar uses
+     data-nx-crop-quality="0.9" JPEG quality, floored at 0.5 (default 0.88)
+     data-nx-crop-shape="circle" dim outside the round guide the avatar uses
      data-nx-crop-label="..."   dialog title (default "Crop the photo")
 
    Optional siblings the template may render for feedback:
      [data-nx-crop-preview]  an <img> that shows the chosen result
      [data-nx-crop-status]   an element whose text describes it
+
+   Moving the photo, in every way an admin might try:
+     drag            one pointer moves it, clamped so the frame never shows
+                     bare canvas
+     wheel / − +     zoom towards the pointer, or towards the centre
+     pinch           two pointers zoom and pan together
+     arrow keys      nudge 8px (Shift 32px) for the last few pixels of framing
+     + − 0 keys      zoom in, zoom out, back to the opening framing
+     double-click    toggles between the opening zoom and 1.6x at the pointer
 
    Progressive enhancement throughout: a browser that cannot decode the file,
    cannot export a canvas, or cannot write a File back into the input keeps the
@@ -42,6 +54,18 @@
     var MIN_QUALITY = 0.5;
     var MAX_ZOOM = 4;
     var OUTPUT_FORMAT = "image/jpeg";
+
+    /** What the −/+ buttons and the +/− keys multiply the zoom by. */
+    var ZOOM_STEP = 1.25;
+    /** Double-click jumps here (as a multiple of the opening zoom) and back. */
+    var DOUBLE_CLICK_ZOOM = 1.6;
+    /** Arrow-key nudge, in stage pixels; Shift multiplies it. */
+    var NUDGE_STEP = 8;
+    var NUDGE_SHIFT_MULTIPLIER = 4;
+    /** Backing-store edge of the live round thumbnail (CSS size is in the sheet). */
+    var THUMB_EDGE = 128;
+    /** Used only when the stage cannot be measured at all. */
+    var FALLBACK_STAGE_WIDTH = 320;
 
     /* -------------------------------------------------------------- geometry
        Pure functions, kept apart from the DOM so the maths is testable on its
@@ -85,10 +109,55 @@
         };
     }
 
-    /** Frame size for a stage of the given width, at the requested ratio. */
+    /**
+     * Frame size for a stage of the given width, at the requested ratio.
+     *
+     * The width is rounded to a whole pixel on purpose: `clientWidth` can be
+     * fractional, and a 439.6px frame would export 640x641 — a rectangle the
+     * round avatar then has to be cut out of.
+     */
     function frameFor(stageWidth, ratio) {
-        var width = Math.max(1, stageWidth);
+        var width = Math.max(1, Math.round(stageWidth || 0) || 1);
         return { width: width, height: Math.max(1, Math.round(width / ratio)) };
+    }
+
+    /**
+     * The same framing at a new stage width, for a resized or rotated window.
+     *
+     * Every length in the session is in stage pixels, so all of them — including
+     * the minimum scale, which is a ratio of two of them — scale by the same
+     * factor. The photo stays exactly where the admin left it.
+     */
+    function refitFrame(state, stageWidth) {
+        var ratio = state.frame.height ? state.frame.width / state.frame.height : DEFAULT_RATIO;
+        var frame = frameFor(stageWidth, ratio);
+        var factor = state.frame.width ? frame.width / state.frame.width : 1;
+        return {
+            frame: frame,
+            minScale: state.minScale * factor,
+            scale: state.scale * factor,
+            offsetX: state.offsetX * factor,
+            offsetY: state.offsetY * factor
+        };
+    }
+
+    /** Zoom -> slider position (0-100). Linear in scale, like the slider feels. */
+    function sliderFromScale(scale, minScale) {
+        var span = minScale * (MAX_ZOOM - 1);
+        if (!(span > 0)) return 0;
+        return Math.round(((scale - minScale) / span) * 100);
+    }
+
+    /** Slider position (0-100) -> zoom. The inverse of `sliderFromScale`. */
+    function scaleFromSlider(position, minScale) {
+        return minScale + minScale * (MAX_ZOOM - 1) * (position / 100);
+    }
+
+    /** Distance between two pointers, for the pinch. */
+    function pointerDistance(first, second) {
+        var dx = second.x - first.x;
+        var dy = second.y - first.y;
+        return Math.sqrt(dx * dx + dy * dy);
     }
 
     function numberFrom(value, fallback) {
@@ -124,19 +193,33 @@
     var SHELL = '' +
         '<div class="nx-crop-backdrop" data-nx-crop-close></div>' +
         '<div class="nx-crop-panel" role="dialog" aria-modal="true" aria-labelledby="nx-crop-title">' +
-            '<h2 class="nx-crop-title" id="nx-crop-title">Crop the photo</h2>' +
-            '<p class="nx-crop-hint">Drag to reposition, scroll or use the slider to zoom. ' +
-                'What is inside the frame is what the site shows.</p>' +
-            '<div class="nx-crop-stage" data-nx-crop-stage>' +
+            '<div class="nx-crop-head">' +
+                '<div class="nx-crop-heading">' +
+                    '<h2 class="nx-crop-title" id="nx-crop-title">Crop the photo</h2>' +
+                    '<p class="nx-crop-hint">Drag the photo into the circle. Scroll, pinch or use ' +
+                        '<span class="nx-crop-key">−</span><span class="nx-crop-key">+</span> to zoom ' +
+                        'and the arrow keys to nudge it. What is inside the circle is what the site shows.</p>' +
+                '</div>' +
+                '<span class="nx-crop-result" data-nx-crop-result title="How the photo will look on the site">' +
+                    '<canvas data-nx-crop-thumb></canvas>' +
+                '</span>' +
+            '</div>' +
+            '<div class="nx-crop-stage" data-nx-crop-stage tabindex="0" role="group" ' +
+                'aria-label="Crop frame: drag to reposition, arrow keys to nudge">' +
                 '<canvas data-nx-crop-canvas></canvas>' +
                 '<span class="nx-crop-guide" data-nx-crop-guide aria-hidden="true"></span>' +
             '</div>' +
             '<div class="nx-crop-controls">' +
+                '<button type="button" class="nx-btn nx-btn--secondary nx-btn--step" ' +
+                    'data-nx-crop-zoom-out aria-label="Zoom out">−</button>' +
                 '<label class="nx-crop-zoom">' +
-                    '<span>Zoom</span>' +
+                    '<span class="nx-crop-zoom-label">Zoom</span>' +
                     '<input type="range" min="0" max="100" value="0" step="1" data-nx-crop-zoom>' +
                 '</label>' +
-                '<button type="button" class="nx-btn nx-btn--secondary nx-btn--compact" data-nx-crop-reset>Reset</button>' +
+                '<button type="button" class="nx-btn nx-btn--secondary nx-btn--step" ' +
+                    'data-nx-crop-zoom-in aria-label="Zoom in">+</button>' +
+                '<button type="button" class="nx-btn nx-btn--secondary nx-btn--compact" data-nx-crop-reset>' +
+                    'Reset</button>' +
             '</div>' +
             '<div class="nx-crop-actions">' +
                 '<button type="button" class="nx-btn nx-btn--secondary" data-nx-crop-close>Cancel</button>' +
@@ -160,46 +243,57 @@
     var canvas = null;
     var context = null;
     var guide = null;
+    var result = null;
+    var thumb = null;
+    var thumbContext = null;
     var zoomSlider = null;
+    var zoomIn = null;
+    var zoomOut = null;
     var titleLabel = null;
 
-    var session = null;   // the crop in progress
-    var pendingFrame = 0; // requestAnimationFrame handle
+    var session = null;       // the crop in progress
+    var previousFocus = null; // where focus returns on close
+    var pendingFrame = 0;     // requestAnimationFrame claim
 
     function startSession(input, image, url, options) {
-        var frame = frameFor(stageSize(), options.ratio);
-        var minScale = minScaleFor(image, frame);
+        var frame = frameFor(measureStage(), options.ratio);
         session = {
             input: input,
             image: image,
             url: url,
             options: options,
             frame: frame,
-            minScale: minScale,
-            scale: minScale,
+            minScale: minScaleFor(image, frame),
+            scale: 0,
             offsetX: 0,
             offsetY: 0
         };
+        session.scale = session.minScale;
         centre();
     }
 
-    function stageSize() {
-        // The stage is square in CSS; measure it rather than assume a size, so a
-        // narrow phone screen and a wide admin screen both crop what they show.
-        var width = stage.clientWidth || stage.offsetWidth || 320;
-        return width;
+    /**
+     * How wide the stage really is.
+     *
+     * This is only honest once the dialog is on screen: a `display: none`
+     * ancestor makes every measurement zero, and a zero falls back to a fixed
+     * width that then disagrees with the stage the CSS laid out — which is how
+     * the frame came to be a rectangle with an oval guide inside it. `open()`
+     * shows the dialog first and measures second.
+     */
+    function measureStage() {
+        var width = stage.clientWidth || stage.offsetWidth || 0;
+        return width > 0 ? width : FALLBACK_STAGE_WIDTH;
     }
 
     function centre() {
-        var scaledWidth = session.image.width * session.scale;
-        var scaledHeight = session.image.height * session.scale;
-        session.offsetX = clampOffset(0, scaledWidth, session.frame.width);
-        session.offsetY = clampOffset(0, scaledHeight, session.frame.height);
+        session.offsetX = clampOffset(0, session.image.width * session.scale, session.frame.width);
+        session.offsetY = clampOffset(0, session.image.height * session.scale, session.frame.height);
     }
 
     function setScale(scale, anchorX, anchorY) {
         var next = Math.min(session.minScale * MAX_ZOOM, Math.max(session.minScale, scale));
-        if (next === session.scale) return;
+        if (next === session.scale) return false;
 
         // Zoom towards the pointer (or the middle of the frame) so the point
         // under the cursor stays put, which is what makes aiming at a face work.
@@ -210,6 +304,7 @@
         session.offsetY = originY - (originY - session.offsetY) * factor;
         session.scale = next;
         constrain();
+        return true;
     }
 
     function constrain() {
@@ -219,26 +314,44 @@
         session.offsetY = clampOffset(
             session.offsetY, session.image.height * session.scale, session.frame.height
         );
-        syncSlider();
+        syncControls();
     }
 
-    function syncSlider() {
-        if (!zoomSlider) return;
-        var span = session.minScale * (MAX_ZOOM - 1);
-        var position = span > 0 ? (session.scale - session.minScale) / span : 0;
-        zoomSlider.value = String(Math.round(position * 100));
+    function syncControls() {
+        if (zoomSlider) zoomSlider.value = String(sliderFromScale(session.scale, session.minScale));
+        if (zoomOut) zoomOut.disabled = session.scale <= session.minScale;
+        if (zoomIn) zoomIn.disabled = session.scale >= session.minScale * MAX_ZOOM;
+    }
+
+    /** Back to the framing the photo arrived with. */
+    function resetFraming() {
+        session.scale = session.minScale;
+        centre();
+        constrain();
+        requestDraw();
     }
 
     /* ---------------------------------------------------------------- drawing */
 
     function sizeCanvas() {
         var ratio = window.devicePixelRatio || 1;
-        canvas.style.width = session.frame.width + "px";
-        canvas.style.height = session.frame.height + "px";
-        canvas.width = Math.round(session.frame.width * ratio);
-        canvas.height = Math.round(session.frame.height * ratio);
-        stage.style.height = session.frame.height + "px";
+        // The canvas fills the stage (CSS) and is sampled at the screen's own
+        // resolution (attributes), so what is on screen is what gets exported.
+        canvas.width = Math.max(1, Math.round(session.frame.width * ratio));
+        canvas.height = Math.max(1, Math.round(session.frame.height * ratio));
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+        if (thumb) {
+            thumb.width = THUMB_EDGE;
+            thumb.height = Math.max(1, Math.round(THUMB_EDGE * session.frame.height / session.frame.width));
+        }
+        // `aspect-ratio` in the stylesheet keeps the stage square; only browsers
+        // without it need the height spelled out.
+        if (!supportsAspectRatio()) stage.style.height = session.frame.height + "px";
+    }
+
+    function supportsAspectRatio() {
+        return Boolean(window.CSS && window.CSS.supports && window.CSS.supports("aspect-ratio", "1"));
     }
 
     function draw() {
@@ -248,6 +361,21 @@
             session.image,
             session.offsetX, session.offsetY,
             session.image.width * session.scale, session.image.height * session.scale
+        );
+        drawThumb();
+    }
+
+    /** The same crop at thumbnail size, so the round avatar is visible while framing. */
+    function drawThumb() {
+        if (!thumbContext || !session) return;
+        var source = sourceRect(session);
+        thumbContext.clearRect(0, 0, thumb.width, thumb.height);
+        thumbContext.imageSmoothingEnabled = true;
+        thumbContext.imageSmoothingQuality = "high";
+        thumbContext.drawImage(
+            session.image,
+            source.x, source.y, source.width, source.height,
+            0, 0, thumb.width, thumb.height
         );
     }
 
@@ -265,6 +393,25 @@
         });
     }
 
+    /**
+     * Follow the window: a rotated phone or a resized browser changes the stage,
+     * and the crop has to keep both its framing and its square.
+     */
+    function refit() {
+        if (!session || !dialog || dialog.hidden) return;
+        var width = measureStage();
+        if (!width || Math.round(width) === session.frame.width) return;
+        var next = refitFrame(session, width);
+        session.frame = next.frame;
+        session.minScale = next.minScale;
+        session.scale = next.scale;
+        session.offsetX = next.offsetX;
+        session.offsetY = next.offsetY;
+        sizeCanvas();
+        constrain();
+        draw();
+    }
+
     /* ------------------------------------------------------------------- open */
 
     function open(input, file) {
@@ -274,10 +421,12 @@
 
         image.onload = function () {
             ensureDialog(options);
+            // Shown before it is measured: see `measureStage()`.
+            show();
             startSession(input, image, url, options);
             sizeCanvas();
+            syncControls();
             draw();
-            show();
         };
         image.onerror = function () {
             // Undecodable or not an image at all: leave the file where it was so
@@ -295,18 +444,31 @@
             stage = dialog.querySelector("[data-nx-crop-stage]");
             canvas = dialog.querySelector("[data-nx-crop-canvas]");
             guide = dialog.querySelector("[data-nx-crop-guide]");
+            result = dialog.querySelector("[data-nx-crop-result]");
+            thumb = dialog.querySelector("[data-nx-crop-thumb]");
             zoomSlider = dialog.querySelector("[data-nx-crop-zoom]");
+            zoomIn = dialog.querySelector("[data-nx-crop-zoom-in]");
+            zoomOut = dialog.querySelector("[data-nx-crop-zoom-out]");
             titleLabel = dialog.querySelector("#nx-crop-title");
             context = canvas.getContext("2d");
+            thumbContext = thumb ? thumb.getContext("2d") : null;
             bindDialog();
+            if (window.addEventListener) window.addEventListener("resize", refit);
         }
         titleLabel.textContent = options.label;
-        guide.hidden = options.shape !== "circle";
-        guide.style.borderRadius = options.shape === "circle" ? "50%" : "0";
+
+        var circle = options.shape === "circle";
+        guide.hidden = !circle;
+        // The thumbnail is the site's own shape: a round avatar, a square photo.
+        if (result) {
+            result.classList[circle ? "add" : "remove"]("is-circle");
+            result.hidden = false;
+        }
+        if (stage.style) stage.style.aspectRatio = String(options.ratio);
     }
 
     function show() {
-        session.previousFocus = document.activeElement;
+        previousFocus = document.activeElement;
         dialog.hidden = false;
         document.documentElement.classList.add("nx-crop-open");
         var apply = dialog.querySelector("[data-nx-crop-apply]");
@@ -318,11 +480,11 @@
         dialog.hidden = true;
         document.documentElement.classList.remove("nx-crop-open");
         release(session && session.url);
-        var focus = session && session.previousFocus;
         var input = session && session.input;
         session = null;
         if (!keepSelection && input) input.value = "";
-        if (focus && focus.focus) focus.focus();
+        if (previousFocus && previousFocus.focus) previousFocus.focus();
+        previousFocus = null;
     }
 
     function release(url) {
@@ -440,33 +602,64 @@
         );
         dialog.querySelector("[data-nx-crop-apply]").addEventListener("click", apply);
         dialog.querySelector("[data-nx-crop-reset]").addEventListener("click", function () {
-            if (!session) return;
-            session.scale = session.minScale;
-            centre();
-            constrain();
-            requestDraw();
+            if (session) resetFraming();
         });
+
+        zoomIn.addEventListener("click", function () { stepZoom(ZOOM_STEP); });
+        zoomOut.addEventListener("click", function () { stepZoom(1 / ZOOM_STEP); });
 
         zoomSlider.addEventListener("input", function () {
             if (!session) return;
-            var position = numberFrom(zoomSlider.value, 0) / 100;
-            var next = session.minScale + session.minScale * (MAX_ZOOM - 1) * position;
-            setScale(next);
+            setScale(scaleFromSlider(numberFrom(zoomSlider.value, 0), session.minScale));
             requestDraw();
         });
 
         // Escape closes without applying, matching every other dismissible
-        // surface in the system, and Tab stays inside the dialog.
+        // surface in the system; Tab stays inside the dialog; the arrows and
+        // +/− belong to the photo.
         dialog.addEventListener("keydown", function (event) {
             if (event.key === "Escape") {
                 event.preventDefault();
                 close(false);
                 return;
             }
-            if (event.key === "Tab") trapTab(event);
+            if (event.key === "Tab") { trapTab(event); return; }
+            handleFramingKey(event);
         });
 
         bindStage();
+    }
+
+    /** Zoom by a step, from the buttons or the +/− keys, about the frame centre. */
+    function stepZoom(factor) {
+        if (!session) return;
+        setScale(session.scale * factor);
+        requestDraw();
+    }
+
+    function handleFramingKey(event) {
+        if (!session) return;
+        // The slider owns its own arrows: let the browser move it, and its input
+        // event drives the zoom.
+        if (event.target === zoomSlider) return;
+
+        var key = event.key;
+        var step = NUDGE_STEP * (event.shiftKey ? NUDGE_SHIFT_MULTIPLIER : 1);
+        var moved = true;
+
+        if (key === "ArrowLeft") session.offsetX -= step;
+        else if (key === "ArrowRight") session.offsetX += step;
+        else if (key === "ArrowUp") session.offsetY -= step;
+        else if (key === "ArrowDown") session.offsetY += step;
+        else if (key === "+" || key === "=") setScale(session.scale * ZOOM_STEP);
+        else if (key === "-" || key === "_") setScale(session.scale / ZOOM_STEP);
+        else if (key === "0") resetFraming();
+        else moved = false;
+
+        if (!moved) return;
+        event.preventDefault();
+        constrain();
+        requestDraw();
     }
 
     function trapTab(event) {
@@ -483,53 +676,135 @@
         }
     }
 
+    /* The stage: one pointer drags, two pinch, a wheel or a double-click zooms. */
     function bindStage() {
-        var dragging = false;
-        var lastX = 0;
-        var lastY = 0;
+        var pointers = [];      // [{ id, x, y }] currently on the stage
+        var pinch = null;       // { distance, scale, midX, midY }
+        var lastTap = 0;
+
+        function track(event) {
+            for (var index = 0; index < pointers.length; index += 1) {
+                if (pointers[index].id === event.pointerId) {
+                    pointers[index].x = event.clientX;
+                    pointers[index].y = event.clientY;
+                    return pointers[index];
+                }
+            }
+            var pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            pointers.push(pointer);
+            return pointer;
+        }
+
+        function forget(event) {
+            pointers = pointers.filter(function (pointer) { return pointer.id !== event.pointerId; });
+            if (pointers.length < 2) pinch = null;
+            if (!pointers.length) stage.classList.remove("is-dragging");
+            if (stage.releasePointerCapture && event.pointerId !== undefined) {
+                try { stage.releasePointerCapture(event.pointerId); } catch (error) { /* already gone */ }
+            }
+        }
+
+        function midpoint() {
+            return {
+                x: (pointers[0].x + pointers[1].x) / 2,
+                y: (pointers[0].y + pointers[1].y) / 2
+            };
+        }
+
+        /** Stage-relative coordinates, which is what the offsets are measured in. */
+        function local(event) {
+            var bounds = stage.getBoundingClientRect();
+            return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+        }
 
         stage.addEventListener("pointerdown", function (event) {
             if (!session) return;
-            dragging = true;
-            lastX = event.clientX;
-            lastY = event.clientY;
+            track(event);
             if (stage.setPointerCapture && event.pointerId !== undefined) {
-                stage.setPointerCapture(event.pointerId);
+                try { stage.setPointerCapture(event.pointerId); } catch (error) { /* not supported */ }
             }
-            stage.classList.add("is-dragging");
+            if (pointers.length === 2) {
+                var mid = midpoint();
+                pinch = {
+                    distance: pointerDistance(pointers[0], pointers[1]),
+                    scale: session.scale,
+                    midX: mid.x,
+                    midY: mid.y
+                };
+            } else {
+                stage.classList.add("is-dragging");
+            }
             event.preventDefault();
+            // Focusing the stage makes the arrow keys work from the first drag,
+            // without the browser scrolling the panel to "reveal" it.
+            if (stage.focus) stage.focus({ preventScroll: true });
         });
 
         stage.addEventListener("pointermove", function (event) {
-            if (!dragging || !session) return;
-            session.offsetX += event.clientX - lastX;
-            session.offsetY += event.clientY - lastY;
-            lastX = event.clientX;
-            lastY = event.clientY;
+            if (!session || !pointers.length) return;
+            var pointer = null;
+            for (var index = 0; index < pointers.length; index += 1) {
+                if (pointers[index].id === event.pointerId) pointer = pointers[index];
+            }
+            if (!pointer) return;
+
+            var previousX = pointer.x;
+            var previousY = pointer.y;
+            pointer.x = event.clientX;
+            pointer.y = event.clientY;
+
+            if (pointers.length >= 2 && pinch) {
+                // Two fingers: zoom by how far apart they moved, and follow the
+                // pair's centre so a pinch also repositions.
+                var distance = pointerDistance(pointers[0], pointers[1]);
+                var mid = midpoint();
+                var bounds = stage.getBoundingClientRect();
+                if (pinch.distance > 0) {
+                    setScale(pinch.scale * (distance / pinch.distance), mid.x - bounds.left, mid.y - bounds.top);
+                }
+                session.offsetX += mid.x - pinch.midX;
+                session.offsetY += mid.y - pinch.midY;
+                pinch.midX = mid.x;
+                pinch.midY = mid.y;
+            } else {
+                session.offsetX += event.clientX - previousX;
+                session.offsetY += event.clientY - previousY;
+            }
             constrain();
             requestDraw();
         });
 
-        function stopDrag(event) {
-            if (!dragging) return;
-            dragging = false;
-            stage.classList.remove("is-dragging");
-            if (stage.releasePointerCapture && event && event.pointerId !== undefined) {
-                stage.releasePointerCapture(event.pointerId);
+        stage.addEventListener("pointerup", function (event) {
+            // A quick second tap on the same spot zooms, the way a map does.
+            if (pointers.length === 1 && session) {
+                var now = Date.now();
+                if (now - lastTap < 350) {
+                    var at = local(event);
+                    var target = session.scale > session.minScale * 1.05
+                        ? session.minScale
+                        : session.minScale * DOUBLE_CLICK_ZOOM;
+                    setScale(target, at.x, at.y);
+                    requestDraw();
+                    lastTap = 0;
+                    forget(event);
+                    return;
+                }
+                lastTap = now;
             }
-        }
-        stage.addEventListener("pointerup", stopDrag);
-        stage.addEventListener("pointercancel", stopDrag);
+            forget(event);
+        });
+        stage.addEventListener("pointercancel", forget);
+        stage.addEventListener("pointerleave", function (event) {
+            // Only gives up a pointer that is really gone; capture keeps the drag
+            // alive while the cursor is outside the stage.
+            if (!stage.hasPointerCapture || !stage.hasPointerCapture(event.pointerId)) forget(event);
+        });
 
         stage.addEventListener("wheel", function (event) {
             if (!session) return;
             event.preventDefault();
-            var bounds = stage.getBoundingClientRect();
-            setScale(
-                session.scale * Math.exp(-event.deltaY * 0.0015),
-                event.clientX - bounds.left,
-                event.clientY - bounds.top
-            );
+            var at = local(event);
+            setScale(session.scale * Math.exp(-event.deltaY * 0.0015), at.x, at.y);
             requestDraw();
         }, { passive: false });
     }
@@ -578,6 +853,10 @@
             minScaleFor: minScaleFor,
             outputName: outputName,
             outputSize: outputSize,
+            pointerDistance: pointerDistance,
+            refitFrame: refitFrame,
+            scaleFromSlider: scaleFromSlider,
+            sliderFromScale: sliderFromScale,
             sourceRect: sourceRect
         }
     };
