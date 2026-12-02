@@ -105,8 +105,11 @@
    shrinks to fit instead of pushing the buttons off screen. */
 .nx-crop-stage {
   position: relative;
-  width: min(100%, calc(100vh - 20rem));
-  width: min(100%, calc(100dvh - 20rem));
+  /* As large as the window allows, but never so small that framing a face
+     becomes guesswork: the floor is what a short laptop window would otherwise
+     reduce the crop to. `100%` still wins on a narrow phone. */
+  width: clamp(15rem, calc(100vh - 20rem), 100%);
+  width: clamp(15rem, calc(100dvh - 20rem), 100%);
   aspect-ratio: 1 / 1;   /* replaced inline with the field's own ratio */
   margin: 0 auto;
   overflow: hidden;
