@@ -1,6 +1,12 @@
 {% comment %}
 Inline CRUD for Personnel rows. Nested under PERSONNEL Content Sections.
 Context: home_personnel, editor_id, next_url
+
+Photo fields carry `data-nx-crop`, so choosing a picture opens the cropper and
+the square it produces is what the form posts (static/js/nexus-image-cropper.js).
+Every stored photo is rendered inside `.nx-photo`, which swaps in the initial
+avatar if the file cannot be fetched instead of letting the browser print the
+alt text where the face belongs.
 {% endcomment %}
 {% with eid=editor_id|default:"main" %}
 <div class="home-personnel-inline" id="home-inline-personnel-{{ eid }}">
@@ -18,20 +24,25 @@ Context: home_personnel, editor_id, next_url
             {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
             <div class="grid sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="pc-label">Name *</label>
-                    <input type="text" name="name" class="pc-input" required>
+                    <label class="pc-label" for="personnel-name-new-{{ eid }}">Name *</label>
+                    <input type="text" name="name" id="personnel-name-new-{{ eid }}" class="pc-input" required>
                 </div>
                 <div>
-                    <label class="pc-label">Position *</label>
-                    <input type="text" name="position" class="pc-input" required placeholder="e.g. Director, Extension">
+                    <label class="pc-label" for="personnel-position-new-{{ eid }}">Position *</label>
+                    <input type="text" name="position" id="personnel-position-new-{{ eid }}" class="pc-input" required placeholder="e.g. Director, Extension">
                 </div>
                 <div>
-                    <label class="pc-label">Email</label>
-                    <input type="email" name="email" class="pc-input" placeholder="optional">
+                    <label class="pc-label" for="personnel-email-new-{{ eid }}">Email</label>
+                    <input type="email" name="email" id="personnel-email-new-{{ eid }}" class="pc-input" placeholder="optional">
                 </div>
-                <div>
-                    <label class="pc-label">Photo *</label>
-                    <input type="file" name="photo" accept="image/*" class="pc-input" required>
+                <div data-nx-crop-field>
+                    <label class="pc-label" for="personnel-photo-new-{{ eid }}">Photo *</label>
+                    <input type="file" name="photo" accept="image/*" class="pc-input" required
+                           id="personnel-photo-new-{{ eid }}"
+                           data-nx-crop data-nx-crop-ratio="1" data-nx-crop-size="640" data-nx-crop-shape="circle"
+                           data-nx-crop-label="Crop the personnel photo">
+                    <img class="nx-crop-preview" data-nx-crop-preview alt="The photo as it will appear on the site" hidden>
+                    <p class="nx-crop-status" data-nx-crop-status role="status"></p>
                 </div>
             </div>
             <div class="flex justify-end gap-2">
@@ -46,11 +57,13 @@ Context: home_personnel, editor_id, next_url
         <li class="p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-3 min-w-0">
-                    {% if p.photo %}
-                        <img src="{{ p.photo.url }}" alt="{{ p.name }}" class="h-10 w-10 rounded-full object-cover border border-slate-200">
-                    {% else %}
-                        <span class="h-10 w-10 grid place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary border border-primary/20">{{ p.name|first|upper }}</span>
-                    {% endif %}
+                    <span class="nx-photo h-10 w-10 shrink-0 rounded-full border border-slate-200 text-sm font-semibold text-primary"{% if not p.photo %} data-state="missing"{% endif %}>
+                        {% if p.photo %}
+                            <img src="{{ p.photo.url }}" alt="" width="40" height="40" loading="lazy"
+                                 onerror="this.parentNode.setAttribute('data-state','missing')">
+                        {% endif %}
+                        <span class="nx-photo__fallback" aria-hidden="true">{{ p.name|first|upper }}</span>
+                    </span>
                     <div class="min-w-0">
                         <p class="text-sm font-semibold text-slate-900 truncate">{{ p.name }}</p>
                         <p class="text-xs text-slate-500 truncate">{{ p.position }}{% if p.email %} · {{ p.email }}{% endif %}</p>
@@ -71,20 +84,25 @@ Context: home_personnel, editor_id, next_url
                     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
                     <div class="grid sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="pc-label">Name *</label>
-                            <input type="text" name="name" value="{{ p.name }}" class="pc-input" required>
+                            <label class="pc-label" for="personnel-name-{{ p.id }}-{{ eid }}">Name *</label>
+                            <input type="text" name="name" value="{{ p.name }}" id="personnel-name-{{ p.id }}-{{ eid }}" class="pc-input" required>
                         </div>
                         <div>
-                            <label class="pc-label">Position *</label>
-                            <input type="text" name="position" value="{{ p.position }}" class="pc-input" required>
+                            <label class="pc-label" for="personnel-position-{{ p.id }}-{{ eid }}">Position *</label>
+                            <input type="text" name="position" value="{{ p.position }}" id="personnel-position-{{ p.id }}-{{ eid }}" class="pc-input" required>
                         </div>
                         <div>
-                            <label class="pc-label">Email</label>
-                            <input type="email" name="email" value="{{ p.email|default:'' }}" class="pc-input">
+                            <label class="pc-label" for="personnel-email-{{ p.id }}-{{ eid }}">Email</label>
+                            <input type="email" name="email" value="{{ p.email|default:'' }}" id="personnel-email-{{ p.id }}-{{ eid }}" class="pc-input">
                         </div>
-                        <div>
-                            <label class="pc-label">Photo <span class="text-slate-400">(leave empty to keep current)</span></label>
-                            <input type="file" name="photo" accept="image/*" class="pc-input">
+                        <div data-nx-crop-field>
+                            <label class="pc-label" for="personnel-photo-{{ p.id }}-{{ eid }}">Photo <span class="text-slate-400">(leave empty to keep current)</span></label>
+                            <input type="file" name="photo" accept="image/*" class="pc-input"
+                                   id="personnel-photo-{{ p.id }}-{{ eid }}"
+                                   data-nx-crop data-nx-crop-ratio="1" data-nx-crop-size="640" data-nx-crop-shape="circle"
+                                   data-nx-crop-label="Crop the personnel photo">
+                            <img class="nx-crop-preview" data-nx-crop-preview alt="The photo as it will appear on the site" hidden>
+                            <p class="nx-crop-status" data-nx-crop-status role="status"></p>
                             {% if p.photo %}<p class="mt-1 text-xs text-slate-400">Current: {{ p.photo.name }}</p>{% endif %}
                         </div>
                     </div>

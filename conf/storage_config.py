@@ -56,8 +56,15 @@ AUTH_OIDC = "oidc"
 #: Prefix Vercel puts on the store id it injects; the API wants it without.
 BLOB_STORE_ID_PREFIX = "store_"
 
-#: Public hostname suffix of a Vercel Blob store.
-BLOB_PUBLIC_HOST_SUFFIX = ".public.blob.vercel-storage.com"
+#: Hostname suffix of a Vercel Blob store. The access mode sits in front of it:
+#: a store created private serves its files from ``<store>.private.blob...``,
+#: and that host only answers a request signed with the store credential.
+BLOB_HOST_SUFFIX = ".blob.vercel-storage.com"
+
+#: Environment variable holding the store's access mode, and its two values.
+BLOB_ACCESS_ENV = "BLOB_ACCESS"
+ACCESS_PUBLIC = "public"
+ACCESS_PRIVATE = "private"
 
 #: Credentials that satisfy the Vercel provider, in either form.
 REQUIRED_VERCEL_ENV = (BLOB_TOKEN_ENV, BLOB_STORE_ID_ENV)
@@ -121,6 +128,7 @@ class StorageConfig:
     blob_store_id: str = ""
     blob_public_url: str = ""
     blob_auth: str = ""
+    blob_access: str = ACCESS_PUBLIC
 
     # S3-compatible
     bucket: str = ""
@@ -146,8 +154,18 @@ class StorageConfig:
         return self.provider == PROVIDER_VERCEL and self.blob_auth == AUTH_OIDC
 
     @property
+    def is_publicly_readable(self):
+        """True when a browser can fetch a stored file straight from its URL.
+
+        A private Blob store serves its hostname only to a signed request, so
+        the links this configuration produces are not readable by a visitor and
+        the application has to stream the bytes itself.
+        """
+        return not (self.provider == PROVIDER_VERCEL and self.blob_access == ACCESS_PRIVATE)
+
+    @property
     def public_base_url(self):
-        """Public URL prefix the generated file links are built from."""
+        """URL prefix the generated file links are built from."""
         if self.provider == PROVIDER_VERCEL:
             return self.blob_public_url
         return self.public_url
@@ -226,8 +244,11 @@ def _build_vercel(env, *, requested, warnings):
             "used. Revoke the token in the Blob dashboard once the OIDC connection is trusted."
         )
 
+    access, access_errors = _validate_blob_access(_clean(env.get(BLOB_ACCESS_ENV)))
+    errors.extend(access_errors)
+
     public_url, public_errors, public_warnings = _validate_blob_public_url(
-        _clean(env.get("BLOB_PUBLIC_BASE_URL")), store_id=store_id
+        _clean(env.get("BLOB_PUBLIC_BASE_URL")), store_id=store_id, access=access
     )
     errors.extend(public_errors)
     warnings.extend(public_warnings)
@@ -245,6 +266,7 @@ def _build_vercel(env, *, requested, warnings):
         blob_store_id=store_id,
         blob_public_url=public_url,
         blob_auth=AUTH_READ_WRITE_TOKEN if token else AUTH_OIDC,
+        blob_access=access,
         errors=tuple(errors),
         warnings=tuple(warnings),
     )
@@ -448,9 +470,26 @@ def _store_id_env(env):
     return value
 
 
-def _validate_blob_public_url(value, *, store_id):
+def _validate_blob_access(value):
+    """Return ``(access, errors)`` for ``BLOB_ACCESS``.
+
+    The mode is a property of the store, fixed when it was created, so a value
+    that is neither ``public`` nor ``private`` is a typo that would send writes
+    to the wrong hostname. It is reported rather than guessed at.
+    """
+    if not value:
+        return ACCESS_PUBLIC, []
+    if value.lower() in (ACCESS_PUBLIC, ACCESS_PRIVATE):
+        return value.lower(), []
+    return ACCESS_PUBLIC, [
+        f"BLOB_ACCESS ('{value}') must be 'public' or 'private' - the access mode the Blob "
+        "store was created with. 'public' was assumed."
+    ]
+
+
+def _validate_blob_public_url(value, *, store_id, access=ACCESS_PUBLIC):
     """Return ``(public_url, errors, warnings)`` for a Vercel Blob store."""
-    default = f"https://{store_id}{BLOB_PUBLIC_HOST_SUFFIX}" if store_id else ""
+    default = f"https://{store_id}.{access}{BLOB_HOST_SUFFIX}" if store_id else ""
 
     if not store_id:
         return "", [], []
@@ -471,9 +510,9 @@ def _validate_blob_public_url(value, *, store_id):
         warnings.append(
             "BLOB_PUBLIC_BASE_URL does not use https. Vercel Blob is served over HTTPS only."
         )
-    if not (parsed.hostname or "").endswith(BLOB_PUBLIC_HOST_SUFFIX):
+    if not (parsed.hostname or "").endswith(BLOB_HOST_SUFFIX):
         warnings.append(
-            "BLOB_PUBLIC_BASE_URL does not point at a *.public.blob.vercel-storage.com host. "
+            "BLOB_PUBLIC_BASE_URL does not point at a *.blob.vercel-storage.com host. "
             "That is only correct when the store is served through a custom domain."
         )
     return clean_value, [], warnings

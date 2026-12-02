@@ -2,7 +2,6 @@
 
 from unittest.mock import patch
 
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -24,7 +23,9 @@ class UploadStorageErrorMiddlewareTests(TestCase):
             "name": "Extension Staff",
             "position": "Coordinator",
             "email": "staff@example.com",
-            "photo": SimpleUploadedFile("staff.jpg", b"not a real image", content_type="image/jpeg"),
+            # A decodable photo: the view rejects anything else before the
+            # storage outage this test is about could happen.
+            "photo": factories.tiny_image("staff.jpg"),
         }
 
     @override_settings(MEDIA_STORAGE_CONFIGURATION_ERROR="Vercel Blob storage is incomplete.")

@@ -1,0 +1,12 @@
+{% comment %}
+Assets for the crop-then-upload field (`data-nx-crop`). Included from the
+`extra_head` block of every screen that lets an admin choose a personnel photo,
+so the dialog's stylesheet and behaviour arrive together and once per page.
+
+The script self-initialises on the inputs already in the document and does
+nothing at all on a page without one, so including it where a cropper might
+appear costs one deferred file.
+{% endcomment %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/nexus-cropper.css' %}">
+<script defer src="{% static 'js/nexus-image-cropper.js' %}"></script>

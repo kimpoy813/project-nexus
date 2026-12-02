@@ -1,4 +1,5 @@
 {% extends "dashboard/dashboard_base.html" %}
+{% block extra_head %}{% include "dashboard/admin/_image_cropper_assets.html" %}{% endblock %}
 {% block content %}
 <div class="nx-page py-6">
     <h1 class="text-2xl font-bold mb-6 nx-page-title">{% if person %}Edit{% else %}Add{% endif %} Personnel</h1>
@@ -7,25 +8,46 @@
         {% csrf_token %}
 
         <div>
-        <label class="block text-sm font-medium mb-1">Name</label>
-        <input name="name" value="{{ person.name|default:'' }}" class="w-full border rounded-lg p-2" required>
+        <label class="block text-sm font-medium mb-1" for="personnel-name">Name</label>
+        <input name="name" id="personnel-name" value="{{ person.name|default:'' }}" class="w-full border rounded-lg p-2" required>
         </div>
 
         <div>
-        <label class="block text-sm font-medium mb-1">Position</label>
-        <input name="position" value="{{ person.position|default:'' }}" class="w-full border rounded-lg p-2" required>
+        <label class="block text-sm font-medium mb-1" for="personnel-position">Position</label>
+        <input name="position" id="personnel-position" value="{{ person.position|default:'' }}" class="w-full border rounded-lg p-2" required>
         </div>
 
         <div>
-        <label class="block text-sm font-medium mb-1">Email</label>
-        <input name="email" value="{{ person.email|default:'' }}" class="w-full border rounded-lg p-2">
+        <label class="block text-sm font-medium mb-1" for="personnel-email">Email</label>
+        <input name="email" id="personnel-email" value="{{ person.email|default:'' }}" class="w-full border rounded-lg p-2">
         </div>
 
-        <div>
-        <label class="block text-sm font-medium mb-1">Photo</label>
-        <input type="file" name="photo" class="w-full">
+        {% comment %}The photo field crops before it uploads: `data-nx-crop` opens
+        the cropper, which writes the square it produces back into this same
+        input (static/js/nexus-image-cropper.js). The stored photo is then
+        square, right-side up and small whatever the browser did, because the
+        view normalizes it too (accounts/image_processing.py).{% endcomment %}
+        <div data-nx-crop-field>
+        <label class="block text-sm font-medium mb-1" for="personnel-photo">
+            Photo{% if not person %} *{% endif %}
+        </label>
+        <input type="file" name="photo" id="personnel-photo" accept="image/*" class="w-full"
+               {% if not person %}required{% endif %}
+               data-nx-crop data-nx-crop-ratio="1" data-nx-crop-size="640" data-nx-crop-shape="circle"
+               data-nx-crop-label="Crop the personnel photo">
+        <img class="nx-crop-preview" data-nx-crop-preview alt="The photo as it will appear on the site" hidden>
+        <p class="nx-crop-status" data-nx-crop-status role="status"></p>
+        <p class="text-xs text-gray-500 mt-2">
+            Shown as a circle on the home page. Up to {{ max_upload_label }}; larger photos are resized automatically.
+        </p>
         {% if person and person.photo %}
-            <p class="text-xs text-gray-500 mt-2">Current: {{ person.photo.url }}</p>
+            <p class="text-xs text-gray-500 mt-3 mb-1">Current photo</p>
+            <span class="nx-photo w-16 h-16 rounded-full border border-gray-200 text-sm font-semibold text-primary">
+                <img src="{{ person.photo.url }}" alt="" width="64" height="64"
+                     onerror="this.parentNode.setAttribute('data-state','missing')">
+                <span class="nx-photo__fallback" aria-hidden="true">{{ person.name|first|upper }}</span>
+            </span>
+            <p class="text-xs text-gray-400 mt-1">{{ person.photo.name }}</p>
         {% endif %}
         </div>
 

@@ -274,6 +274,12 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+#: True when uploaded files are streamed by this application (conf/media_views.py)
+#: instead of being linked straight at the storage provider's own hostname. Set
+#: below for a private Vercel Blob store, whose host only answers a request
+#: signed with the store credential - a browser cannot sign one, so an <img src>
+#: pointed at it is a 404.
+MEDIA_SERVED_BY_APP = False
 
 STORAGES = {
     "staticfiles": {
@@ -310,9 +316,10 @@ if MEDIA_STORAGE_PROVIDER == PROVIDER_VERCEL and MEDIA_STORAGE.is_usable:
             # Uploads get a random suffix (Vercel's own default), which makes
             # every file immutable and safe to cache forever at the CDN edge.
             "add_random_suffix": True,
-            # A Blob store is created public or private, and the API refuses an
-            # upload that asks for the other mode. Reads work either way.
-            "access": (os.environ.get("BLOB_ACCESS", "") or "public").strip(),
+            # The store's own access mode. The API refuses a write that asks for
+            # the other mode, and the mode also picks the hostname the file is
+            # served from, so reads depend on it too.
+            "access": MEDIA_STORAGE.blob_access,
             "cache_control_max_age": int(
                 os.environ.get("BLOB_CACHE_CONTROL_MAX_AGE", "86400")
             ),
@@ -320,7 +327,13 @@ if MEDIA_STORAGE_PROVIDER == PROVIDER_VERCEL and MEDIA_STORAGE.is_usable:
             or "https://vercel.com/api/blob",
         },
     }
-    MEDIA_URL = f"{MEDIA_STORAGE.blob_public_url}/"
+    if MEDIA_STORAGE.is_publicly_readable:
+        MEDIA_URL = f"{MEDIA_STORAGE.blob_public_url}/"
+    else:
+        # A private store's hostname rejects an anonymous request, so linking at
+        # it would leave every uploaded image broken on the public pages. The
+        # application streams the bytes instead, signing the read itself.
+        MEDIA_SERVED_BY_APP = True
 elif MEDIA_STORAGE_PROVIDER == PROVIDER_S3 and MEDIA_STORAGE.is_usable:
     S3_STORAGE_BUCKET = MEDIA_STORAGE.bucket
     S3_STORAGE_ENDPOINT_URL = MEDIA_STORAGE.endpoint_url

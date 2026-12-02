@@ -18,10 +18,20 @@ Endpoints used (API version 13):
 * ``PUT  https://vercel.com/api/blob?pathname=<name>``   upload, returns ``pathname``/``url``
 * ``GET  https://vercel.com/api/blob?url=<url>``          metadata, 404 when missing
 * ``POST https://vercel.com/api/blob/delete``             ``{"urls": [...]}``
+* ``GET  https://<store-id>.<access>.blob.vercel-storage.com/<pathname>``  the bytes
 
-Public blobs are served from
-``https://<store-id>.public.blob.vercel-storage.com/<pathname>``, which becomes
-``MEDIA_URL`` for the deployment.
+A store's access mode is part of the hostname it serves files from -- Vercel's
+own client builds ``https://<store-id>.<access>.blob.vercel-storage.com/<pathname>``
+-- so a store created private answers on the ``.private.`` host and only to a
+request that carries the store credential. Two consequences this module has to
+respect:
+
+* ``url()`` must build the host from the store's access mode, or every link
+  points at a hostname that does not hold the file (a 404 that paints an
+  ``alt`` attribute where a personnel photo should be),
+* reading the bytes of a private blob needs the same bearer token that signs an
+  upload, and a browser cannot send it -- so a private store is streamed through
+  :mod:`conf.media_views` instead of being linked directly.
 """
 
 from __future__ import annotations
@@ -61,19 +71,32 @@ MISSING_OIDC_TOKEN_MESSAGE = (
     "redeploy, or set BLOB_READ_WRITE_TOKEN."
 )
 
-#: Hostname pattern of a public blob URL.
-PUBLIC_URL_TEMPLATE = "https://{store_id}.public.blob.vercel-storage.com"
+#: Hostname pattern a store serves files from. ``{access}`` is the store's own
+#: mode: ``public`` answers anyone, ``private`` only a credentialed request.
+BLOB_URL_TEMPLATE = "https://{store_id}.{access}.blob.vercel-storage.com"
+
+#: Kept for the callers and tests that name the public host explicitly.
+PUBLIC_URL_TEMPLATE = BLOB_URL_TEMPLATE
+
+#: The two access modes a Blob store can be created with. The mode is fixed at
+#: creation and the API rejects a write that asks for the other one.
+ACCESS_PUBLIC = "public"
+ACCESS_PRIVATE = "private"
+ACCESS_MODES = (ACCESS_PUBLIC, ACCESS_PRIVATE)
 
 #: Blobs are immutable and content-addressed by their random suffix, so a long
 #: cache lifetime is safe and keeps Neon and the function warm-cache free.
 DEFAULT_CACHE_CONTROL_MAX_AGE = 86_400
 
-#: Access mode for uploads. A store is created public or private and the API
-#: rejects the other value, so ``BLOB_ACCESS`` overrides this when the store
-#: was created private.
-DEFAULT_BLOB_ACCESS = "public"
+#: Access mode assumed when ``BLOB_ACCESS`` is unset. A store is created public
+#: or private, the API rejects a write that asks for the other value, and the
+#: mode also decides which hostname serves the file back.
+DEFAULT_BLOB_ACCESS = ACCESS_PUBLIC
 
 DEFAULT_TIMEOUT_SECONDS = 30
+
+#: Identifies this backend to the Blob API and to the host that serves the bytes.
+USER_AGENT = "project-nexus/1.0 (+django)"
 
 
 class VercelBlobError(OSError):
@@ -115,17 +138,36 @@ def normalize_store_id(store_id):
     return store_id
 
 
-def public_base_url(token="", override="", *, store_id=""):
-    """Return the public URL prefix for a Blob store.
+def normalize_access(access):
+    """Return a known access mode, treating anything else as ``public``.
+
+    ``public`` is the safe default: it is what the store hosts that were created
+    before the mode was a setting, and a wrong guess here is visible (a 404 on
+    the site) rather than silent.
+    """
+    return ACCESS_PRIVATE if (access or "").strip().lower() == ACCESS_PRIVATE else ACCESS_PUBLIC
+
+
+def blob_base_url(store_id, access=ACCESS_PUBLIC):
+    """URL prefix a store serves files from, for its access mode."""
+    store_id = normalize_store_id(store_id)
+    if not store_id:
+        return ""
+    return BLOB_URL_TEMPLATE.format(store_id=store_id, access=normalize_access(access))
+
+
+def public_base_url(token="", override="", *, store_id="", access=ACCESS_PUBLIC):
+    """Return the URL prefix files of a Blob store are served from.
 
     The store is identified by ``store_id`` (OIDC connections) or by the id
-    encoded in ``token`` (read-write token connections).
+    encoded in ``token`` (read-write token connections). The access mode picks
+    the hostname, because a private store is not served from the ``.public.``
+    host at all.
     """
     override = (override or "").strip().rstrip("/")
     if override:
         return override
-    store_id = normalize_store_id(store_id) or token_store_id(token)
-    return PUBLIC_URL_TEMPLATE.format(store_id=store_id) if store_id else ""
+    return blob_base_url(normalize_store_id(store_id) or token_store_id(token), access)
 
 
 def guess_content_type(name):
@@ -198,7 +240,7 @@ class BlobApiClient:
             "authorization": f"Bearer {self._bearer_token()}",
             "x-api-version": self.api_version,
             "x-vercel-blob-store-id": self.store_id,
-            "user-agent": "project-nexus/1.0 (+django)",
+            "user-agent": USER_AGENT,
         }
         headers.update(extra or {})
         return headers
@@ -286,18 +328,47 @@ class BlobApiClient:
         except ValueError:
             return {}
 
-    def download(self, url):
-        """Return the bytes of a public blob."""
-        request = Request(url, headers={"user-agent": "project-nexus/1.0 (+django)"})
+    def download(self, url, access=ACCESS_PUBLIC):
+        """Return the bytes of a blob, signing the read when the store needs it.
+
+        A private store serves its host only to a request carrying the store
+        credential, which is the same bearer token that signs an upload: an
+        OIDC identity token or the read-write token. Vercel's own client sends
+        it for public blobs too, so the header is added whenever a credential
+        can be resolved, and only its absence is fatal for a private read.
+        """
+        request = Request(url, headers=self._download_headers(access))
         try:
             with self._opener(request, timeout=self.timeout) as response:
                 return response.read()
         except HTTPError as exc:
             if exc.code == 404:
                 raise VercelBlobNotFound(f"No blob exists at {url}") from exc
+            if exc.code in (401, 403):
+                raise VercelBlobError(
+                    f"Reading {url} was refused (HTTP {exc.code}). The store serves this host "
+                    "only to a signed request, so the deployment's Blob credential is missing "
+                    "or does not cover it.",
+                    status=exc.code,
+                ) from exc
             raise _api_error(exc.code, _read_error_body(exc), "GET", url) from exc
         except URLError as exc:
             raise VercelBlobError(f"Could not download {url}: {exc.reason}") from exc
+
+    def _download_headers(self, access):
+        """Headers for a blob read: the agent plus the credential when there is one."""
+        headers = {"user-agent": USER_AGENT}
+        try:
+            token = self._bearer_token()
+        except VercelBlobError:
+            if normalize_access(access) == ACCESS_PRIVATE:
+                raise
+            # A public blob is readable anonymously, so a deployment with no
+            # OIDC token for this invocation still gets its bytes.
+            token = ""
+        if token:
+            headers["authorization"] = f"Bearer {token}"
+        return headers
 
 
 def _read_error_body(exc):
@@ -344,14 +415,15 @@ class VercelBlobStorage(Storage):
         oidc_token=None,
         access=DEFAULT_BLOB_ACCESS,
     ):
-        # A Blob store has an access mode of its own (public or private), and
-        # the API rejects an upload that asks for the other one. Reads work
-        # either way, so only writes need this.
-        self.access = access
+        # A Blob store has an access mode of its own (public or private) and
+        # the API rejects a write that asks for the other one. The mode also
+        # picks the hostname the store serves files from, and a private host
+        # only answers a signed request, so reads need it as well.
+        self.access = normalize_access(access)
         self.token = token
         self.store_id = normalize_store_id(store_id) or token_store_id(token)
         self.base_url = (
-            base_url or public_base_url(token, store_id=self.store_id)
+            base_url or public_base_url(token, store_id=self.store_id, access=self.access)
         ).rstrip("/")
         self.add_random_suffix = add_random_suffix
         self.cache_control_max_age = cache_control_max_age
@@ -397,7 +469,7 @@ class VercelBlobStorage(Storage):
 
     def _open(self, name, mode="rb"):
         try:
-            body = self._client.download(self.url(name))
+            body = self._client.download(self.url(name), self.access)
         except VercelBlobNotFound as exc:
             # Django's Storage contract is FileNotFoundError; the upload views
             # already treat OSError as a storage failure.

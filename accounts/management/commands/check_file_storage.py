@@ -109,8 +109,21 @@ class Command(BaseCommand):
         config = getattr(settings, "MEDIA_STORAGE", None)
         if self._provider == PROVIDER_VERCEL and config is not None:
             self.stdout.write(f"  blob store:   {config.blob_store_id or '(unknown)'}")
-            self.stdout.write(f"  public base:  {config.blob_public_url or '(not set)'}")
+            self.stdout.write(f"  access:       {config.blob_access}")
+            self.stdout.write(f"  base URL:     {config.blob_public_url or '(not set)'}")
             self.stdout.write(f"  auth:         {_auth_description(config)}")
+            # A private store's hostname refuses an anonymous request, so the
+            # site cannot link at it: the files are streamed by this application
+            # instead. Saying so in the build log is what keeps an image that
+            # 404s in the browser from being a mystery.
+            self.stdout.write(
+                "  served by:    "
+                + (
+                    "this application (a private store refuses anonymous reads)"
+                    if not config.is_publicly_readable
+                    else "the store's own hostname"
+                )
+            )
             if config.blob_token:
                 self.stdout.write(f"  token:        {_redact(config.blob_token)}")
         elif self._provider == PROVIDER_S3 and config is not None:

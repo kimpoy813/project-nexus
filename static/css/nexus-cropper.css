@@ -1,0 +1,162 @@
+/* NExUS image cropper — the dialog `static/js/nexus-image-cropper.js` builds.
+
+   The dialog is appended to <body>, outside `.nexus-shell`, so it carries its
+   own control styling rather than inheriting the shell-scoped `.nx-btn` rules.
+   Brand colours still come from the same tokens the rest of the system uses
+   (`templates/partials/_theme.html`), so an admin-selected palette reaches it. */
+
+.nx-crop-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.nx-crop-dialog[hidden] { display: none; }
+
+.nx-crop-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(15 23 42 / .62);
+}
+
+.nx-crop-panel {
+  position: relative;
+  width: min(30rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 24px 70px rgb(15 23 42 / .28);
+}
+
+.nx-crop-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--nexus-primary, #103b07);
+}
+
+.nx-crop-hint {
+  margin: .375rem 0 1rem;
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+/* The stage *is* the crop frame: whatever is clipped away is not exported, so
+   what the admin sees is exactly what the site will show. */
+.nx-crop-stage {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: .75rem;
+  background: #0f172a;
+  cursor: grab;
+  touch-action: none;  /* the drag is ours, not the page's */
+  user-select: none;
+}
+.nx-crop-stage.is-dragging { cursor: grabbing; }
+.nx-crop-stage canvas { display: block; }
+
+.nx-crop-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 2px solid rgb(255 255 255 / .9);
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / .25);
+}
+.nx-crop-guide[hidden] { display: none; }
+
+.nx-crop-controls {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+.nx-crop-zoom {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: .5rem;
+  font-size: .75rem;
+  font-weight: 600;
+  color: #475569;
+}
+.nx-crop-zoom input[type="range"] {
+  flex: 1;
+  min-width: 6rem;
+  accent-color: var(--nexus-primary, #103b07);
+}
+
+.nx-crop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+  margin-top: 1.25rem;
+}
+
+/* Buttons: the shell's `.nx-btn` rules do not reach here, so these repeat the
+   same sizes and colours instead of leaving a bare browser button. */
+.nx-crop-dialog .nx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: .5rem .9rem;
+  border-radius: .75rem;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nx-crop-dialog .nx-btn:focus-visible {
+  outline: 2px solid var(--nexus-primary, #103b07);
+  outline-offset: 2px;
+}
+.nx-crop-dialog .nx-btn--primary {
+  background: var(--nexus-primary, #103b07);
+  color: #fff;
+}
+.nx-crop-dialog .nx-btn--primary:hover { background: var(--nexus-primary-2, #1f5b12); }
+.nx-crop-dialog .nx-btn--secondary {
+  background: #fff;
+  border-color: #dce3e8;
+  color: #334155;
+}
+.nx-crop-dialog .nx-btn--secondary:hover { background: #f8fafc; }
+.nx-crop-dialog .nx-btn--compact { min-height: 2rem; padding: .25rem .6rem; font-size: .8125rem; }
+
+/* Stop the page behind the dialog from scrolling with the wheel zoom. */
+html.nx-crop-open, html.nx-crop-open body { overflow: hidden; }
+
+/* Feedback the templates render next to the input (both optional). */
+.nx-crop-preview {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  margin-top: .5rem;
+  object-fit: cover;
+  border-radius: 9999px;
+  border: 1px solid #dce3e8;
+  background: #f8fafc;
+}
+.nx-crop-preview[hidden] { display: none; }
+.nx-crop-status {
+  display: block;
+  margin-top: .375rem;
+  font-size: .75rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+.nx-crop-status:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-crop-panel { animation: none; }
+}

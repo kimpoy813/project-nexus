@@ -40,6 +40,24 @@ def make_user(username, role=Profile.ROLE_FACULTY, *, password=DEFAULT_PASSWORD,
     return User.objects.get(pk=user.pk)
 
 
+def tiny_image(name="photo.jpg", *, size=(64, 48), format="JPEG", color=(30, 120, 60)):
+    """A real, decodable image as an upload, for flows that validate photos.
+
+    Personnel photos are opened with Pillow on the way in
+    (``accounts.image_processing``), so a test that stands in for "the admin
+    chose a photo" has to send bytes that actually are one; a text file renamed
+    ``.jpg`` is now correctly rejected instead of stored.
+    """
+    from io import BytesIO
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", size, color).save(buffer, format=format)
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type=f"image/{format.lower()}")
+
+
 def make_client(user):
     """Return a ``Client`` already logged in as ``user``."""
     client = Client()
