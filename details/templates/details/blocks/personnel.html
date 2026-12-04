@@ -1,14 +1,23 @@
 {% comment %}
 Block: Extension Personnel (source key PERSONNEL).
-Context: section, data.personnel, data.personnel_tree, data.personnel_is_chart
+Context: section, data.personnel, data.personnel_groups
 
-Two renderings of the same people, and the office chooses between them by using
-the data rather than by flipping a setting:
+The team is listed in bands — Leadership, Chiefs, Coordinators, Staff — and each
+band is a heading with a rule beside it and that band's people underneath. A band
+nobody is in is not drawn at all, so a small office does not get four empty
+headings.
 
-* nobody reports to anybody yet — the grid of faces this section has always
-  shown, so a site that has not built its reporting line looks unchanged;
-* the first "Reports to" link — the organizational chart, drawn as nested lists
-  with CSS connector lines (details/blocks/_personnel_node.html).
+Inside a band the office still chooses the shape by using the data rather than
+by flipping a setting:
+
+* nobody in the band reports to anybody else in it — the grid of faces this
+  section has always shown, so a band with no reporting line looks unchanged;
+* a reporting line between two of its own people — the organizational chart,
+  drawn as nested lists with CSS connector lines
+  (details/blocks/_personnel_node.html).
+
+A person whose supervisor sits in another band heads their own band instead of
+being drawn with a connector that leads to nobody (details/hierarchy.py).
 
 `.nx-photo` (static/css/nexus-components.css) keeps a stored photo that cannot
 be fetched — a row imported without its file, a store that refuses anonymous
@@ -18,35 +27,48 @@ the initial avatar in the same box instead.
 {% include "details/blocks/_heading.html" %}
 
 <div class="mt-10">
-    {% if data.personnel_is_chart %}
-        {% comment %}A chart is as wide as its widest level, so on a narrow screen
-        it scrolls sideways inside its own box rather than squeezing the boxes
-        until the lines cross or pushing the page wider than the viewport.{% endcomment %}
-        <div class="nx-org-scroll" tabindex="0" role="group"
-             aria-label="Organizational chart of the extension personnel">
-            <ul class="nx-org">
-                {% for node in data.personnel_tree %}
-                    {% include "details/blocks/_personnel_node.html" %}
-                {% endfor %}
-            </ul>
-        </div>
-    {% elif data.personnel %}
-        <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-7">
-            {% for person in data.personnel %}
-            <div class="bg-white border border-gray-100 rounded-2xl p-7 text-center hover:border-primary transition duration-300 shadow-sm nx-panel">
-                <span class="nx-photo w-36 h-36 mx-auto mb-5 rounded-full border-4 border-primary text-5xl font-semibold text-primary"{% if not person.photo %} data-state="missing"{% endif %}>
-                    {% if person.photo %}
-                        {% comment %}Empty alt on purpose: the name is the card's own
-                        heading, so a failed load must not print it a second time in
-                        the picture's slot.{% endcomment %}
-                        <img src="{{ person.photo.url }}" alt="" width="144" height="144" loading="lazy"
-                             onerror="this.parentNode.setAttribute('data-state','missing')">
+    {% if data.personnel_groups %}
+        <div class="nx-groups">
+            {% for band in data.personnel_groups %}
+                <div class="nx-group">
+                    <h3 class="nx-group__title">
+                        <span>{{ band.label }}</span>
+                        <span class="nx-group__rule" aria-hidden="true"></span>
+                    </h3>
+                    {% if band.is_chart %}
+                        {% comment %}A chart is as wide as its widest level, so on a narrow screen
+                        it scrolls sideways inside its own box rather than squeezing the boxes
+                        until the lines cross or pushing the page wider than the viewport.{% endcomment %}
+                        <div class="nx-org-scroll" tabindex="0" role="group"
+                             aria-label="Organizational chart for {{ band.label }}">
+                            <ul class="nx-org">
+                                {% for node in band.tree %}
+                                    {% include "details/blocks/_personnel_node.html" %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-7" role="group"
+                             aria-label="{{ band.label }}">
+                            {% for person in band.people %}
+                            <div class="bg-white border border-gray-100 rounded-2xl p-7 text-center hover:border-primary transition duration-300 shadow-sm nx-panel">
+                                <span class="nx-photo w-36 h-36 mx-auto mb-5 rounded-full border-4 border-primary text-5xl font-semibold text-primary"{% if not person.photo %} data-state="missing"{% endif %}>
+                                    {% if person.photo %}
+                                        {% comment %}Empty alt on purpose: the name is the card's own
+                                        heading, so a failed load must not print it a second time in
+                                        the picture's slot.{% endcomment %}
+                                        <img src="{{ person.photo.url }}" alt="" width="144" height="144" loading="lazy"
+                                             onerror="this.parentNode.setAttribute('data-state','missing')">
+                                    {% endif %}
+                                    <span class="nx-photo__fallback" aria-hidden="true">{{ person.name|first|upper }}</span>
+                                </span>
+                                <h4 class="text-lg font-semibold text-gray-900">{{ person.name }}</h4>
+                                <p class="mt-1.5 text-sm text-primary font-medium leading-snug">{{ person.position }}</p>
+                            </div>
+                            {% endfor %}
+                        </div>
                     {% endif %}
-                    <span class="nx-photo__fallback" aria-hidden="true">{{ person.name|first|upper }}</span>
-                </span>
-                <h3 class="text-lg font-semibold text-gray-900">{{ person.name }}</h3>
-                <p class="mt-1.5 text-sm text-primary font-medium leading-snug">{{ person.position }}</p>
-            </div>
+                </div>
             {% endfor %}
         </div>
     {% else %}

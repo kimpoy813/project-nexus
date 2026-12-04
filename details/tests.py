@@ -5,6 +5,8 @@ View-level coverage of these models lives in ``accounts/tests/test_cms.py``;
 this file covers behaviour that belongs to the models themselves.
 """
 
+from importlib import import_module
+
 from django.test import TestCase
 
 from proposals.views.constants import THRUST_LIST
@@ -15,11 +17,14 @@ from .hierarchy import (
     SELF_MESSAGE,
     HierarchyError,
     admin_rows,
+    apply_group,
     assign_supervisor,
+    bands,
     build_forest,
     descendant_ids,
     flatten_forest,
-    has_hierarchy,
+    group_rows,
+    has_hierarchy_inside,
     move_within_siblings,
     supervisor_choices,
     validate_supervisor,
@@ -251,8 +256,18 @@ class PersonnelHierarchyTests(TestCase):
         self.assertEqual(self.names(forest), ["Carla Lim"])
 
     def test_the_chart_switch_turns_on_with_the_first_link(self):
-        self.assertFalse(has_hierarchy([Personnel(name="A"), Personnel(name="B")]))
-        self.assertTrue(has_hierarchy(list(Personnel.objects.all())))
+        self.assertFalse(has_hierarchy_inside([Personnel(name="A"), Personnel(name="B")]))
+        self.assertTrue(has_hierarchy_inside(list(Personnel.objects.all())))
+
+    def test_a_link_that_leaves_the_set_does_not_turn_the_chart_on(self):
+        """Only a line between two people who are both listed draws the chart.
+
+        Carla reports to Ben, who is not in the list: a supervisor deleted, or cut
+        off by a section's limit. She is still on the page, at the top of her own
+        band, and there is no connector to draw to somebody who is not there.
+        """
+        self.assertFalse(has_hierarchy_inside([self.carla]))
+        self.assertTrue(has_hierarchy_inside([self.ben, self.carla]))
 
     def test_levels_are_ordered_the_way_the_admin_arranged_them(self):
         zoe = Personnel.objects.create(name="Zoe", position="Staff", photo="", supervisor=self.ana)
@@ -447,3 +462,269 @@ class PersonnelHierarchyTests(TestCase):
         Personnel.objects.all().delete()
 
         self.assertEqual(admin_rows(), [])
+
+
+class PersonnelBandTests(TestCase):
+    """The bands the public section lists people under.
+
+    A band is chosen on the person's own form rather than read off their title,
+    so these cover the rules behind the choice: the order the bands read in, a
+    band nobody is in, a reporting line that crosses from one band into another,
+    and a posted value that is not one of the four.
+    """
+
+    def setUp(self):
+        self.vp = Personnel.objects.create(
+            name="Jocelyn Absolor", position="Vice President", photo="",
+            group=Personnel.Group.LEADERSHIP,
+        )
+        self.director = Personnel.objects.create(
+            name="Rose Detran", position="Director for Extension", photo="",
+            group=Personnel.Group.LEADERSHIP, supervisor=self.vp,
+        )
+        # Reports across bands on purpose: the director is in Leadership, so this
+        # is the case where a connector would lead to somebody not in the band.
+        self.chief = Personnel.objects.create(
+            name="Bea Salazar", position="Chief, Training", photo="",
+            group=Personnel.Group.CHIEFS, supervisor=self.director,
+        )
+        self.coordinator = Personnel.objects.create(
+            name="Carlo Tan", position="Campus Coordinator", photo="",
+            group=Personnel.Group.COORDINATORS,
+        )
+        self.staff = Personnel.objects.create(
+            name="Dana Reyes", position="Project Staff", photo="",
+            group=Personnel.Group.STAFF,
+        )
+
+    def roster(self):
+        """The people still in the roster, so a test that deletes one sees it go.
+
+        Handed over as a list rather than a queryset: `bands` keeps the order it
+        is given, and the section is fed a sliced list the same way.
+        """
+        return [person for person in (self.vp, self.director, self.chief,
+                                      self.coordinator, self.staff) if person]
+
+    def band(self, key, people=None):
+        for found in bands(self.roster() if people is None else people):
+            if found["key"] == key:
+                return found
+        return None
+
+    def labels(self, people=None):
+        return [found["label"] for found in bands(self.roster() if people is None else people)]
+
+    # ------------------------------------------------------------------ order
+
+    def test_the_bands_read_in_the_order_the_section_draws_them(self):
+        self.assertEqual(self.labels(), ["Leadership", "Chiefs", "Coordinators", "Staff"])
+        self.assertEqual(
+            [found["key"] for found in bands(self.roster())],
+            ["leadership", "chiefs", "coordinators", "staff"],
+        )
+
+    def test_the_bands_read_in_that_order_however_the_roster_is_handed_over(self):
+        """Leadership first is the band's place in the page, not the row's."""
+        shuffled = [self.staff, self.coordinator, self.chief, self.director, self.vp]
+
+        self.assertEqual(self.labels(shuffled), ["Leadership", "Chiefs", "Coordinators", "Staff"])
+
+    def test_a_band_nobody_is_in_is_not_listed(self):
+        self.coordinator.delete()
+        self.coordinator = None
+
+        self.assertEqual(self.labels(), ["Leadership", "Chiefs", "Staff"])
+        self.assertIsNone(self.band("coordinators"))
+
+    # ------------------------------------------------------------ chart shape
+
+    def test_a_band_draws_a_chart_only_when_its_own_line_is_in_it(self):
+        self.assertTrue(self.band("leadership")["is_chart"], "the director reports to the VP")
+        self.assertFalse(self.band("chiefs")["is_chart"], "one chief, nobody below her")
+        self.assertFalse(self.band("staff")["is_chart"])
+
+    def test_a_line_into_another_band_heads_this_one_instead_of_dangling(self):
+        chiefs = self.band("chiefs")
+
+        self.assertEqual([node.person.name for node in chiefs["tree"]], ["Bea Salazar"])
+        self.assertEqual(chiefs["tree"][0].depth, 0)
+        self.assertEqual([node.person.name for node in chiefs["tree"][0].children], [])
+
+    def test_the_line_still_draws_inside_a_band_that_has_one_of_its_own(self):
+        second_chief = Personnel.objects.create(
+            name="Nilo Cruz", position="Chief, Finance", photo="",
+            group=Personnel.Group.CHIEFS, supervisor=self.chief,
+        )
+
+        chiefs = self.band("chiefs", [self.chief, second_chief])
+
+        self.assertTrue(chiefs["is_chart"])
+        self.assertEqual([node.person.name for node in chiefs["tree"]], ["Bea Salazar"])
+        self.assertEqual(
+            [node.person.name for node in chiefs["tree"][0].children], ["Nilo Cruz"]
+        )
+
+    def test_banding_never_takes_anybody_off_the_page(self):
+        listed = [person.name for found in bands(self.roster()) for person in found["people"]]
+
+        self.assertEqual(len(listed), Personnel.objects.count())
+        self.assertEqual(
+            sorted(listed), sorted(person.name for person in Personnel.objects.all())
+        )
+
+    def test_a_band_that_is_not_one_of_the_four_falls_into_staff(self):
+        """A row written before the field existed, or a value somebody blanked,
+        is still somebody's name on the page — it joins the default band rather
+        than being dropped for not matching a choice."""
+        self.coordinator.group = "board of trustees"
+        self.chief.group = ""
+
+        listed = bands([self.coordinator, self.chief])
+
+        self.assertEqual([found["key"] for found in listed], ["staff"])
+        self.assertEqual(
+            sorted(person.name for person in listed[0]["people"]),
+            ["Bea Salazar", "Carlo Tan"],
+        )
+
+    # ------------------------------------------------------------- admin rows
+
+    def test_the_admin_rows_split_into_the_same_bands_in_the_same_order(self):
+        grouped = group_rows(admin_rows())
+
+        self.assertEqual([band["label"] for band in grouped], self.labels())
+        self.assertEqual([band["key"] for band in grouped], ["leadership", "chiefs",
+                                                             "coordinators", "staff"])
+
+    def test_a_grouped_row_still_carries_what_the_table_renders(self):
+        leadership = group_rows(admin_rows())[0]
+
+        self.assertEqual(
+            [(row["person"].name, row["depth"]) for row in leadership["rows"]],
+            [("Jocelyn Absolor", 0), ("Rose Detran", 1)],
+        )
+        self.assertFalse(leadership["rows"][0]["can_move_left"], "alone at the top")
+        self.assertEqual(leadership["rows"][1]["supervisor"], self.vp)
+
+    def test_grouping_an_empty_roster_gives_no_bands_at_all(self):
+        Personnel.objects.all().delete()
+
+        self.assertEqual(group_rows(admin_rows()), [])
+        self.assertEqual(bands([]), [])
+
+    # ------------------------------------------------------- a posted choice
+
+    def test_a_person_nobody_has_classified_starts_in_staff(self):
+        """The default is the bottom band on purpose: a forgotten choice costs
+        somebody the top of the section rather than giving a new joiner it."""
+        joiner = Personnel.objects.create(name="New Joiner", position="Assistant", photo="")
+
+        self.assertEqual(joiner.group, Personnel.Group.STAFF)
+        listed = bands(list(Personnel.objects.all()))
+        self.assertEqual(listed[-1]["label"], "Staff")
+        self.assertIn(joiner.name, [person.name for person in listed[-1]["people"]])
+
+    def test_a_posted_band_is_the_band_the_person_is_listed_under(self):
+        label = apply_group(self.staff, "chiefs")
+
+        self.assertEqual(label, "Chiefs")
+        self.assertEqual(self.staff.group, Personnel.Group.CHIEFS)
+
+    def test_a_posted_value_that_is_not_a_band_leaves_the_person_where_they_are(self):
+        for posted in ("board", "", "  ", None, "STAFF"):
+            with self.subTest(posted=posted):
+                self.assertEqual(apply_group(self.coordinator, posted), "")
+                self.assertEqual(
+                    self.coordinator.group, Personnel.Group.COORDINATORS,
+                    "a stale or hand-made post does not move anybody by accident",
+                )
+
+
+class _RosterApps:
+    """The migration's ``apps``, pointed at the real model.
+
+    The data step only ever asks for ``details.Personnel``, so this is enough to
+    run it against the test database instead of re-implementing what it does.
+    """
+
+    def get_model(self, app_label, model_name):
+        assert (app_label, model_name) == ("details", "Personnel")
+        return Personnel
+
+
+class PersonnelBandMigrationTests(TestCase):
+    """What the migration that adds the field does to the roster already there.
+
+    Those rows are on the public page, so the second step reads each title once
+    and puts it in the band the title names. It is a starting point: from there
+    the band is whatever the office picked, which is why nothing at runtime reads
+    titles again.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.migration = import_module("details.migrations.0060_personnel_group")
+
+    def test_a_title_is_read_into_the_band_it_names(self):
+        cases = (
+            ("Chief of Staff", "chiefs"),
+            ("Chief, Training and Development", "chiefs"),
+            ("Campus Coordinator", "coordinators"),
+            ("Extension Program Coordinator", "coordinators"),
+            ("Vice President for Research, Development, and Extension", "leadership"),
+            ("Director for Extension", "leadership"),
+            ("Dean, College of Agriculture", "leadership"),
+            ("Chancellor", "leadership"),
+            ("Head, Livestock Unit", "leadership"),
+            ("Project Staff", "staff"),
+            ("Research Associate", "staff"),
+            ("", "staff"),
+            (None, "staff"),
+        )
+        for title, expected in cases:
+            with self.subTest(title=title):
+                self.assertEqual(self.migration.band_for_title(title), expected)
+
+    def test_the_specific_band_wins_when_a_title_names_two(self):
+        """Read in order, so a title that names two bands lands in the specific
+        one rather than in Leadership, which would otherwise swallow the section:
+        a chief who coordinates is a chief, and a coordinator who answers to a
+        director is a coordinator."""
+        self.assertEqual(self.migration.band_for_title("Chief Coordinator"), "chiefs")
+        self.assertEqual(self.migration.band_for_title("Chief of Staff"), "chiefs")
+        self.assertEqual(
+            self.migration.band_for_title("Coordinator to the Director"), "coordinators"
+        )
+
+    def test_the_roster_already_in_the_table_is_banded_by_its_titles(self):
+        Personnel.objects.create(
+            name="Jocelyn Absolor",
+            position="Vice President for Research, Development, and Extension", photo="",
+        )
+        Personnel.objects.create(name="Bea Salazar", position="Chief, Training", photo="")
+        Personnel.objects.create(name="Carlo Tan", position="Campus Coordinator", photo="")
+        Personnel.objects.create(name="Dana Reyes", position="Research Associate", photo="")
+
+        self.migration.band_the_existing_roster(_RosterApps(), None)
+
+        self.assertEqual(
+            dict(Personnel.objects.values_list("name", "group")),
+            {
+                "Jocelyn Absolor": "leadership",
+                "Bea Salazar": "chiefs",
+                "Carlo Tan": "coordinators",
+                "Dana Reyes": "staff",
+            },
+        )
+
+    def test_reversing_the_migration_puts_everybody_back_in_the_default_band(self):
+        Personnel.objects.create(
+            name="Bea Salazar", position="Chief, Training", photo="",
+            group=Personnel.Group.CHIEFS,
+        )
+
+        self.migration.unband(_RosterApps(), None)
+
+        self.assertEqual(list(Personnel.objects.values_list("group", flat=True)), ["staff"])

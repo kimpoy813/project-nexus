@@ -22,6 +22,25 @@
         <input name="email" id="personnel-email" value="{{ person.email|default:'' }}" class="w-full border rounded-lg p-2">
         </div>
 
+        {% comment %}The band this person is listed under on the public page. Four
+        fixed bands rather than a free-text label, so the section cannot grow a
+        band per spelling of the same word; details/hierarchy.py draws each one
+        with its own heading, and a band nobody is in is not drawn at all.{% endcomment %}
+        {% with selected_group=person.group|default:"staff" %}
+        <div>
+        <label class="block text-sm font-medium mb-1" for="personnel-group">Group</label>
+        <select name="group" id="personnel-group" class="w-full border rounded-lg p-2">
+            {% for value, label in group_choices %}
+                <option value="{{ value }}"{% if selected_group == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <p class="text-xs text-gray-500 mt-2">
+            The heading this person is listed under on the public page, in the order
+            Leadership, Chiefs, Coordinators, Staff. New people start in Staff.
+        </p>
+        </div>
+        {% endwith %}
+
         {% comment %}The reporting line: one supervisor each, which is what the
         public section draws as an organizational chart. The options are built by
         details/hierarchy.py with this person and everyone below them left out, so

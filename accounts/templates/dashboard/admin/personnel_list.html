@@ -1,11 +1,12 @@
 {% extends "dashboard/dashboard_base.html" %}
 {% block content %}
 {% comment %}
-The roster in chart order: each person sits under the one they report to, and
-indented by how deep they are, so this table reads the way the public
-organizational chart does. `personnel` is a list of rows from
-details/hierarchy.py — person, depth, the options that would not close a loop,
-and whether the move buttons have anywhere left to go.
+The roster in the bands the public section draws, and inside a band in chart
+order: each person sits under the one they report to, and indented by how deep
+they are, so this table reads the way the page does. `personnel_bands` is
+details/hierarchy.py's own split of `personnel` — rows carrying the person,
+their depth, the options that would not close a loop, and whether the move
+buttons have anywhere left to go.
 {% endcomment %}
 <div class="nx-page py-6">
     <div class="flex items-center justify-between mb-6 nx-page-header">
@@ -20,9 +21,10 @@ and whether the move buttons have anywhere left to go.
     <div class="bg-white border rounded-xl overflow-hidden nx-panel">
         <table class="min-w-full nx-table">
         <caption class="px-3 py-2 text-left text-xs text-gray-500 bg-gray-50 border-b">
-            Rows follow the organizational chart: top of a branch first, then the
-            people who report to them, left to right. Move a row to move that box
-            in the chart.
+            Rows are grouped the way the public page groups them, and inside a
+            group they follow the organizational chart: top of a branch first,
+            then the people who report to them, left to right. Move a row to move
+            that box in the chart; a group is changed on the person's own form.
         </caption>
         <thead class="bg-gray-50">
             <tr>
@@ -35,7 +37,17 @@ and whether the move buttons have anywhere left to go.
             </tr>
         </thead>
         <tbody>
-            {% for row in personnel %}
+            {% for band in personnel_bands %}
+            {% comment %}The band heading, spanning the table: this is the
+            separator the public section draws as a heading and a rule, kept in
+            the same place so the list predicts the page.{% endcomment %}
+            <tr>
+                <th scope="colgroup" colspan="6"
+                    class="px-3 py-2 border-t bg-primary/5 text-left text-xs font-bold uppercase tracking-wide text-primary">
+                    {{ band.label }}
+                </th>
+            </tr>
+            {% for row in band.rows %}
             <tr class="border-t">
             {% comment %}The stored photo, at the shape the public page uses.
             `.nx-photo` falls back to the initial when the file cannot be
@@ -117,6 +129,7 @@ and whether the move buttons have anywhere left to go.
                 </div>
             </td>
             </tr>
+            {% endfor %}
             {% empty %}
             <tr><td class="p-6 text-gray-500" colspan="6">No personnel yet.</td></tr>
             {% endfor %}
