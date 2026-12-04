@@ -522,7 +522,7 @@ button.is-busy {
 .nexus-shell .nx-org {
   /* One place to change the whole chart's line colour and level spacing. */
   --nx-org-line: #cbd5e1;
-  --nx-org-drop: 1.75rem;
+  --nx-org-drop: 2.25rem;
   display: flex;
   justify-content: center;
   min-width: max-content;
@@ -589,13 +589,16 @@ button.is-busy {
   border-left: 2px solid var(--nx-org-line);
 }
 
+/* Sized for a face, not an avatar: this section is how a visitor learns who
+   runs a programme, so the photo is the largest thing in the box and the name
+   and title are readable from the back of a room. */
 .nexus-shell .nx-org__card {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: .375rem;
-  width: 10rem;
-  padding: .875rem .75rem;
+  gap: .5rem;
+  width: 14rem;
+  padding: 1.25rem 1rem 1.375rem;
   border: 1px solid var(--nx-component-border);
   border-radius: .875rem;
   background: #fff;
@@ -611,20 +614,20 @@ button.is-busy {
   border-color: rgb(var(--nexus-primary-rgb) / .45);
   box-shadow: 0 4px 14px rgb(var(--nexus-primary-rgb) / .12);
 }
-.nexus-shell .nx-org__photo { width: 4rem; height: 4rem; }
+.nexus-shell .nx-org__photo { width: 7.5rem; height: 7.5rem; }
 .nexus-shell .nx-org__name {
   margin: 0;
-  font-size: .8125rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 650;
   line-height: 1.3;
   color: #0f172a;
   overflow-wrap: anywhere;
 }
 .nexus-shell .nx-org__role {
   margin: 0;
-  font-size: .75rem;
+  font-size: .875rem;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.35;
   color: rgb(var(--nexus-primary-rgb));
   overflow-wrap: anywhere;
 }
@@ -632,12 +635,12 @@ button.is-busy {
 /* A phone: tighter boxes and shorter drops, so a small team fits without
    scrolling and a large one scrolls a shorter distance. */
 @media (max-width: 40rem) {
-  .nexus-shell .nx-org { --nx-org-drop: 1.25rem; }
+  .nexus-shell .nx-org { --nx-org-drop: 1.5rem; }
   .nexus-shell .nx-org__branch { padding-left: .25rem; padding-right: .25rem; }
-  .nexus-shell .nx-org__card { width: 8rem; padding: .75rem .5rem; }
-  .nexus-shell .nx-org__photo { width: 3rem; height: 3rem; }
-  .nexus-shell .nx-org__name { font-size: .75rem; }
-  .nexus-shell .nx-org__role { font-size: .6875rem; }
+  .nexus-shell .nx-org__card { width: 10.5rem; padding: 1rem .625rem 1.125rem; }
+  .nexus-shell .nx-org__photo { width: 5rem; height: 5rem; }
+  .nexus-shell .nx-org__name { font-size: .875rem; }
+  .nexus-shell .nx-org__role { font-size: .75rem; }
 }
 
 /* The admin's own lists, indented by depth so a branch reads as a branch.

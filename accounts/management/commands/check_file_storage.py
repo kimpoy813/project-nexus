@@ -280,6 +280,14 @@ class Command(BaseCommand):
             self._warn("The storage backend returned no public URL for the test object.")
             return 0
 
+        if "://" not in public_url:
+            # A relative link means the application serves the file itself, which
+            # is what a private Blob store needs: there is no provider URL to
+            # fetch from here, so the check that matters is that the backend can
+            # read the bytes back — that is exactly what the view does per
+            # request, signing the read with the store credential.
+            return self._check_app_served_file(storage, stored_name, public_url)
+
         status = _fetch_status(public_url)
         if status == 200:
             self._ok(f"Public download works: {public_url}")
@@ -294,6 +302,21 @@ class Command(BaseCommand):
             "that the public base URL matches it."
         )
         return 1
+
+    def _check_app_served_file(self, storage, stored_name, public_url):
+        """Confirm a file the application streams can actually be read back."""
+        try:
+            with storage.open(stored_name, "rb") as handle:
+                size = len(handle.read())
+        except Exception as exc:  # provider failures are surfaced to the caller
+            self._report_exception("Reading the stored file back failed", exc)
+            self.stdout.write(
+                f"         -> {public_url} would serve nothing. The application signs this read "
+                "itself, so the cause is the store credential or the pathname, not the link."
+            )
+            return 1
+        self._ok(f"Streamed by the application at {public_url} ({size} bytes read back).")
+        return 0
 
 
 def _auth_description(config):

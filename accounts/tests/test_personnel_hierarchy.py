@@ -401,7 +401,7 @@ class PublicChartTests(TeamMixin, TestCase):
         html = self.section()
 
         self.assertNotIn("nx-org", html)
-        self.assertIn("md:grid-cols-4", html)
+        self.assertIn("nx-photo", html, "still the grid of faces, photos and all")
         self.assertIn("Ana Cruz", html)
 
     def test_the_first_link_turns_the_section_into_a_chart(self):
@@ -409,7 +409,7 @@ class PublicChartTests(TeamMixin, TestCase):
 
         self.assertIn('class="nx-org"', html)
         self.assertIn("nx-org-scroll", html)
-        self.assertNotIn("md:grid-cols-4", html, "the grid is not rendered as well")
+        self.assertNotIn('<div class="grid', html, "the grid is not rendered as well")
 
     def test_the_chart_has_one_box_per_person_and_nests_the_levels(self):
         html = self.section()
