@@ -469,7 +469,7 @@ class VercelBlobStorage(Storage):
 
     def _open(self, name, mode="rb"):
         try:
-            body = self._client.download(self.url(name), self.access)
+            body = self._client.download(self._url(name), self.access)
         except VercelBlobNotFound as exc:
             # Django's Storage contract is FileNotFoundError; the upload views
             # already treat OSError as a storage failure.
@@ -478,18 +478,45 @@ class VercelBlobStorage(Storage):
 
     def delete(self, name):
         try:
-            self._client.delete(self.url(name))
+            self._client.delete(self._url(name))
         except VercelBlobNotFound:
             return
 
     def exists(self, name):
-        return bool(self._client.head(self.url(name)))
+        return bool(self._client.head(self._url(name)))
 
     def url(self, name):
+        """The address a browser can load this file from.
+
+        A public store answers anyone at its own host, so the link points there.
+        A private store only answers a request signed with the store credential,
+        and a visitor's browser cannot sign one — an ``<img src>`` pointed at the
+        private host is a 401, which is how the home page came to show initials
+        where the personnel photos were. So when the store is private and the
+        application is the one serving media (``MEDIA_SERVED_BY_APP``, which
+        ``conf/settings.py`` sets for exactly this configuration), the link is
+        the ``MEDIA_URL`` path that ``conf/media_views.py`` answers by signing
+        the read itself.
+
+        Callers inside this class talk to the Blob API rather than to a browser
+        and use :meth:`_url`, which is the store's own address in either mode.
+        """
+        if self.access == ACCESS_PRIVATE and self._media_served_by_app():
+            from django.conf import settings
+
+            prefix = str(settings.MEDIA_URL or "/media/").rstrip("/")
+            return f"{prefix}/{quote(str(name).lstrip('/'))}"
         return self._url(name)
 
+    @staticmethod
+    def _media_served_by_app():
+        """Whether this application answers ``MEDIA_URL`` requests itself."""
+        from django.conf import settings
+
+        return bool(getattr(settings, "MEDIA_SERVED_BY_APP", False))
+
     def size(self, name):
-        metadata = self._client.head(self.url(name))
+        metadata = self._client.head(self._url(name))
         if metadata is None:
             raise VercelBlobNotFound(f"No blob exists at {name}")
         return int(metadata.get("size") or 0)
@@ -497,7 +524,7 @@ class VercelBlobStorage(Storage):
     def get_modified_time(self, name):
         from datetime import datetime, timezone
 
-        metadata = self._client.head(self.url(name))
+        metadata = self._client.head(self._url(name))
         uploaded = (metadata or {}).get("uploadedAt")
         if not uploaded:
             raise VercelBlobNotFound(f"No blob exists at {name}")

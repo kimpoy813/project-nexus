@@ -13,10 +13,11 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.http import Http404, HttpResponseNotAllowed
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.urls import clear_url_caches
+from django.urls import clear_url_caches, reverse
 
 import conf.urls
 from conf.media_views import CACHE_CONTROL, serve_uploaded_file, stored_name
+from details.models import Personnel
 
 
 class StoredNameTests(SimpleTestCase):
@@ -99,3 +100,103 @@ class MediaRouteTests(SimpleTestCase):
 
     def test_a_store_that_answers_browsers_does_not(self):
         self.assertNotIn("media/<path:name>", self.patterns(False))
+
+
+class EmittedLinkTests(TestCase):
+    """The other half of streaming: the link the markup hands the browser.
+
+    Answering ``/media/`` fixes nothing on its own — a page that still points an
+    ``<img>`` at the private host shows the fallback initial where a face
+    belongs, which is what the live home page did. ``Personnel.photo.url`` comes
+    from the storage backend, and the backend returned its own hostname whatever
+    the store's access mode. These render the real page under the configuration
+    production runs (``BLOB_ACCESS=private``, the application streaming) and read
+    the ``src`` it produced.
+    """
+
+    #: Production's storage configuration. No file is ever written or fetched
+    #: through it here: a ``FileField`` handed a name links it without touching
+    #: the store, and ``url()`` is pure string building.
+    PRIVATE_STORAGES = {
+        "default": {
+            "BACKEND": "conf.blob_storage.VercelBlobStorage",
+            "OPTIONS": {
+                "token": "vercel_blob_rw_store1234567890_secretvalue",
+                "store_id": "store_izVIuzwe8eZ1hCox",
+                "access": "private",
+            },
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+
+    def setUp(self):
+        self.person = Personnel.objects.create(
+            name="Jocelyn S. Absolor",
+            position="Vice President for Research, Development, and Extension",
+            photo="personnel/jocelyn-4f2a9c.jpg",
+        )
+
+    def personnel_section(self):
+        """The rendered section a visitor is sent, and nothing else."""
+        with override_settings(
+            STORAGES=self.PRIVATE_STORAGES,
+            MEDIA_URL="/media/",
+            MEDIA_SERVED_BY_APP=True,
+        ):
+            response = self.client.get(reverse("details_page"))
+
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        start = html.index('id="personnel"')
+        return html[start:html.index("</section>", start)]
+
+    def test_the_grid_links_a_photo_at_the_route_that_streams_it(self):
+        html = self.personnel_section()
+
+        self.assertIn('<img src="/media/personnel/jocelyn-4f2a9c.jpg"', html)
+        self.assertNotIn("private.blob.vercel-storage.com", html)
+
+    def test_the_chart_links_a_photo_the_same_way(self):
+        Personnel.objects.create(
+            name="Rose Marie C. Detran",
+            position="Director for Extension",
+            photo="personnel/rose-9g7jx.jpg",
+            supervisor=self.person,
+        )
+
+        html = self.personnel_section()
+
+        self.assertIn('class="nx-org"', html, "one reporting line makes it a chart")
+        self.assertIn('<img src="/media/personnel/jocelyn-4f2a9c.jpg"', html)
+        self.assertIn('<img src="/media/personnel/rose-9g7jx.jpg"', html)
+        self.assertNotIn("blob.vercel-storage.com", html)
+
+    def test_a_public_store_still_links_at_the_store_itself(self):
+        """Streaming is for a store that refuses browsers; a public one answers
+        them directly and the CDN edge is a better place for the bytes."""
+        # No store_id here: the host is derived from the token, so the expected
+        # link below is the one the backend builds rather than a spelling of it.
+        public_base = "https://store1234567890.public.blob.vercel-storage.com"
+        storages = {
+            "default": {
+                "BACKEND": "conf.blob_storage.VercelBlobStorage",
+                "OPTIONS": {
+                    "token": "vercel_blob_rw_store1234567890_secretvalue",
+                    "access": "public",
+                },
+            },
+            "staticfiles": self.PRIVATE_STORAGES["staticfiles"],
+        }
+
+        with override_settings(
+            STORAGES=storages,
+            MEDIA_URL=f"{public_base}/",
+            MEDIA_SERVED_BY_APP=False,
+        ):
+            response = self.client.get(reverse("details_page"))
+
+        html = response.content.decode()
+        self.assertIn(f'src="{public_base}/personnel/jocelyn-4f2a9c.jpg"', html)
+        self.assertNotIn('src="/media/', html)

@@ -11,7 +11,7 @@ from io import BytesIO
 from urllib.error import HTTPError
 
 from django.core.files.base import ContentFile
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 
 from conf.blob_storage import (
     ACCESS_PRIVATE,
@@ -398,9 +398,59 @@ class PrivateStoreTests(SimpleTestCase):
         return VercelBlobStorage(token=TOKEN, client=client, **options), opener
 
     def test_the_url_uses_the_private_host(self):
+        """Nothing streams the bytes here, so the store's own host is the only
+        address to hand out — inventing a ``/media/`` link would be a dead one."""
         storage, _opener = self.storage()
 
-        self.assertEqual(storage.url("personnel/ana.jpg"), f"{PRIVATE_BASE}/personnel/ana.jpg")
+        with override_settings(MEDIA_SERVED_BY_APP=False):
+            link = storage.url("personnel/ana.jpg")
+
+        self.assertEqual(link, f"{PRIVATE_BASE}/personnel/ana.jpg")
+
+    def test_a_browser_link_points_at_the_app_that_signs_the_read(self):
+        """The configuration the live site actually runs: ``BLOB_ACCESS=private``
+        with the application streaming media. A private host answers only a
+        signed request, so an ``<img src>`` pointed at it is a 401 and the browser
+        paints the fallback initial where a face belongs."""
+        storage, _opener = self.storage()
+
+        with override_settings(MEDIA_SERVED_BY_APP=True, MEDIA_URL="/media/"):
+            link = storage.url("personnel/ana-cruz-4f2a9c.jpg")
+
+        self.assertEqual(link, "/media/personnel/ana-cruz-4f2a9c.jpg")
+
+    def test_the_streamed_link_quotes_a_name_that_needs_it(self):
+        storage, _opener = self.storage()
+
+        with override_settings(MEDIA_SERVED_BY_APP=True, MEDIA_URL="/media/"):
+            link = storage.url("personnel/a b.jpg")
+
+        self.assertEqual(link, "/media/personnel/a%20b.jpg")
+
+    def test_a_public_store_never_routes_through_the_app(self):
+        """A public host answers anyone, so streaming it would only spend a
+        function invocation on a request the store was about to serve anyway."""
+        storage, _opener = self.storage(access=ACCESS_PUBLIC)
+
+        with override_settings(MEDIA_SERVED_BY_APP=True, MEDIA_URL="/media/"):
+            link = storage.url("personnel/ana.jpg")
+
+        self.assertEqual(link, f"{PUBLIC_BASE}/personnel/ana.jpg")
+
+    def test_the_api_still_uses_the_private_host_while_browsers_get_the_streamed_link(self):
+        """Reading, deleting and measuring a blob are conversations with the
+        store, not with a browser: they must keep using the private host, or
+        every one of them would ask ``/media/`` for bytes it does not have."""
+        storage, opener = self.storage(FakeResponse(200, b"jpeg bytes"))
+
+        with override_settings(MEDIA_SERVED_BY_APP=True, MEDIA_URL="/media/"):
+            self.assertEqual(storage.url("personnel/ana.jpg"), "/media/personnel/ana.jpg")
+            with storage.open("personnel/ana.jpg") as handle:
+                self.assertEqual(handle.read(), b"jpeg bytes")
+
+        request, _timeout = opener.requests[0]
+        self.assertEqual(request.full_url, f"{PRIVATE_BASE}/personnel/ana.jpg")
+        self.assertEqual(request.get_header("Authorization"), f"Bearer {TOKEN}")
 
     def test_a_public_store_keeps_the_public_host(self):
         storage, _opener = self.storage(access=ACCESS_PUBLIC)
