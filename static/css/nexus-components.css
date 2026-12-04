@@ -643,6 +643,50 @@ button.is-busy {
   .nexus-shell .nx-org__role { font-size: .75rem; }
 }
 
+/* Bands of the team, each a heading and the rule that separates it.
+
+   Markup: <div class="nx-groups"><div class="nx-group">
+             <h3 class="nx-group__title"><span>Leadership</span>
+               <span class="nx-group__rule"></span></h3>
+             …that band's chart or grid…</div></div>
+
+   The rule is the separator the section reads by: it runs from the label to the
+   edge of the column and fades out, so a band boundary is visible without
+   putting a box around every group. */
+.nexus-shell .nx-groups { display: grid; gap: 2.75rem; }
+.nexus-shell .nx-group__title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: rgb(var(--nexus-primary-rgb));
+}
+.nexus-shell .nx-group__rule {
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    rgb(var(--nexus-primary-rgb) / .35),
+    rgb(var(--nexus-primary-rgb) / 0)
+  );
+}
+
+/* A phone: the bands sit closer together and the label stays legible without
+   pushing its rule off the screen. */
+@media (max-width: 40rem) {
+  .nexus-shell .nx-groups { gap: 2rem; }
+  .nexus-shell .nx-group__title {
+    gap: .75rem;
+    margin-bottom: 1.125rem;
+    font-size: .75rem;
+  }
+}
+
 /* The admin's own lists, indented by depth so a branch reads as a branch.
 
    The view measures how many levels below the top a person sits

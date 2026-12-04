@@ -18,7 +18,9 @@ from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 from details.hierarchy import (
     admin_rows,
+    apply_group,
     assign_supervisor,
+    group_rows,
     move_within_siblings,
     supervisor_choices,
 )
@@ -251,10 +253,13 @@ def personnel_list(request):
 
     `admin_rows` reads the reporting line once and returns what the table needs:
     how deep each person sits, who they may report to without closing a loop,
-    and whether the move buttons have anywhere left to go.
+    and whether the move buttons have anywhere left to go. `group_rows` splits
+    the same rows into the bands the public section draws, so the list an admin
+    reads is the list a visitor gets.
     """
+    rows = admin_rows()
     return render(request, "dashboard/admin/personnel_list.html", {
-        "personnel": admin_rows(),
+        "personnel_bands": group_rows(rows),
         "supervisor_choices": supervisor_choices(),
     })
 
@@ -270,9 +275,14 @@ def personnel_create(request):
         supervisor, supervisor_error = assign_supervisor(request.POST.get("supervisor"))
 
         if name and position and photo and not supervisor_error:
-            Personnel.objects.create(
+            person = Personnel(
                 name=name, position=position, email=email, photo=photo, supervisor=supervisor
             )
+            # A posted value that is not one of the four bands leaves the person
+            # in the band the model defaults to, rather than moving them
+            # somewhere nobody chose.
+            apply_group(person, request.POST.get("group"))
+            person.save()
             messages.success(request, f'Personnel "{name}" added successfully!')
             return redirect("personnel_list")
 
@@ -283,6 +293,7 @@ def personnel_create(request):
 
     return render(request, "dashboard/admin/personnel_form.html", {
         "supervisor_choices": supervisor_choices(),
+        "group_choices": Personnel.Group.choices,
     })
 
 
@@ -295,6 +306,7 @@ def personnel_edit(request, pk):
         person.name = (request.POST.get("name") or "").strip()
         person.position = (request.POST.get("position") or "").strip()
         person.email = (request.POST.get("email") or "").strip()
+        apply_group(person, request.POST.get("group"))
 
         supervisor, supervisor_error = assign_supervisor(
             request.POST.get("supervisor"), person
@@ -306,6 +318,7 @@ def personnel_edit(request, pk):
             return render(request, "dashboard/admin/personnel_form.html", {
                 "person": person,
                 "supervisor_choices": supervisor_choices(person),
+                "group_choices": Personnel.Group.choices,
             })
         if supervisor != person.supervisor:
             person.supervisor = supervisor
@@ -322,6 +335,7 @@ def personnel_edit(request, pk):
                 return render(request, "dashboard/admin/personnel_form.html", {
                     "person": person,
                     "supervisor_choices": supervisor_choices(person),
+                    "group_choices": Personnel.Group.choices,
                 })
             person.photo = photo
         person.save()
@@ -331,6 +345,7 @@ def personnel_edit(request, pk):
     return render(request, "dashboard/admin/personnel_form.html", {
         "person": person,
         "supervisor_choices": supervisor_choices(person),
+        "group_choices": Personnel.Group.choices,
     })
 
 

@@ -25,10 +25,37 @@ class Personnel(models.Model):
     supervisor — the left-to-right reading order of one branch — which the admin
     sets with the move buttons rather than leaving to the order rows happened to
     be inserted in.
+
+    ``group`` is the band the person is listed under on the public page. The
+    reporting line and the bands are separate questions and both are drawn: a
+    band is a heading with its own chart or grid under it, so somebody who
+    reports to a person in another band simply heads their own band rather than
+    disappearing from it.
     """
+
+    class Group(models.TextChoices):
+        """The bands, in the order they read down the page.
+
+        Fixed on purpose. A free-text label would group people by spelling, and
+        reading the band off the position title breaks on the titles this office
+        actually uses — "Vice President for Research, Development, and
+        Extension" contains none of chief, coordinator or staff. Leadership
+        exists so those titles have a band of their own and nobody is ungrouped.
+        """
+
+        LEADERSHIP = "leadership", "Leadership"
+        CHIEFS = "chiefs", "Chiefs"
+        COORDINATORS = "coordinators", "Coordinators"
+        STAFF = "staff", "Staff"
 
     name = models.CharField(max_length=150)
     position = models.CharField(max_length=150)
+    group = models.CharField(
+        max_length=20,
+        choices=Group.choices,
+        default=Group.STAFF,
+        help_text="Band this person is listed under on the public page.",
+    )
     email = models.EmailField(blank=True, null=True)
     photo = models.ImageField(upload_to='personnel/')
     supervisor = models.ForeignKey(

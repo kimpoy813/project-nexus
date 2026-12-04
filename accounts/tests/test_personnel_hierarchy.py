@@ -7,6 +7,8 @@ the moment the first link exists — and stays the grid of photos it always was
 until then.
 """
 
+import re
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -17,10 +19,49 @@ from . import factories
 
 DENIED = (302, 403)
 
+#: The bands, in the order the section reads them.
+BANDS = ("Leadership", "Chiefs", "Coordinators", "Staff")
 
-def person(name, position="Staff", supervisor=None, order=None, photo=""):
+#: One heading cell per band in the dashboard's own roster table.
+ROSTER_BAND = re.compile(r'scope="colgroup"[^>]*>\s*([^<]+?)\s*<')
+
+#: One heading per band in the Home page's nested editor, with its row count.
+INLINE_BAND = re.compile(r'bg-primary/5[^>]*>\s*([^<]+?)\s*<span[^>]*>\u00b7\s*(\d+)')
+
+
+def band_slices(html):
+    """``{label: markup}`` for the bands drawn in a rendered section.
+
+    Each band's markup runs from its own heading to the next band's, so a test
+    can ask what one band drew without matching against the whole page — which
+    is the point, since two bands can draw the same thing differently.
+    """
+    marks = sorted(
+        (html.index(f"<span>{label}</span>"), label) for label in BANDS
+        if f"<span>{label}</span>" in html
+    )
+    return {
+        label: html[start:marks[position + 1][0] if position + 1 < len(marks) else len(html)]
+        for position, (start, label) in enumerate(marks)
+    }
+
+
+def personnel_section(client):
+    """The rendered Extension Personnel section, and nothing else on the page.
+
+    Lifted out of the chart tests so the band tests slice the same markup the
+    same way instead of matching against the whole document.
+    """
+    response = client.get(reverse("details_page"))
+    assert response.status_code == 200, response.status_code
+    html = response.content.decode()
+    start = html.index('id="personnel"')
+    return html[start:html.index("</section>", start)]
+
+
+def person(name, position="Staff", supervisor=None, order=None, photo="", group="staff"):
     created = Personnel.objects.create(
-        name=name, position=position, photo=photo, supervisor=supervisor
+        name=name, position=position, photo=photo, supervisor=supervisor, group=group
     )
     if order is not None:
         created.order = order
@@ -66,6 +107,55 @@ class DjangoAdminPersonnelTests(TeamMixin, TestCase):
 
         self.assertEqual(len(options), 4)
 
+    def test_the_built_in_admin_form_offers_the_four_bands(self):
+        from details.admin import PersonnelForm
+
+        field = PersonnelForm(instance=self.ana).fields["group"]
+
+        self.assertEqual(
+            list(field.choices),
+            [("leadership", "Leadership"), ("chiefs", "Chiefs"),
+             ("coordinators", "Coordinators"), ("staff", "Staff")],
+        )
+        self.assertEqual(field.initial, "staff")
+
+    def test_the_built_in_admin_form_saves_the_band_it_was_given(self):
+        from details.admin import PersonnelForm
+
+        form = PersonnelForm(
+            instance=self.ana,
+            data={
+                "name": "Ana Cruz", "position": "Director", "email": "",
+                "group": "leadership", "supervisor": "", "order": 1,
+            },
+            files={"photo": factories.tiny_image()},
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.group, "leadership")
+
+    def test_the_built_in_admin_lists_the_band_and_offers_it_as_a_filter(self):
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_user(
+            username="band_superadmin", email="band@example.com", password="test-pass-12345"
+        )
+        user.is_staff = True
+        user.is_superuser = True
+        user.save(update_fields=["is_staff", "is_superuser"])
+        self.ana.group = "leadership"
+        self.ana.save(update_fields=["group"])
+
+        response = factories.make_client(user).get("/admin/details/personnel/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Leadership", msg_prefix="the band is a column")
+        self.assertContains(response, 'id="changelist-filter"')
+        self.assertContains(response, "?group__exact=chiefs", msg_prefix="and a filter to narrow by it")
+
 
 class PersonnelListTests(TeamMixin, TestCase):
     @classmethod
@@ -98,7 +188,7 @@ class PersonnelListTests(TeamMixin, TestCase):
     def test_the_move_buttons_give_up_at_the_ends_of_a_branch(self):
         response = self.rows()
 
-        move = response.context["personnel"]
+        move = [row for band in response.context["personnel_bands"] for row in band["rows"]]
         by_name = {row["person"].name: row for row in move}
         self.assertFalse(by_name["Ben Reyes"]["can_move_left"])
         self.assertTrue(by_name["Ben Reyes"]["can_move_right"])
@@ -320,7 +410,7 @@ class InlineEditorHierarchyTests(TeamMixin, TestCase):
 
         self.assertContains(response, "Reports to Ben Reyes")
         self.assertContains(response, "Top of the chart")
-        self.assertContains(response, "Listed in chart order")
+        self.assertContains(response, "Listed by group, then in chart order")
 
     def test_a_row_knows_how_many_people_report_to_it(self):
         response = self.editor()
@@ -389,11 +479,7 @@ class PublicChartTests(TeamMixin, TestCase):
         self.build_team()
 
     def section(self):
-        response = self.client.get(reverse("details_page"))
-        self.assertEqual(response.status_code, 200)
-        html = response.content.decode()
-        start = html.index('id="personnel"')
-        return html[start:html.index("</section>", start)]
+        return personnel_section(self.client)
 
     def test_a_roster_with_no_reporting_line_is_still_the_grid_of_photos(self):
         Personnel.objects.update(supervisor=None)
@@ -426,9 +512,12 @@ class PublicChartTests(TeamMixin, TestCase):
         self.assertLess(html.index("Ben Reyes"), html.index("Carla Lim"))
 
     def test_a_branch_whose_supervisor_was_cut_off_still_appears(self):
-        """A section limit cuts the list, not the tree. With Ben moved to the end
-        of his branch and the limit set to two, Carla's supervisor is the one
-        left out — she becomes a top-level box instead of vanishing with him."""
+        """A section limit cuts the list, not the people in it. With Ben moved to
+        the end of his branch and the limit set to two, Carla's supervisor is the
+        one left out — she stays on the page at the top of her band instead of
+        vanishing with him. Her band then has no line left to draw, so it reads
+        as the two faces it is rather than as a chart with a connector to
+        somebody who is not listed."""
         section = PageSection.objects.get(
             page__slug="home", layout=PageSection.Layout.PERSONNEL
         )
@@ -442,7 +531,8 @@ class PublicChartTests(TeamMixin, TestCase):
         self.assertIn("Ana Cruz", html)
         self.assertIn("Carla Lim", html, "still on the page without her supervisor")
         self.assertNotIn("Ben Reyes", html)
-        self.assertEqual(html.count("nx-org__branch"), 2)
+        self.assertNotIn("nx-org__branch", html)
+        self.assertEqual(html.count('class="nx-photo w-36'), 2, "two cards, both at the top")
 
     def test_the_chart_still_uses_the_photo_fallback(self):
         html = self.section()
@@ -450,3 +540,374 @@ class PublicChartTests(TeamMixin, TestCase):
         self.assertIn("nx-photo", html)
         self.assertIn("nx-photo__fallback", html)
         self.assertIn('data-state="missing"', html, "nobody in the team has a stored photo")
+
+
+class BandedOfficeMixin:
+    """An office that uses all four bands, with a reporting line inside two.
+
+    Jocelyn and Rose are Leadership and Rose reports to Jocelyn, so that band
+    draws a chart. Bea is a Chief who reports to Rose — a line that leaves her
+    own band. Carlo and Iris are Coordinators and Iris reports to Carlo, so that
+    band draws a chart too. Dana and Nilo are Staff with no line at all, so that
+    band stays the grid of faces. One page therefore has to show two charts, two
+    grids, and somebody whose supervisor is listed somewhere else.
+    """
+
+    def build_office(self):
+        self.jocelyn = person(
+            "Jocelyn Absolor", "Vice President for Research, Development, and Extension",
+            group="leadership",
+        )
+        self.rose = person(
+            "Rose Detran", "Director for Extension", supervisor=self.jocelyn, group="leadership"
+        )
+        self.bea = person(
+            "Bea Salazar", "Chief, Training", supervisor=self.rose, group="chiefs"
+        )
+        self.carlo = person("Carlo Tan", "Campus Coordinator", group="coordinators")
+        self.iris = person(
+            "Iris Mendoza", "Coordinator, Livelihood", supervisor=self.carlo, group="coordinators"
+        )
+        self.dana = person("Dana Reyes", "Project Staff", group="staff")
+        self.nilo = person("Nilo Cruz", "Administrative Staff", group="staff")
+        return [self.jocelyn, self.rose, self.bea, self.carlo,
+                self.iris, self.dana, self.nilo]
+
+
+class PublicBandTests(BandedOfficeMixin, TestCase):
+    """The section a visitor reads: one labelled band per group."""
+
+    def setUp(self):
+        self.build_office()
+
+    def section(self):
+        return personnel_section(self.client)
+
+    def test_the_bands_read_in_the_order_the_office_expects(self):
+        html = self.section()
+
+        self.assertEqual(list(band_slices(html)), list(BANDS))
+        self.assertIn('class="nx-groups"', html)
+
+    def test_every_band_gets_its_own_heading_and_rule(self):
+        html = self.section()
+
+        self.assertEqual(html.count('class="nx-group__title"'), 4)
+        self.assertEqual(html.count('class="nx-group__rule"'), 4, "one separator per band")
+        for label in BANDS:
+            with self.subTest(band=label):
+                self.assertIn(f"<span>{label}</span>", html)
+
+    def test_a_band_with_a_line_of_its_own_is_a_chart(self):
+        slices = band_slices(self.section())
+
+        self.assertIn('class="nx-org"', slices["Leadership"])
+        self.assertIn('class="nx-org"', slices["Coordinators"])
+        self.assertIn('aria-label="Organizational chart for Leadership"', slices["Leadership"])
+        self.assertEqual(slices["Leadership"].count("nx-org__branch"), 2)
+        self.assertEqual(slices["Coordinators"].count("nx-org__branch"), 2)
+
+    def test_a_band_without_a_line_stays_the_grid_of_photos(self):
+        slices = band_slices(self.section())
+
+        self.assertNotIn("nx-org", slices["Staff"])
+        self.assertIn('aria-label="Staff"', slices["Staff"])
+        self.assertEqual(slices["Staff"].count('class="nx-photo w-36'), 2)
+        self.assertIn("Dana Reyes", slices["Staff"])
+        self.assertIn("Nilo Cruz", slices["Staff"])
+
+    def test_a_line_into_another_band_leaves_the_person_heading_their_own(self):
+        """Bea reports to Rose, who is listed in Leadership. Bea is not drawn
+        under her with a connector that leads out of the band — she heads Chiefs,
+        and Rose's own chart stops at Rose."""
+        slices = band_slices(self.section())
+
+        self.assertNotIn("Bea Salazar", slices["Leadership"])
+        self.assertIn("Bea Salazar", slices["Chiefs"])
+        self.assertNotIn("nx-org", slices["Chiefs"], "her band has no line of its own")
+        self.assertEqual(slices["Leadership"].count("nx-org__branch"), 2)
+
+    def test_a_band_nobody_is_in_is_not_drawn_at_all(self):
+        Personnel.objects.filter(group="chiefs").update(group="staff")
+
+        html = self.section()
+
+        self.assertEqual(list(band_slices(html)), ["Leadership", "Coordinators", "Staff"])
+        self.assertEqual(html.count('class="nx-group__title"'), 3)
+        self.assertNotIn("<span>Chiefs</span>", html, "no heading for an empty band")
+        self.assertIn("Bea Salazar", html, "she is listed, in the band she was moved to")
+
+    def test_everybody_is_listed_exactly_once(self):
+        html = self.section()
+
+        for member in (self.jocelyn, self.rose, self.bea, self.carlo,
+                       self.iris, self.dana, self.nilo):
+            with self.subTest(person=member.name):
+                self.assertEqual(html.count(member.name), 1)
+
+    def test_moving_somebody_to_another_band_moves_them_on_the_page(self):
+        self.bea.group = "leadership"
+        self.bea.save(update_fields=["group"])
+
+        slices = band_slices(self.section())
+
+        self.assertEqual(list(slices), ["Leadership", "Coordinators", "Staff"])
+        self.assertIn("Bea Salazar", slices["Leadership"])
+        # Her link to the director used to leave the band, which is why she headed
+        # it. Inside the band it is a line like any other, so it is drawn.
+        self.assertEqual(slices["Leadership"].count("nx-org__branch"), 3)
+        self.assertLess(
+            slices["Leadership"].index("Rose Detran"), slices["Leadership"].index("Bea Salazar")
+        )
+
+    def test_a_band_that_is_not_one_of_the_four_is_still_listed(self):
+        """Written straight to the column, the way a row from before the field
+        existed or a hand-edited database would be: the person stays on the page,
+        in the default band, rather than disappearing from the section."""
+        Personnel.objects.filter(pk=self.dana.pk).update(group="")
+
+        slices = band_slices(self.section())
+
+        self.assertIn("Dana Reyes", slices["Staff"])
+        self.assertEqual(slices["Staff"].count('class="nx-photo w-36'), 2)
+
+
+class PersonnelBandListTests(BandedOfficeMixin, TestCase):
+    """The dashboard's own roster, split the way the public section is."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin, cls.client_admin = factories.admin("band_list_admin")
+
+    def setUp(self):
+        self.build_office()
+
+    def roster(self):
+        response = self.client_admin.get(reverse("personnel_list"))
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def test_the_roster_is_split_into_the_bands_the_page_draws(self):
+        bands = self.roster().context["personnel_bands"]
+
+        self.assertEqual(
+            [(band["label"], [row["person"].name for row in band["rows"]]) for band in bands],
+            [
+                ("Leadership", ["Jocelyn Absolor", "Rose Detran"]),
+                ("Chiefs", ["Bea Salazar"]),
+                ("Coordinators", ["Carlo Tan", "Iris Mendoza"]),
+                ("Staff", ["Dana Reyes", "Nilo Cruz"]),
+            ],
+        )
+
+    def test_a_heading_row_separates_one_band_from_the_next(self):
+        html = self.roster().content.decode()
+
+        self.assertEqual(ROSTER_BAND.findall(html), list(BANDS))
+
+    def test_a_row_keeps_its_place_in_the_chart_inside_its_band(self):
+        headings = list(ROSTER_BAND.finditer(self.roster().content.decode()))
+        html = headings[0].string
+        leadership = html[headings[0].start():headings[1].start()]
+
+        self.assertEqual(leadership.count("nx-tree-indent"), 2, "the band's two rows")
+        self.assertIn('style="--nx-depth: 0"', leadership, "the VP at the top of her band")
+        self.assertIn('style="--nx-depth: 1"', leadership, "the director indented under her")
+        self.assertLess(leadership.index("Jocelyn Absolor"), leadership.index("Rose Detran"))
+
+    def test_a_band_nobody_is_in_has_no_heading_row(self):
+        Personnel.objects.filter(group="coordinators").update(group="staff")
+
+        html = self.roster().content.decode()
+
+        self.assertEqual(ROSTER_BAND.findall(html), ["Leadership", "Chiefs", "Staff"])
+
+    def test_the_roster_counts_everybody_once_across_its_bands(self):
+        bands = self.roster().context["personnel_bands"]
+
+        self.assertEqual(sum(len(band["rows"]) for band in bands), Personnel.objects.count())
+
+
+class PersonnelBandFormTests(BandedOfficeMixin, TestCase):
+    """The band is chosen on the person's own form, not read off their title."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin, cls.client_admin = factories.admin("band_form_admin")
+
+    def setUp(self):
+        self.build_office()
+
+    def options(self, response):
+        html = response.content.decode()
+        select = html[html.index('id="personnel-group"'):]
+        return select[: select.index("</select>")]
+
+    def test_the_form_offers_the_four_bands_and_nothing_else(self):
+        response = self.client_admin.get(reverse("personnel_create"))
+
+        select = self.options(response)
+        self.assertEqual(re.findall(r'value="([a-z]+)"', select),
+                         ["leadership", "chiefs", "coordinators", "staff"])
+        self.assertIn('<option value="staff" selected>', select, "a new person starts in Staff")
+
+    def test_the_edit_form_has_the_person_s_own_band_selected(self):
+        response = self.client_admin.get(reverse("personnel_edit", args=[self.bea.id]))
+
+        self.assertIn('<option value="chiefs" selected>', self.options(response))
+
+    def test_a_new_person_is_listed_under_the_band_the_form_posted(self):
+        response = self.client_admin.post(
+            reverse("personnel_create"),
+            {
+                "name": "Zoe Lim",
+                "position": "Chief, Library",
+                "photo": factories.tiny_image(),
+                "group": "chiefs",
+            },
+            follow=True,
+        )
+
+        self.assertContains(response, "added successfully")
+        self.assertEqual(Personnel.objects.get(name="Zoe Lim").group, "chiefs")
+
+    def test_a_new_person_posted_without_a_band_starts_in_staff(self):
+        self.client_admin.post(
+            reverse("personnel_create"),
+            {"name": "Solo Santos", "position": "Assistant", "photo": factories.tiny_image()},
+            follow=True,
+        )
+
+        self.assertEqual(Personnel.objects.get(name="Solo Santos").group, "staff")
+
+    def test_editing_moves_somebody_into_another_band(self):
+        self.client_admin.post(
+            reverse("personnel_edit", args=[self.carlo.id]),
+            {"name": "Carlo Tan", "position": "Campus Coordinator", "group": "leadership"},
+            follow=True,
+        )
+
+        self.carlo.refresh_from_db()
+        self.assertEqual(self.carlo.group, "leadership")
+        self.assertIn("Carlo Tan", band_slices(personnel_section(self.client))["Leadership"])
+
+    def test_a_posted_band_that_is_not_one_of_the_four_changes_nothing(self):
+        self.client_admin.post(
+            reverse("personnel_edit", args=[self.bea.id]),
+            {"name": "Bea Salazar", "position": "Chief, Training", "group": "trustees"},
+            follow=True,
+        )
+
+        self.bea.refresh_from_db()
+        self.assertEqual(self.bea.group, "chiefs", "a hand-made post does not move anybody")
+
+    def test_a_refused_reporting_line_does_not_move_the_band_either(self):
+        """The form is refused whole: a loop leaves the reporting line alone, and
+        the band chosen in the same post goes with it rather than being saved."""
+        response = self.client_admin.post(
+            reverse("personnel_edit", args=[self.jocelyn.id]),
+            {
+                "name": "Jocelyn Absolor",
+                "position": "Vice President for Research, Development, and Extension",
+                "group": "chiefs",
+                "supervisor": self.rose.id,
+            },
+            follow=True,
+        )
+
+        self.assertContains(response, "would make a loop")
+        self.jocelyn.refresh_from_db()
+        self.assertEqual(self.jocelyn.group, "leadership")
+        self.assertIsNone(self.jocelyn.supervisor)
+
+
+class InlineBandTests(BandedOfficeMixin, TestCase):
+    """The same choice, from the Home page's own nested editor."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin, cls.client_admin = factories.admin("band_inline_admin")
+        cls.section = PageSection.objects.get(
+            page__slug="home", layout=PageSection.Layout.PERSONNEL
+        )
+
+    def setUp(self):
+        self.build_office()
+
+    def editor(self):
+        response = self.client_admin.get(reverse("page_content_edit", args=["home"]))
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def test_both_inline_forms_carry_a_band_choice(self):
+        response = self.editor()
+
+        self.assertContains(response, f'id="personnel-group-new-{self.section.id}"')
+        self.assertContains(
+            response, f'id="personnel-group-{self.bea.id}-{self.section.id}"'
+        )
+
+    def test_the_inline_editor_lists_the_roster_in_the_same_bands(self):
+        html = self.editor().content.decode()
+
+        self.assertEqual(INLINE_BAND.findall(html),
+                         [("Leadership", "2"), ("Chiefs", "1"),
+                          ("Coordinators", "2"), ("Staff", "2")])
+
+    def test_a_row_sits_under_its_own_band_in_the_inline_editor(self):
+        """From one band heading to the next, so the rows between them are the
+        ones that band lists — and not the option list the forms also carry."""
+        html = self.editor().content.decode()
+        headings = {match.group(1): match.start() for match in INLINE_BAND.finditer(html)}
+        chiefs = html[headings["Chiefs"]:headings["Coordinators"]]
+        # The row's own name line: a row also names the person it reports to and
+        # everybody in the supervisor dropdown, so matching the name alone would
+        # find Rose inside Bea's row and prove nothing.
+        name = 'class="text-sm font-semibold text-slate-900 truncate">'
+
+        self.assertIn(name + "Bea Salazar</p>", chiefs)
+        self.assertNotIn(name + "Rose Detran</p>", chiefs,
+                         "the director she reports to is listed in Leadership")
+        self.assertIn("Reports to Rose Detran", chiefs, "her line is still shown, just not drawn")
+
+    def test_the_inline_editor_can_add_somebody_straight_into_a_band(self):
+        self.client_admin.post(
+            reverse("home_inline_personnel_create"),
+            {
+                "name": "Zoe Lim",
+                "position": "Chief, Library",
+                "photo": factories.tiny_image(),
+                "group": "chiefs",
+            },
+            follow=True,
+        )
+
+        self.assertEqual(Personnel.objects.get(name="Zoe Lim").group, "chiefs")
+
+    def test_the_inline_editor_can_move_somebody_to_another_band(self):
+        self.client_admin.post(
+            reverse("home_inline_personnel_update", args=[self.dana.id]),
+            {"name": "Dana Reyes", "position": "Project Staff", "group": "coordinators"},
+            follow=True,
+        )
+
+        self.dana.refresh_from_db()
+        self.assertEqual(self.dana.group, "coordinators")
+
+    def test_an_inline_post_with_a_band_that_is_not_one_leaves_the_person_alone(self):
+        self.client_admin.post(
+            reverse("home_inline_personnel_update", args=[self.iris.id]),
+            {"name": "Iris Mendoza", "position": "Coordinator, Livelihood", "group": "board"},
+            follow=True,
+        )
+
+        self.iris.refresh_from_db()
+        self.assertEqual(self.iris.group, "coordinators")
+
+    def test_a_band_nobody_is_in_is_not_headed_in_the_inline_editor(self):
+        Personnel.objects.filter(group="chiefs").update(group="staff")
+
+        html = self.editor().content.decode()
+
+        self.assertEqual(INLINE_BAND.findall(html),
+                         [("Leadership", "2"), ("Coordinators", "2"), ("Staff", "3")])

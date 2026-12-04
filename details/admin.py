@@ -17,7 +17,7 @@ class PersonnelForm(forms.ModelForm):
 
     class Meta:
         model = Personnel
-        fields = ("name", "position", "email", "photo", "supervisor", "order")
+        fields = ("name", "position", "group", "email", "photo", "supervisor", "order")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -41,10 +41,11 @@ class PersonnelForm(forms.ModelForm):
 
 @admin.register(Personnel)
 class PersonnelAdmin(admin.ModelAdmin):
-    """The team, listed the way the public chart draws it."""
+    """The team, listed the way the public section draws it."""
 
     form = PersonnelForm
-    list_display = ("name", "position", "supervisor", "reports_count", "order")
+    list_display = ("name", "position", "group", "supervisor", "reports_count", "order")
+    list_filter = ("group",)
     search_fields = ("name", "position", "email")
     list_select_related = ("supervisor",)
     ordering = ("order", "id")
@@ -57,6 +58,9 @@ class PersonnelAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         from django.db.models import Count
 
+        # Rows stay in chart order rather than grouped by band: the dashboard's
+        # own roster lists the bands, and here the band is a column and a filter,
+        # so a branch is not split across the two it spans.
         return super().get_queryset(request).annotate(_reports_count=Count("direct_reports"))
 
 class ProcessStepForm(forms.ModelForm):

@@ -30,14 +30,14 @@ class UploadStorageErrorMiddlewareTests(TestCase):
 
     @override_settings(MEDIA_STORAGE_CONFIGURATION_ERROR="Vercel Blob storage is incomplete.")
     def test_incomplete_storage_blocks_other_upload_pages_before_any_record_is_created(self):
-        with patch("accounts.views.content.Personnel.objects.create") as create:
+        with patch("accounts.views.content.Personnel.save") as save:
             response = self.client.post(
                 reverse("personnel_create"), self._personnel_payload(), follow=True
             )
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Your file was not uploaded because secure file storage")
-        create.assert_not_called()
+        save.assert_not_called()
 
     def test_storage_outage_in_another_upload_view_returns_to_the_form_instead_of_500(self):
         # Django's test client remembers the original exception before the
@@ -45,8 +45,10 @@ class UploadStorageErrorMiddlewareTests(TestCase):
         # redirect, so mirror browser behavior for this request.
         self.client.raise_request_exception = False
 
+        # The view builds the person and saves it, so the outage lands on save:
+        # the same place the record would have been written either way.
         with patch(
-            "accounts.views.content.Personnel.objects.create",
+            "accounts.views.content.Personnel.save",
             side_effect=OSError("storage unavailable"),
         ):
             with self.assertLogs("accounts.middleware", level="ERROR"):

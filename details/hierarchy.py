@@ -2,9 +2,12 @@
 
 One self-referential link — ``Personnel.supervisor`` — is the whole data model:
 everybody with no supervisor is a top-level box, and the chart is the tree those
-links make. Everything that has to be true about that tree lives here, so the
-public block, both admin editors and the Django admin all ask the same code
-rather than each growing their own idea of what a hierarchy is.
+links make. Alongside it, ``Personnel.group`` splits the same roster into the
+bands the public section draws — Leadership, Chiefs, Coordinators, Staff — and
+each band is a heading with its own chart or grid under it. Everything that has
+to be true about that line and that split lives here, so the public block, both
+admin editors and the Django admin all ask the same code rather than each
+growing their own idea of what a hierarchy is.
 
 Two things are worth being explicit about.
 
@@ -19,7 +22,10 @@ somewhere below them — in the select's options (not offered), in
 many people it shows. In both cases the person below keeps their own record;
 only the link is gone. :func:`build_forest` therefore treats anyone whose
 supervisor is missing from the set it was given as a top-level box, so nobody
-quietly drops off the site because of where they sat in the chart.
+quietly drops off the site because of where they sat in the chart. Banding
+cannot drop anybody either: :func:`bands` puts a value that is not one of the
+four into the default band, and the only thing left undrawn is a band that
+genuinely has nobody in it.
 
 The table is a team roster — tens of rows, not thousands — so the helpers read
 the whole ``(pk, supervisor_id)`` mapping once and walk it in Python instead of
@@ -203,14 +209,99 @@ def flatten_forest(forest):
     return flat
 
 
-def has_hierarchy(people):
-    """True once anybody reports to anybody.
+def has_hierarchy_inside(people):
+    """True when a reporting line runs between two people in this set.
 
-    This is the switch between the chart and the plain grid of faces: a section
-    where nobody has a supervisor yet looks exactly as it did before the
-    reporting line existed, and becomes a chart the moment one link is added.
+    This is the switch between the chart and the plain grid of faces, and it is
+    asked of one band rather than of the whole roster: a band where nobody
+    reports to anybody inside it looks exactly as it did before the reporting
+    line existed, and becomes a chart the moment one of its own links is added.
+
+    A line that crosses into another band does not make this one a chart. The
+    person it belongs to is a top-level box here instead — :func:`build_forest`
+    already treats a supervisor missing from the set it was given as a root — so
+    banding never drops a person, and never draws a connector to nobody.
     """
-    return any(getattr(person, "supervisor_id", None) for person in people)
+    # An unsaved person has no pk, and a person with no supervisor has no
+    # supervisor_id; leaving either in the set would read "nobody" as "reports to
+    # nobody else in the band" and turn the grid into a chart.
+    inside = {person.pk for person in people if person.pk is not None}
+    return any(
+        person.supervisor_id is not None and person.supervisor_id in inside
+        for person in people
+    )
+
+
+def _by_band(items, group_of):
+    """``[(key, label, [items…]), …]`` in band order, skipping the empty ones.
+
+    Anything whose band is not one of the four — a row written before the field
+    existed, or a value somebody blanked — joins the default band. Silently
+    dropping it would take a person off the public page, which is the one thing
+    this module refuses to do.
+    """
+    from .models import Personnel
+
+    labels = dict(Personnel.Group.choices)
+    buckets = {key: [] for key in labels}
+    for item in items:
+        key = group_of(item)
+        buckets[key if key in labels else Personnel.Group.STAFF].append(item)
+    return [(key, labels[key], buckets[key]) for key in labels if buckets[key]]
+
+
+def bands(people):
+    """The roster split into the bands the public section draws, in reading
+    order — Leadership, Chiefs, Coordinators, Staff.
+
+    One dict per band that has anybody in it:
+
+    ``key``      the group value, for a template that needs to tell bands apart
+    ``label``    the heading above the band
+    ``people``   its members, in the order the roster was given
+    ``tree``     the same members nested by the reporting lines between them
+    ``is_chart`` whether the band draws as a chart or as a grid of faces
+    """
+    return [
+        {
+            "key": key,
+            "label": label,
+            "people": members,
+            "tree": build_forest(members),
+            "is_chart": has_hierarchy_inside(members),
+        }
+        for key, label, members in _by_band(list(people), lambda person: person.group)
+    ]
+
+
+def group_rows(rows):
+    """:func:`admin_rows` split into the same bands, in the same order.
+
+    The admin's own lists read the way the public section does, so where a row
+    sits on the screen is where the person will sit on the page.
+    """
+    return [
+        {"key": key, "label": label, "rows": members}
+        for key, label, members in _by_band(rows, lambda row: row["person"].group)
+    ]
+
+
+def apply_group(person, raw):
+    """Put ``person`` in the band one posted ``group`` value names.
+
+    Returns the label of the band applied, or ``""`` when the value was not one
+    of the four. A select can only post one of them, so anything else is a stale
+    form or a hand-made request, and the person keeps the band they had rather
+    than being moved to a default nobody chose.
+    """
+    from .models import Personnel
+
+    labels = dict(Personnel.Group.choices)
+    value = str(raw if raw is not None else "").strip()
+    if value not in labels:
+        return ""
+    person.group = value
+    return labels[value]
 
 
 def supervisor_choices(exclude=None):

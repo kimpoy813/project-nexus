@@ -24,7 +24,9 @@ from .. import deletion
 from ..image_processing import prepare_portrait
 from details.hierarchy import (
     admin_rows,
+    apply_group,
     assign_supervisor,
+    group_rows,
     move_within_siblings,
     supervisor_choices,
 )
@@ -144,7 +146,9 @@ def _home_inline_data_context():
         years = [2026]
     return {
         "home_personnel": personnel,
+        "home_personnel_bands": group_rows(personnel),
         "home_personnel_choices": supervisor_choices(),
+        "home_personnel_groups": Personnel.Group.choices,
         "home_activities": activities,
         "home_processes": processes,
         "home_targets": targets,
@@ -865,9 +869,13 @@ def home_inline_personnel_create(request):
     if not name or not position or not photo:
         messages.error(request, photo_error or "Name, position and photo are required for personnel.")
         return _home_inline_redirect(request)
-    Personnel.objects.create(
+    person = Personnel(
         name=name, position=position, email=email, photo=photo, supervisor=supervisor
     )
+    # A posted value that is not one of the four bands leaves the person in the
+    # band the model defaults to, rather than moving them somewhere by accident.
+    apply_group(person, request.POST.get("group"))
+    person.save()
     messages.success(request, f'Personnel \"{name}\" added.')
     return _home_inline_redirect(request)
 
@@ -892,6 +900,7 @@ def home_inline_personnel_update(request, pk):
     person.name = name
     person.position = position
     person.email = email
+    apply_group(person, request.POST.get("group"))
     if supervisor != person.supervisor:
         person.supervisor = supervisor
         # Join the end of the new line rather than arriving in it wearing a
