@@ -1,26 +1,31 @@
 {% comment %}
 Block: Extension Personnel (source key PERSONNEL).
-Context: section, data.personnel, data.personnel_groups
+Context: section, data.personnel, data.personnel_groups, data.personnel_is_chart
 
-The team is listed in bands — Leadership, Chiefs, Coordinators, Staff — and each
-band is a heading with a rule beside it and that band's people underneath. A band
-nobody is in is not drawn at all, so a small office does not get four empty
-headings.
+The team is listed in tiers — Leadership, Chiefs, Coordinators, Staff — and each
+tier is a label on a rule, with that band's people under it. A band nobody is in
+is not drawn at all, so a small office does not get four empty headings.
 
-Inside a band the office still chooses the shape by using the data rather than
-by flipping a setting:
+One chart, in tiers, rather than a chart next to a photo grid. The moment
+somebody reports to somebody (`data.personnel_is_chart`) every band is drawn from
+the same boxes and the same connector lines, so the separators read as levels of
+one organizational chart:
 
-* nobody in the band reports to anybody else in it — the grid of faces this
-  section has always shown, so a band with no reporting line looks unchanged;
-* a reporting line between two of its own people — the organizational chart,
-  drawn as nested lists with CSS connector lines
-  (details/blocks/_personnel_node.html).
+* the reporting lines inside a band are nested under the person they report to
+  (details/blocks/_personnel_node.html);
+* a band whose people all report into the band above hangs from it — the label
+  sits on the line, a connector drops into the band's own bus, and the bus
+  reaches to each box (`.nx-group--joined`, `.nx-org--tier`);
+* a band that does not hang from the one above — its people report to nobody, or
+  to somebody two bands up, or only some of them do — stands on its own under its
+  label. A connector is drawn only where it is true of every box it joins, so the
+  chart never claims a line the office did not set.
 
-A person whose supervisor sits in another band heads their own band instead of
-being drawn with a connector that leads to nobody (details/hierarchy.py).
+Until the first reporting line exists the section looks exactly as it did before
+there was one: the same grid of faces, now under the band labels.
 
-`.nx-photo` (static/css/nexus-components.css) keeps a stored photo that cannot
-be fetched — a row imported without its file, a store that refuses anonymous
+`.nx-photo` (static/css/nexus-components.css) keeps a stored photo that cannot be
+fetched — a row imported without its file, a store that refuses anonymous
 reads — from painting its alt text where the picture belongs, and falls back to
 the initial avatar in the same box instead.
 {% endcomment %}
@@ -30,18 +35,26 @@ the initial avatar in the same box instead.
     {% if data.personnel_groups %}
         <div class="nx-groups">
             {% for band in data.personnel_groups %}
-                <div class="nx-group">
+                <div class="nx-group{% if band.hangs_from %} nx-group--joined{% endif %}">
+                    {% comment %}The separator: a rule either side of the band's
+                    label, which is where the connector from the band above lands
+                    and where the one into this band leaves from.{% endcomment %}
                     <h3 class="nx-group__title">
-                        <span>{{ band.label }}</span>
+                        <span class="nx-group__rule" aria-hidden="true"></span>
+                        <span class="nx-group__label">{{ band.label }}</span>
                         <span class="nx-group__rule" aria-hidden="true"></span>
                     </h3>
-                    {% if band.is_chart %}
+
+                    {% if data.personnel_is_chart %}
                         {% comment %}A chart is as wide as its widest level, so on a narrow screen
                         it scrolls sideways inside its own box rather than squeezing the boxes
-                        until the lines cross or pushing the page wider than the viewport.{% endcomment %}
-                        <div class="nx-org-scroll" tabindex="0" role="group"
-                             aria-label="Organizational chart for {{ band.label }}">
-                            <ul class="nx-org">
+                        until the lines cross or pushing the page wider than the viewport. The
+                        connector into this tier lives inside that box, so it stays attached to
+                        the bus however far the tier is scrolled.{% endcomment %}
+                        <div class="nx-org-scroll{% if band.hangs_from %} nx-org-scroll--tier{% endif %}"
+                             tabindex="0" role="group"
+                             aria-label="{% if band.hangs_from %}{{ band.label }}, reporting to {{ band.hangs_from }}{% else %}Organizational chart for {{ band.label }}{% endif %}">
+                            <ul class="nx-org{% if band.hangs_from %} nx-org--tier{% endif %}">
                                 {% for node in band.tree %}
                                     {% include "details/blocks/_personnel_node.html" %}
                                 {% endfor %}

@@ -4,10 +4,12 @@ One self-referential link — ``Personnel.supervisor`` — is the whole data mod
 everybody with no supervisor is a top-level box, and the chart is the tree those
 links make. Alongside it, ``Personnel.group`` splits the same roster into the
 bands the public section draws — Leadership, Chiefs, Coordinators, Staff — and
-each band is a heading with its own chart or grid under it. Everything that has
-to be true about that line and that split lives here, so the public block, both
-admin editors and the Django admin all ask the same code rather than each
-growing their own idea of what a hierarchy is.
+each band is a tier of the one chart: a heading the tier hangs from, its own
+reporting lines nested under it, and a connector to the band above when that is
+where its people report. Everything that has to be true about that line and that
+split lives here, so the public block, both admin editors and the Django admin
+all ask the same code rather than each growing their own idea of what a
+hierarchy is.
 
 Two things are worth being explicit about.
 
@@ -25,7 +27,9 @@ supervisor is missing from the set it was given as a top-level box, so nobody
 quietly drops off the site because of where they sat in the chart. Banding
 cannot drop anybody either: :func:`bands` puts a value that is not one of the
 four into the default band, and the only thing left undrawn is a band that
-genuinely has nobody in it.
+genuinely has nobody in it. A tier connector is drawn only when the people in it
+really do report into the band above, so a link the page cannot show is left
+out rather than invented.
 
 The table is a team roster — tens of rows, not thousands — so the helpers read
 the whole ``(pk, supervisor_id)`` mapping once and walk it in Python instead of
@@ -209,27 +213,25 @@ def flatten_forest(forest):
     return flat
 
 
-def has_hierarchy_inside(people):
-    """True when a reporting line runs between two people in this set.
+def has_hierarchy(people):
+    """True once anybody in the roster reports to anybody.
 
-    This is the switch between the chart and the plain grid of faces, and it is
-    asked of one band rather than of the whole roster: a band where nobody
-    reports to anybody inside it looks exactly as it did before the reporting
-    line existed, and becomes a chart the moment one of its own links is added.
+    This is the section's one switch between the organizational chart and the
+    plain grid of faces, and it is asked of the whole roster rather than of one
+    band: a roster nobody has linked yet looks exactly as it did before the
+    reporting line existed, and the first link turns *every* band into a tier of
+    the chart. Asking band by band instead would leave the section drawing a
+    chart beside a photo grid — two visual languages on one page — the moment
+    the office linked two people who sit in different bands.
 
-    A line that crosses into another band does not make this one a chart. The
-    person it belongs to is a top-level box here instead — :func:`build_forest`
-    already treats a supervisor missing from the set it was given as a root — so
-    banding never drops a person, and never draws a connector to nobody.
+    A link that crosses bands counts. It cannot be drawn person to person, since
+    the two people are listed under different headings, so :func:`bands` draws it
+    as the connector between those two tiers, which is the same claim at the only
+    level the page can show it.
     """
-    # An unsaved person has no pk, and a person with no supervisor has no
-    # supervisor_id; leaving either in the set would read "nobody" as "reports to
-    # nobody else in the band" and turn the grid into a chart.
-    inside = {person.pk for person in people if person.pk is not None}
-    return any(
-        person.supervisor_id is not None and person.supervisor_id in inside
-        for person in people
-    )
+    # An unsaved person has no supervisor_id either, so nothing here mistakes
+    # "nobody" for a link.
+    return any(person.supervisor_id is not None for person in people)
 
 
 def _by_band(items, group_of):
@@ -251,27 +253,51 @@ def _by_band(items, group_of):
 
 
 def bands(people):
-    """The roster split into the bands the public section draws, in reading
+    """The roster split into the tiers the public section draws, in reading
     order — Leadership, Chiefs, Coordinators, Staff.
 
     One dict per band that has anybody in it:
 
-    ``key``      the group value, for a template that needs to tell bands apart
-    ``label``    the heading above the band
-    ``people``   its members, in the order the roster was given
-    ``tree``     the same members nested by the reporting lines between them
-    ``is_chart`` whether the band draws as a chart or as a grid of faces
+    ``key``        the group value, for a template that needs to tell bands apart
+    ``label``      the heading above the band
+    ``people``     its members, in the order the roster was given
+    ``tree``       the same members nested by the reporting lines between them
+    ``hangs_from`` the label of the band above that this one hangs from, or ``""``
+
+    ``tree`` is what makes a band a tier of the chart rather than a row of
+    faces: the reporting lines inside the band are drawn nested, and the tier
+    itself hangs from the band above it when ``hangs_from`` names one.
     """
-    return [
-        {
+    drawn = []
+    above = None
+    for key, label, members in _by_band(list(people), lambda person: person.group):
+        tree = build_forest(members)
+        drawn.append({
             "key": key,
             "label": label,
             "people": members,
-            "tree": build_forest(members),
-            "is_chart": has_hierarchy_inside(members),
-        }
-        for key, label, members in _by_band(list(people), lambda person: person.group)
-    ]
+            "tree": tree,
+            "hangs_from": _hangs_from(tree, above),
+        })
+        above = (label, {person.pk for person in members})
+    return drawn
+
+
+def _hangs_from(tree, above):
+    """The label of the band above when this tier hangs from it, else ``""``.
+
+    Drawn only when it is true of the whole tier: every top-level box in the
+    band reports to somebody in the band drawn immediately above it. A box that
+    reports to nobody, or to somebody two bands up, leaves the tier standing on
+    its own — a connector that is true of three boxes out of four is a claim the
+    fourth contradicts, and the office can draw it by setting that fourth
+    person's supervisor.
+    """
+    if not above or not tree:
+        return ""
+    label, ids = above
+    roots = [node.person for node in tree]
+    return label if all(person.supervisor_id in ids for person in roots) else ""
 
 
 def group_rows(rows):

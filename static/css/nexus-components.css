@@ -510,7 +510,7 @@ button.is-busy {
                <ul><li class="nx-org__branch">…</li></ul></li></ul></div> */
 .nexus-shell .nx-org-scroll {
   overflow-x: auto;
-  padding: .5rem 0 1rem;
+  padding: .5rem 0 var(--nx-tier-foot, 1rem);
   -webkit-overflow-scrolling: touch;
 }
 .nexus-shell .nx-org-scroll:focus-visible {
@@ -520,9 +520,8 @@ button.is-busy {
 }
 
 .nexus-shell .nx-org {
-  /* One place to change the whole chart's line colour and level spacing. */
-  --nx-org-line: #cbd5e1;
-  --nx-org-drop: 2.25rem;
+  /* The line colour and level spacing are declared once, on `.nx-groups` below,
+     so the tier connector outside the list reads the same two numbers. */
   display: flex;
   justify-content: center;
   min-width: max-content;
@@ -589,6 +588,38 @@ button.is-busy {
   border-left: 2px solid var(--nx-org-line);
 }
 
+/* A band that hangs from the one above it is drawn as a tier of the same chart:
+   the boxes in its top row sit on a bus, and the connector from the band's label
+   drops into that bus.
+
+   `.nx-org > .nx-org__branch` above takes the elbows off the outermost boxes,
+   because in a single chart they hang from nothing. In a tier they hang from the
+   band above, so the elbows come back and the row reads as one level. These
+   rules are deliberately more specific than the ones they undo, and the
+   `:only-child` cases stay off: a tier of one box needs no bus, just the drop
+   landing on it.
+
+   The drop is drawn by the list rather than by the heading, inside the scroll
+   box's own top padding, so it stays attached to the bus however far a wide tier
+   is scrolled sideways — and is never clipped by the box that scrolls. */
+.nexus-shell .nx-org-scroll--tier { padding-top: var(--nx-org-drop); }
+.nexus-shell .nx-org--tier { position: relative; }
+.nexus-shell .nx-org--tier::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--nx-org-drop));
+  left: 50%;
+  width: 0;
+  height: var(--nx-org-drop);
+  border-left: 2px solid var(--nx-org-line);
+}
+.nexus-shell .nx-org.nx-org--tier > .nx-org__branch { padding-top: var(--nx-org-drop); }
+.nexus-shell .nx-org.nx-org--tier > .nx-org__branch::before,
+.nexus-shell .nx-org.nx-org--tier > .nx-org__branch::after { display: block; }
+.nexus-shell .nx-org.nx-org--tier > .nx-org__branch:only-child { padding-top: 0; }
+.nexus-shell .nx-org.nx-org--tier > .nx-org__branch:only-child::before,
+.nexus-shell .nx-org.nx-org--tier > .nx-org__branch:only-child::after { display: none; }
+
 /* Sized for a face, not an avatar: this section is how a visitor learns who
    runs a programme, so the photo is the largest thing in the box and the name
    and title are readable from the back of a room. */
@@ -635,7 +666,8 @@ button.is-busy {
 /* A phone: tighter boxes and shorter drops, so a small team fits without
    scrolling and a large one scrolls a shorter distance. */
 @media (max-width: 40rem) {
-  .nexus-shell .nx-org { --nx-org-drop: 1.5rem; }
+  /* `--nx-org-drop` is set with the tier spacing above, so the whole chart —
+     level drops, bus, and the connector into a tier — tightens together. */
   .nexus-shell .nx-org__branch { padding-left: .25rem; padding-right: .25rem; }
   .nexus-shell .nx-org__card { width: 10.5rem; padding: 1rem .625rem 1.125rem; }
   .nexus-shell .nx-org__photo { width: 5rem; height: 5rem; }
@@ -643,48 +675,108 @@ button.is-busy {
   .nexus-shell .nx-org__role { font-size: .75rem; }
 }
 
-/* Bands of the team, each a heading and the rule that separates it.
+/* The bands of the team, drawn as the tiers of one organizational chart.
 
-   Markup: <div class="nx-groups"><div class="nx-group">
-             <h3 class="nx-group__title"><span>Leadership</span>
-               <span class="nx-group__rule"></span></h3>
-             …that band's chart or grid…</div></div>
+   Markup: <div class="nx-groups">
+             <div class="nx-group nx-group--joined">
+               <h3 class="nx-group__title">
+                 <span class="nx-group__rule"></span>
+                 <span class="nx-group__label">Chiefs</span>
+                 <span class="nx-group__rule"></span></h3>
+               <div class="nx-org-scroll nx-org-scroll--tier">
+                 <ul class="nx-org nx-org--tier">…</ul></div></div></div>
 
-   The rule is the separator the section reads by: it runs from the label to the
-   edge of the column and fades out, so a band boundary is visible without
-   putting a box around every group. */
-.nexus-shell .nx-groups { display: grid; gap: 2.75rem; }
+   The label sits on the line: the connector from the tier above lands on it and
+   the one into this tier leaves from it, so the separator is part of the chart
+   rather than a break in it. A band that does not hang from the one above keeps
+   the same label and rules with no connector through them, which is the honest
+   picture — the office has not said these people report up into that band.
+
+   The label is a pill on a white ground because the section behind it alternates
+   between white and grey (the page template cycles the two), and a pill that
+   matched one of them would disappear into the other. */
+.nexus-shell .nx-groups {
+  /* One place to change the whole chart: the line colour, the drop between
+     levels, the space a tier label takes above itself, and the foot below a
+     tier's last row — which the connector from the next tier is drawn across,
+     so the line does not stop short of the boxes it comes from. */
+  --nx-org-line: #cbd5e1;
+  --nx-org-drop: 2.25rem;
+  --nx-tier-gap: 1.75rem;
+  --nx-tier-foot: 1rem;
+  display: grid;
+}
 .nexus-shell .nx-group__title {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin: 0 0 1.5rem;
-  font-size: .8125rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  color: rgb(var(--nexus-primary-rgb));
+  justify-content: center;
+  gap: .9rem;
+  margin: 0;
+  padding: var(--nx-tier-gap) 0 1rem;
 }
+/* The first tier has nothing above it to hang from, so it takes no space for a
+   connector that is not drawn. */
+.nexus-shell .nx-group:first-child > .nx-group__title { padding-top: 0; }
 .nexus-shell .nx-group__rule {
   flex: 1 1 auto;
   height: 1px;
   background: linear-gradient(
     to right,
-    rgb(var(--nexus-primary-rgb) / .35),
+    rgb(var(--nexus-primary-rgb) / 0),
+    rgb(var(--nexus-primary-rgb) / .3)
+  );
+}
+.nexus-shell .nx-group__rule:last-child {
+  background: linear-gradient(
+    to right,
+    rgb(var(--nexus-primary-rgb) / .3),
     rgb(var(--nexus-primary-rgb) / 0)
   );
 }
+.nexus-shell .nx-group__label {
+  flex: none;
+  padding: .3rem 1rem;
+  border: 1px solid rgb(var(--nexus-primary-rgb) / .3);
+  border-radius: 999px;
+  background: #fff;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgb(var(--nexus-primary-rgb));
+}
+/* The connector through the label: down from the tier above onto it, and from it
+   into the tier's own bus. Both are the same line the chart is drawn with. */
+.nexus-shell .nx-group--joined > .nx-group__title::before,
+.nexus-shell .nx-group--joined > .nx-group__title::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 0;
+  border-left: 2px solid var(--nx-org-line);
+}
+.nexus-shell .nx-group--joined > .nx-group__title::before {
+  top: calc(-1 * var(--nx-tier-foot));
+  height: calc(var(--nx-tier-gap) + var(--nx-tier-foot));
+}
+.nexus-shell .nx-group--joined > .nx-group__title::after {
+  bottom: 0;
+  height: 1rem;
+}
 
-/* A phone: the bands sit closer together and the label stays legible without
-   pushing its rule off the screen. */
+/* A phone: shorter drops and a smaller label, so a tier of four boxes scrolls a
+   shorter distance and the connector still reads as a connector. */
 @media (max-width: 40rem) {
-  .nexus-shell .nx-groups { gap: 2rem; }
-  .nexus-shell .nx-group__title {
-    gap: .75rem;
-    margin-bottom: 1.125rem;
-    font-size: .75rem;
+  .nexus-shell .nx-groups { --nx-org-drop: 1.5rem; --nx-tier-gap: 1.5rem; }
+  .nexus-shell .nx-group__title { gap: .6rem; padding-bottom: .75rem; }
+  .nexus-shell .nx-group__label {
+    padding: .25rem .75rem;
+    font-size: .6875rem;
+    letter-spacing: .08em;
   }
+  .nexus-shell .nx-group--joined > .nx-group__title::after { height: .75rem; }
 }
 
 /* The admin's own lists, indented by depth so a branch reads as a branch.
