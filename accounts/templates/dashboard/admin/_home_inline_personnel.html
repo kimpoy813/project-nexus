@@ -1,6 +1,12 @@
 {% comment %}
 Inline CRUD for Personnel rows. Nested under PERSONNEL Content Sections.
-Context: home_personnel, editor_id, next_url
+Context: home_personnel, home_personnel_choices, editor_id, next_url
+
+`home_personnel` is a list of rows from details/hierarchy.py, in chart order:
+each carries the person, how deep they sit, who they report to, the supervisor
+options that would not close a loop for them, and whether the move buttons have
+anywhere left to go. So this editor reads the way the public organizational
+chart does, and the reporting line can be edited without leaving the page.
 
 Photo fields carry `data-nx-crop`, so choosing a picture opens the cropper and
 the square it produces is what the form posts (static/js/nexus-image-cropper.js).
@@ -13,7 +19,7 @@ alt text where the face belongs.
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-slate-200 bg-white/70">
         <div class="min-w-0">
             <p class="text-xs font-semibold text-slate-800">Personnel <span class="pc-pill pc-pill--muted nx-badge">{{ home_personnel|length }}</span></p>
-            <p class="mt-0.5 text-[0.7rem] text-slate-500">Edit each person here. Changes show on the public page immediately.</p>
+            <p class="mt-0.5 text-[0.7rem] text-slate-500">Listed in chart order. Set who reports to whom and the public section draws the organizational chart.</p>
         </div>
         <button type="button" onclick="document.getElementById('add-personnel-form-{{ eid }}').classList.toggle('hidden')" class="pc-btn pc-btn--primary shrink-0 nx-btn nx-btn--primary nx-btn--compact">+ Add Person</button>
     </div>
@@ -44,6 +50,15 @@ alt text where the face belongs.
                     <img class="nx-crop-preview" data-nx-crop-preview alt="The photo as it will appear on the site" hidden>
                     <p class="nx-crop-status" data-nx-crop-status role="status"></p>
                 </div>
+                <div class="sm:col-span-2">
+                    <label class="pc-label" for="personnel-supervisor-new-{{ eid }}">Reports to</label>
+                    <select name="supervisor" id="personnel-supervisor-new-{{ eid }}" class="pc-input">
+                        <option value="">Nobody — top of the chart</option>
+                        {% for value, label in home_personnel_choices %}
+                            <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
             </div>
             <div class="flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('add-personnel-form-{{ eid }}').classList.add('hidden')" class="pc-btn nx-btn nx-btn--secondary nx-btn--compact">Cancel</button>
@@ -53,61 +68,110 @@ alt text where the face belongs.
     </div>
 
     <ul class="divide-y divide-slate-100 bg-white">
-        {% for p in home_personnel %}
+        {% for row in home_personnel %}
         <li class="p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-3 min-w-0">
-                    <span class="nx-photo h-10 w-10 shrink-0 rounded-full border border-slate-200 text-sm font-semibold text-primary"{% if not p.photo %} data-state="missing"{% endif %}>
-                        {% if p.photo %}
-                            <img src="{{ p.photo.url }}" alt="" width="40" height="40" loading="lazy"
+                    {% comment %}Indented by depth, so the branch this person is on
+                    is visible without opening the editor.{% endcomment %}
+                    <span class="nx-tree-indent" style="--nx-depth: {{ row.depth }}" aria-hidden="true"></span>
+                    <span class="nx-photo h-10 w-10 shrink-0 rounded-full border border-slate-200 text-sm font-semibold text-primary"{% if not row.person.photo %} data-state="missing"{% endif %}>
+                        {% if row.person.photo %}
+                            <img src="{{ row.person.photo.url }}" alt="" width="40" height="40" loading="lazy"
                                  onerror="this.parentNode.setAttribute('data-state','missing')">
                         {% endif %}
-                        <span class="nx-photo__fallback" aria-hidden="true">{{ p.name|first|upper }}</span>
+                        <span class="nx-photo__fallback" aria-hidden="true">{{ row.person.name|first|upper }}</span>
                     </span>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold text-slate-900 truncate">{{ p.name }}</p>
-                        <p class="text-xs text-slate-500 truncate">{{ p.position }}{% if p.email %} · {{ p.email }}{% endif %}</p>
+                        <p class="text-sm font-semibold text-slate-900 truncate">{{ row.person.name }}</p>
+                        <p class="text-xs text-slate-500 truncate">{{ row.person.position }}{% if row.person.email %} · {{ row.person.email }}{% endif %}</p>
+                        <p class="text-[0.7rem] text-slate-400 truncate">
+                            {% if row.supervisor %}Reports to {{ row.supervisor.name }}{% else %}Top of the chart{% endif %}
+                        </p>
                     </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
-                    <button type="button" onclick="document.getElementById('edit-person-{{ p.id }}-{{ eid }}').classList.toggle('hidden')" class="pc-btn nx-btn nx-btn--secondary nx-btn--compact">Edit</button>
-                    <form method="POST" action="{% url 'home_inline_personnel_delete' p.id %}">
+                    {% comment %}Left and right along the chart's own axis, disabled
+                    at the ends of the branch so there is nothing to click past.{% endcomment %}
+                    <form method="POST" action="{% url 'home_inline_personnel_move' row.person.id %}">
+                        {% csrf_token %}
+                        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+                        <input type="hidden" name="direction" value="up">
+                        <button type="submit" class="pc-btn nx-btn nx-btn--secondary nx-btn--compact nx-btn--icon"
+                                data-nx-tooltip="Move left in the chart"
+                                aria-label="Move {{ row.person.name }} left in the chart"
+                                {% if not row.can_move_left %}disabled{% endif %}>
+                            <svg class="nx-icon -rotate-90" aria-hidden="true"><use href="#nx-icon-chevron-up"></use></svg>
+                        </button>
+                    </form>
+                    <form method="POST" action="{% url 'home_inline_personnel_move' row.person.id %}">
+                        {% csrf_token %}
+                        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+                        <input type="hidden" name="direction" value="down">
+                        <button type="submit" class="pc-btn nx-btn nx-btn--secondary nx-btn--compact nx-btn--icon"
+                                data-nx-tooltip="Move right in the chart"
+                                aria-label="Move {{ row.person.name }} right in the chart"
+                                {% if not row.can_move_right %}disabled{% endif %}>
+                            <svg class="nx-icon rotate-90" aria-hidden="true"><use href="#nx-icon-chevron-up"></use></svg>
+                        </button>
+                    </form>
+                    <button type="button" onclick="document.getElementById('edit-person-{{ row.person.id }}-{{ eid }}').classList.toggle('hidden')" class="pc-btn nx-btn nx-btn--secondary nx-btn--compact">Edit</button>
+                    <form method="POST" action="{% url 'home_inline_personnel_delete' row.person.id %}">
                         {% csrf_token %}
                         {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
                         <button type="submit" class="pc-btn pc-btn--danger nx-btn nx-btn--danger nx-btn--compact">Delete</button>
                     </form>
                 </div>
             </div>
-            <div id="edit-person-{{ p.id }}-{{ eid }}" class="hidden mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <form method="POST" action="{% url 'home_inline_personnel_update' p.id %}" enctype="multipart/form-data" class="space-y-4">
+            <div id="edit-person-{{ row.person.id }}-{{ eid }}" class="hidden mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <form method="POST" action="{% url 'home_inline_personnel_update' row.person.id %}" enctype="multipart/form-data" class="space-y-4">
                     {% csrf_token %}
                     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
                     <div class="grid sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="pc-label" for="personnel-name-{{ p.id }}-{{ eid }}">Name *</label>
-                            <input type="text" name="name" value="{{ p.name }}" id="personnel-name-{{ p.id }}-{{ eid }}" class="pc-input" required>
+                            <label class="pc-label" for="personnel-name-{{ row.person.id }}-{{ eid }}">Name *</label>
+                            <input type="text" name="name" value="{{ row.person.name }}" id="personnel-name-{{ row.person.id }}-{{ eid }}" class="pc-input" required>
                         </div>
                         <div>
-                            <label class="pc-label" for="personnel-position-{{ p.id }}-{{ eid }}">Position *</label>
-                            <input type="text" name="position" value="{{ p.position }}" id="personnel-position-{{ p.id }}-{{ eid }}" class="pc-input" required>
+                            <label class="pc-label" for="personnel-position-{{ row.person.id }}-{{ eid }}">Position *</label>
+                            <input type="text" name="position" value="{{ row.person.position }}" id="personnel-position-{{ row.person.id }}-{{ eid }}" class="pc-input" required>
                         </div>
                         <div>
-                            <label class="pc-label" for="personnel-email-{{ p.id }}-{{ eid }}">Email</label>
-                            <input type="email" name="email" value="{{ p.email|default:'' }}" id="personnel-email-{{ p.id }}-{{ eid }}" class="pc-input">
+                            <label class="pc-label" for="personnel-email-{{ row.person.id }}-{{ eid }}">Email</label>
+                            <input type="email" name="email" value="{{ row.person.email|default:'' }}" id="personnel-email-{{ row.person.id }}-{{ eid }}" class="pc-input">
                         </div>
                         <div data-nx-crop-field>
-                            <label class="pc-label" for="personnel-photo-{{ p.id }}-{{ eid }}">Photo <span class="text-slate-400">(leave empty to keep current)</span></label>
+                            <label class="pc-label" for="personnel-photo-{{ row.person.id }}-{{ eid }}">Photo <span class="text-slate-400">(leave empty to keep current)</span></label>
                             <input type="file" name="photo" accept="image/*" class="pc-input"
-                                   id="personnel-photo-{{ p.id }}-{{ eid }}"
+                                   id="personnel-photo-{{ row.person.id }}-{{ eid }}"
                                    data-nx-crop data-nx-crop-ratio="1" data-nx-crop-size="640" data-nx-crop-shape="circle"
                                    data-nx-crop-label="Crop the personnel photo">
                             <img class="nx-crop-preview" data-nx-crop-preview alt="The photo as it will appear on the site" hidden>
                             <p class="nx-crop-status" data-nx-crop-status role="status"></p>
-                            {% if p.photo %}<p class="mt-1 text-xs text-slate-400">Current: {{ p.photo.name }}</p>{% endif %}
+                            {% if row.person.photo %}<p class="mt-1 text-xs text-slate-400">Current: {{ row.person.photo.name }}</p>{% endif %}
+                        </div>
+                        {% comment %}This person's own options: they and everybody
+                        below them are left out, so the choice that would close a
+                        loop is not on the list (details/hierarchy.py).{% endcomment %}
+                        <div class="sm:col-span-2">
+                            <label class="pc-label" for="personnel-supervisor-{{ row.person.id }}-{{ eid }}">Reports to</label>
+                            <select name="supervisor" id="personnel-supervisor-{{ row.person.id }}-{{ eid }}" class="pc-input">
+                                <option value="">Nobody — top of the chart</option>
+                                {% for value, label in row.supervisor_choices %}
+                                    <option value="{{ value }}"{% if row.person.supervisor_id == value %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <p class="mt-1 text-[0.7rem] text-slate-400">
+                                {% if row.reports_count %}
+                                    {{ row.reports_count }} {% if row.reports_count == 1 %}person reports{% else %}people report{% endif %} to {{ row.person.name }}; moving them keeps their branch with them.
+                                {% else %}
+                                    Nobody reports to {{ row.person.name }} yet.
+                                {% endif %}
+                            </p>
                         </div>
                     </div>
                     <div class="flex justify-end gap-2">
-                        <button type="button" onclick="document.getElementById('edit-person-{{ p.id }}-{{ eid }}').classList.add('hidden')" class="pc-btn nx-btn nx-btn--secondary nx-btn--compact">Cancel</button>
+                        <button type="button" onclick="document.getElementById('edit-person-{{ row.person.id }}-{{ eid }}').classList.add('hidden')" class="pc-btn nx-btn nx-btn--secondary nx-btn--compact">Cancel</button>
                         <button type="submit" class="pc-btn pc-btn--primary nx-btn nx-btn--primary nx-btn--compact">Save</button>
                     </div>
                 </form>

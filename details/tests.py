@@ -9,10 +9,27 @@ from django.test import TestCase
 
 from proposals.views.constants import THRUST_LIST
 
+from .hierarchy import (
+    CYCLE_MESSAGE,
+    MISSING_MESSAGE,
+    SELF_MESSAGE,
+    HierarchyError,
+    admin_rows,
+    assign_supervisor,
+    build_forest,
+    descendant_ids,
+    flatten_forest,
+    has_hierarchy,
+    move_within_siblings,
+    supervisor_choices,
+    validate_supervisor,
+    would_create_cycle,
+)
 from .models import (
     HomeSectionHeading,
     HomeThrust,
     PageSection,
+    Personnel,
     SitePage,
     Target,
     WorkflowPhase,
@@ -187,3 +204,246 @@ class WorkflowPhaseModelTests(TestCase):
         shares = WorkflowPhase.phase_shares()
         self.assertAlmostEqual(sum(shares.values()), 1.0)
         self.assertAlmostEqual(shares["proposal"], 1 / 3)
+
+
+class PersonnelHierarchyTests(TestCase):
+    """The reporting line the organizational chart is drawn from.
+
+    A tree with three levels, built once: Ana at the top, Ben reporting to her,
+    Carla reporting to Ben. Most of what can go wrong in a hierarchy — a loop, a
+    person vanishing when their supervisor is cut, a move that lifts a box out
+    of its branch — needs at least that much depth to show up.
+    """
+
+    def setUp(self):
+        self.ana = Personnel.objects.create(name="Ana Cruz", position="Director", photo="")
+        self.ben = Personnel.objects.create(
+            name="Ben Reyes", position="Program Lead", photo="", supervisor=self.ana
+        )
+        self.carla = Personnel.objects.create(
+            name="Carla Lim", position="Staff", photo="", supervisor=self.ben
+        )
+
+    def names(self, nodes):
+        return [node.person.name for node in nodes]
+
+    # ------------------------------------------------------------------ shape
+
+    def test_the_chart_nests_each_person_under_the_one_they_report_to(self):
+        forest = build_forest(list(Personnel.objects.select_related("supervisor")))
+
+        self.assertEqual(self.names(forest), ["Ana Cruz"])
+        self.assertEqual(self.names(forest[0].children), ["Ben Reyes"])
+        self.assertEqual(self.names(forest[0].children[0].children), ["Carla Lim"])
+
+    def test_a_person_with_no_supervisor_is_a_top_of_the_chart(self):
+        Personnel.objects.create(name="Solo Santos", position="Consultant", photo="")
+
+        forest = build_forest(list(Personnel.objects.all()))
+
+        self.assertEqual(len(forest), 2, "two boxes hang from nothing")
+
+    def test_somebody_whose_supervisor_is_not_in_the_set_still_shows(self):
+        """A deleted supervisor, or one cut off by a section's limit, must not
+        take the people below them off the page with it."""
+        forest = build_forest([self.carla])
+
+        self.assertEqual(self.names(forest), ["Carla Lim"])
+
+    def test_the_chart_switch_turns_on_with_the_first_link(self):
+        self.assertFalse(has_hierarchy([Personnel(name="A"), Personnel(name="B")]))
+        self.assertTrue(has_hierarchy(list(Personnel.objects.all())))
+
+    def test_levels_are_ordered_the_way_the_admin_arranged_them(self):
+        zoe = Personnel.objects.create(name="Zoe", position="Staff", photo="", supervisor=self.ana)
+        dane = Personnel.objects.create(name="Dane", position="Staff", photo="", supervisor=self.ana)
+        # Arranged deliberately, not in the order they were added: Dane, who
+        # arrived last, stands first in the branch.
+        for person, position in ((dane, 1), (self.ben, 2), (zoe, 3)):
+            person.order = position
+            person.save(update_fields=["order"])
+
+        forest = build_forest(list(Personnel.objects.all()))
+
+        self.assertEqual(self.names(forest[0].children), ["Dane", "Ben Reyes", "Zoe"])
+
+    def test_a_new_person_joins_the_end_of_their_own_branch(self):
+        Personnel.objects.create(name="Zoe", position="Staff", photo="", supervisor=self.ana)
+
+        line = list(
+            Personnel.objects.filter(supervisor=self.ana).order_by("order", "pk")
+        )
+
+        self.assertEqual([person.name for person in line], ["Ben Reyes", "Zoe"])
+
+    def test_order_is_per_branch_so_a_second_branch_starts_at_one_again(self):
+        other_head = Personnel.objects.create(name="Other Head", position="Dean", photo="")
+        Personnel.objects.create(name="Other Report", position="Staff", photo="", supervisor=other_head)
+
+        self.assertEqual(
+            Personnel.objects.get(name="Other Report").order, 1,
+            "not numbered after Ana's branch, which it does not belong to",
+        )
+
+    def test_flattening_keeps_chart_order_and_reports_the_depth(self):
+        rows = flatten_forest(build_forest(list(Personnel.objects.all())))
+
+        self.assertEqual(
+            [(person.name, depth) for person, depth in rows],
+            [("Ana Cruz", 0), ("Ben Reyes", 1), ("Carla Lim", 2)],
+        )
+
+    # ------------------------------------------------------------------- loops
+
+    def test_everybody_below_someone_is_found_however_deep(self):
+        self.assertEqual(descendant_ids(self.ana), {self.ben.pk, self.carla.pk})
+        self.assertEqual(descendant_ids(self.ben), {self.carla.pk})
+        self.assertEqual(descendant_ids(self.carla), set())
+
+    def test_a_person_cannot_report_to_themselves(self):
+        supervisor, error = assign_supervisor(self.ana.pk, self.ana)
+
+        self.assertIsNone(supervisor)
+        self.assertEqual(error, SELF_MESSAGE)
+
+    def test_a_person_cannot_report_to_someone_below_them(self):
+        supervisor, error = assign_supervisor(self.carla.pk, self.ana)
+
+        self.assertIsNone(supervisor)
+        self.assertIn("Carla Lim", error)
+        self.assertIn("Ana Cruz", error)
+        self.assertEqual(
+            error, CYCLE_MESSAGE.format(supervisor="Carla Lim", person="Ana Cruz")
+        )
+
+    def test_a_sound_link_is_returned_ready_to_assign(self):
+        supervisor, error = assign_supervisor(self.ana.pk, self.carla)
+
+        self.assertEqual(supervisor, self.ana)
+        self.assertEqual(error, "")
+
+    def test_an_empty_choice_means_top_of_the_chart_not_a_missing_one(self):
+        for posted in ("", "none", "  ", None):
+            with self.subTest(posted=posted):
+                self.assertEqual(assign_supervisor(posted, self.carla), (None, ""))
+
+    def test_a_supervisor_that_does_not_exist_is_refused_with_its_own_message(self):
+        for posted in ("999999", "not-a-number"):
+            with self.subTest(posted=posted):
+                self.assertEqual(assign_supervisor(posted), (None, MISSING_MESSAGE))
+
+    def test_the_loop_is_refused_before_it_can_be_written(self):
+        self.ana.supervisor = self.carla
+
+        with self.assertRaises(HierarchyError):
+            validate_supervisor(self.ana)
+
+    def test_full_clean_refuses_it_too_so_the_django_admin_cannot_save_a_loop(self):
+        from django.core.exceptions import ValidationError
+
+        self.ana.supervisor = self.ben
+
+        with self.assertRaises(ValidationError):
+            self.ana.full_clean()
+
+    def test_would_create_cycle_sees_the_indirect_loop(self):
+        self.assertTrue(would_create_cycle(self.ana, self.carla))
+        self.assertFalse(would_create_cycle(self.carla, self.ana))
+
+    def test_the_options_offered_leave_out_the_person_and_everyone_below_them(self):
+        solo = Personnel.objects.create(name="Solo Santos", position="Consultant", photo="")
+
+        choices = dict(supervisor_choices(self.ana))
+
+        self.assertEqual(list(choices), [solo.pk], "only someone outside her own branch")
+        self.assertNotIn(self.ben.pk, choices, "her own report would close a loop")
+        self.assertNotIn(self.carla.pk, choices, "so would her report's report")
+
+    def test_the_options_read_like_the_chart(self):
+        choices = supervisor_choices(self.carla)
+
+        self.assertEqual([label for _pk, label in choices], ["Ana Cruz — Director", "Ben Reyes — Program Lead"])
+
+    # ------------------------------------------------------- losing a supervisor
+
+    def test_deleting_a_supervisor_leaves_their_people_at_the_top(self):
+        self.ben.delete()
+
+        self.carla.refresh_from_db()
+        self.assertIsNone(self.carla.supervisor)
+        self.assertTrue(Personnel.objects.filter(pk=self.carla.pk).exists())
+
+    def test_deleting_the_head_of_the_chart_leaves_the_whole_branch_standing(self):
+        self.ana.delete()
+
+        self.ben.refresh_from_db()
+        self.carla.refresh_from_db()
+        self.assertIsNone(self.ben.supervisor)
+        self.assertEqual(self.carla.supervisor, self.ben, "the branch below is untouched")
+
+    def test_moving_to_another_branch_joins_the_end_of_it(self):
+        self.carla.supervisor = self.ana
+        self.carla.order = 0  # what the editors do when the supervisor changes
+        self.carla.save()
+
+        line = list(Personnel.objects.filter(supervisor=self.ana).order_by("order", "pk"))
+
+        self.assertEqual([person.name for person in line], ["Ben Reyes", "Carla Lim"])
+
+    # ------------------------------------------------------------------- moving
+
+    def test_moving_right_swaps_with_the_neighbour_in_the_same_branch(self):
+        zoe = Personnel.objects.create(name="Zoe", position="Staff", photo="", supervisor=self.ana)
+
+        self.assertTrue(move_within_siblings(self.ben, "down"))
+
+        line = list(Personnel.objects.filter(supervisor=self.ana).order_by("order", "pk"))
+        self.assertEqual([person.name for person in line], ["Zoe", "Ben Reyes"])
+
+    def test_moving_left_at_the_start_of_a_branch_does_nothing(self):
+        self.assertFalse(move_within_siblings(self.ben, "up"))
+
+    def test_moving_right_at_the_end_of_a_branch_does_nothing(self):
+        self.assertFalse(move_within_siblings(self.ben, "down"))
+
+    def test_a_move_never_lifts_a_box_out_of_its_branch(self):
+        Personnel.objects.create(name="Zoe", position="Staff", photo="", supervisor=self.ana)
+
+        move_within_siblings(self.carla, "up")
+
+        self.carla.refresh_from_db()
+        self.assertEqual(self.carla.supervisor, self.ben, "still under Ben")
+
+    def test_a_direction_that_is_not_a_direction_is_ignored(self):
+        self.assertFalse(move_within_siblings(self.ben, "sideways"))
+        self.assertFalse(move_within_siblings(self.ben, ""))
+
+    def test_rows_shared_an_order_still_swap_instead_of_sorting_back(self):
+        zoe = Personnel.objects.create(name="Zoe", position="Staff", photo="", supervisor=self.ana)
+        Personnel.objects.filter(pk__in=[self.ben.pk, zoe.pk]).update(order=5)
+
+        self.assertTrue(move_within_siblings(self.ben, "down"))
+
+        line = list(Personnel.objects.filter(supervisor=self.ana).order_by("order", "pk"))
+        self.assertEqual([person.name for person in line], ["Zoe", "Ben Reyes"])
+
+    # -------------------------------------------------------------- admin rows
+
+    def test_the_admin_rows_carry_what_the_tables_render(self):
+        zoe = Personnel.objects.create(name="Zoe", position="Staff", photo="", supervisor=self.ana)
+
+        rows = {row["person"].name: row for row in admin_rows()}
+
+        self.assertEqual(list(rows), ["Ana Cruz", "Ben Reyes", "Carla Lim", "Zoe"], "chart order")
+        self.assertEqual([rows[name]["depth"] for name in rows], [0, 1, 2, 1])
+        self.assertEqual(rows["Ben Reyes"]["supervisor"], self.ana)
+        self.assertIsNone(rows["Ana Cruz"]["supervisor"])
+        self.assertFalse(rows["Ben Reyes"]["can_move_left"], "first in the branch")
+        self.assertTrue(rows["Ben Reyes"]["can_move_right"], "Zoe sits after him")
+        self.assertFalse(rows["Zoe"]["can_move_right"], "last in the branch")
+        self.assertNotIn(self.ana.pk, dict(rows["Ana Cruz"]["supervisor_choices"]))
+
+    def test_admin_rows_of_an_empty_roster_is_an_empty_list(self):
+        Personnel.objects.all().delete()
+
+        self.assertEqual(admin_rows(), [])

@@ -1,5 +1,12 @@
 {% extends "dashboard/dashboard_base.html" %}
 {% block content %}
+{% comment %}
+The roster in chart order: each person sits under the one they report to, and
+indented by how deep they are, so this table reads the way the public
+organizational chart does. `personnel` is a list of rows from
+details/hierarchy.py — person, depth, the options that would not close a loop,
+and whether the move buttons have anywhere left to go.
+{% endcomment %}
 <div class="nx-page py-6">
     <div class="flex items-center justify-between mb-6 nx-page-header">
         <h1 class="text-2xl font-bold nx-page-title">Personnel</h1>
@@ -12,17 +19,23 @@
 
     <div class="bg-white border rounded-xl overflow-hidden nx-panel">
         <table class="min-w-full nx-table">
+        <caption class="px-3 py-2 text-left text-xs text-gray-500 bg-gray-50 border-b">
+            Rows follow the organizational chart: top of a branch first, then the
+            people who report to them, left to right. Move a row to move that box
+            in the chart.
+        </caption>
         <thead class="bg-gray-50">
             <tr>
             <th class="text-left p-3"><span class="sr-only">Photo</span></th>
             <th class="text-left p-3">Name</th>
             <th class="text-left p-3">Position</th>
+            <th class="text-left p-3">Reports to</th>
             <th class="text-left p-3">Email</th>
             <th class="text-right p-3">Actions</th>
             </tr>
         </thead>
         <tbody>
-            {% for p in personnel %}
+            {% for row in personnel %}
             <tr class="border-t">
             {% comment %}The stored photo, at the shape the public page uses.
             `.nx-photo` falls back to the initial when the file cannot be
@@ -30,29 +43,70 @@
             here as an avatar rather than as a name printed over the row.
             {% endcomment %}
             <td class="p-3">
-                <span class="nx-photo h-10 w-10 rounded-full border border-gray-200 text-sm font-semibold text-primary"{% if not p.photo %} data-state="missing"{% endif %}>
-                    {% if p.photo %}
-                        <img src="{{ p.photo.url }}" alt="" width="40" height="40" loading="lazy"
+                <span class="nx-photo h-10 w-10 rounded-full border border-gray-200 text-sm font-semibold text-primary"{% if not row.person.photo %} data-state="missing"{% endif %}>
+                    {% if row.person.photo %}
+                        <img src="{{ row.person.photo.url }}" alt="" width="40" height="40" loading="lazy"
                              onerror="this.parentNode.setAttribute('data-state','missing')">
                     {% endif %}
-                    <span class="nx-photo__fallback" aria-hidden="true">{{ p.name|first|upper }}</span>
+                    <span class="nx-photo__fallback" aria-hidden="true">{{ row.person.name|first|upper }}</span>
                 </span>
             </td>
-            <td class="p-3">{{ p.name }}</td>
-            <td class="p-3">{{ p.position }}</td>
-            <td class="p-3">{{ p.email }}</td>
+            <td class="p-3">
+                {% comment %}Indented by depth, so a branch reads as a branch even
+                with the "Reports to" column ignored. The width comes from the
+                depth the view measured; the rule is `.nx-tree-indent`.{% endcomment %}
+                <span class="nx-tree-indent" style="--nx-depth: {{ row.depth }}" aria-hidden="true"></span>
+                {{ row.person.name }}
+            </td>
+            <td class="p-3">{{ row.person.position }}</td>
+            <td class="p-3">
+                {% if row.supervisor %}
+                    {{ row.supervisor.name }}
+                {% else %}
+                    <span class="text-gray-400">Top of the chart</span>
+                {% endif %}
+            </td>
+            <td class="p-3">{{ row.person.email }}</td>
             <td class="p-3 text-right">
                 <div class="nx-actions nx-actions--end">
-                  <a href="{% url 'personnel_edit' p.id %}"
+                  {% comment %}Left and right along the chart's own axis: the
+                  chevron is turned rather than drawn twice, and the button is
+                  disabled at the end of a branch so there is nothing to click
+                  past.{% endcomment %}
+                  <form method="post" action="{% url 'personnel_move' row.person.id %}" class="nx-action-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="direction" value="up">
+                    <button type="submit"
+                            class="nx-btn nx-btn--secondary nx-btn--icon nx-btn--compact"
+                            data-nx-tooltip="Move left in the chart"
+                            aria-label="Move {{ row.person.name }} left in the chart"
+                            {% if not row.can_move_left %}disabled{% endif %}>
+                      <svg class="nx-icon -rotate-90" aria-hidden="true"><use href="#nx-icon-chevron-up"></use></svg>
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'personnel_move' row.person.id %}" class="nx-action-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="direction" value="down">
+                    <button type="submit"
+                            class="nx-btn nx-btn--secondary nx-btn--icon nx-btn--compact"
+                            data-nx-tooltip="Move right in the chart"
+                            aria-label="Move {{ row.person.name }} right in the chart"
+                            {% if not row.can_move_right %}disabled{% endif %}>
+                      <svg class="nx-icon rotate-90" aria-hidden="true"><use href="#nx-icon-chevron-up"></use></svg>
+                    </button>
+                  </form>
+                  <a href="{% url 'personnel_edit' row.person.id %}"
                      class="nx-btn nx-btn--secondary nx-btn--icon nx-btn--compact"
                      data-nx-tooltip="Edit personnel" aria-label="Edit personnel">
                     <svg class="nx-icon" aria-hidden="true"><use href="#nx-icon-edit"></use></svg>
                   </a>
                   {% comment %}POST, not a link: deleting must not be
                   reachable by a prefetch or a scanner. No confirmation prompt —
-                  the undo bar puts the record back (accounts/deletion.py).
+                  the undo bar puts the record back (accounts/deletion.py). A
+                  supervisor who is deleted leaves the people below them at the
+                  top of the chart rather than taking the branch with them.
                   {% endcomment %}
-                  <form method="post" action="{% url 'personnel_delete' p.id %}" class="nx-action-form">
+                  <form method="post" action="{% url 'personnel_delete' row.person.id %}" class="nx-action-form">
                     {% csrf_token %}
                     <button type="submit"
                             class="nx-btn nx-btn--danger nx-btn--icon nx-btn--compact"
@@ -64,7 +118,7 @@
             </td>
             </tr>
             {% empty %}
-            <tr><td class="p-6 text-gray-500" colspan="5">No personnel yet.</td></tr>
+            <tr><td class="p-6 text-gray-500" colspan="6">No personnel yet.</td></tr>
             {% endfor %}
         </tbody>
         </table>

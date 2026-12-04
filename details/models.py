@@ -13,13 +13,66 @@ logger = logging.getLogger(__name__)
 
 
 class Personnel(models.Model):
+    """One person on the Extension team, and where they sit in the reporting line.
+
+    ``supervisor`` is what turns the public section from a grid of faces into an
+    organizational chart: everybody with no supervisor is a top-level box, and
+    the chart is the tree those links make (``details/hierarchy.py`` draws it).
+    Deleting a supervisor nulls the link instead of taking the branch with it, so
+    the people below move to the top level and stay on the site.
+
+    ``order`` is the position among the people who report to the *same*
+    supervisor — the left-to-right reading order of one branch — which the admin
+    sets with the move buttons rather than leaving to the order rows happened to
+    be inserted in.
+    """
+
     name = models.CharField(max_length=150)
     position = models.CharField(max_length=150)
     email = models.EmailField(blank=True, null=True)
     photo = models.ImageField(upload_to='personnel/')
+    supervisor = models.ForeignKey(
+        'self',
+        verbose_name='reports to',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='direct_reports',
+    )
+    order = models.PositiveIntegerField(default=0)
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        """Refuse a reporting line the chart could not draw.
+
+        The hierarchy module raises its own error, which is a plain ValueError;
+        `full_clean()` only collects ValidationError, so without this the Django
+        admin would answer a loop with a traceback instead of a form error. It
+        lands on the `supervisor` field, which is the one to change.
+        """
+        from django.core.exceptions import ValidationError
+
+        from .hierarchy import HierarchyError, validate_supervisor
+
+        try:
+            validate_supervisor(self)
+        except HierarchyError as error:
+            raise ValidationError({"supervisor": str(error)}) from error
+
+    def save(self, *args, **kwargs):
+        if not self.order:
+            self.order = self._next_place_in_line()
+        super().save(*args, **kwargs)
+
+    def _next_place_in_line(self):
+        """Join the end of this supervisor's line rather than colliding with it."""
+        siblings = Personnel.objects.filter(supervisor_id=self.supervisor_id)
+        if self.pk:
+            siblings = siblings.exclude(pk=self.pk)
+        highest = siblings.aggregate(highest=models.Max("order"))["highest"]
+        return (highest or 0) + 1
 
 class Activity(models.Model):
     title = models.CharField(max_length=255)

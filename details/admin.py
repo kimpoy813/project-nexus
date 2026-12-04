@@ -9,8 +9,55 @@ from .models import (
     SustainableDevelopmentGoal,
 )
 
-admin.site.register(Personnel)
 admin.site.register(Activity)
+
+
+class PersonnelForm(forms.ModelForm):
+    """Limits the "reports to" dropdown to people outside the person's branch."""
+
+    class Meta:
+        model = Personnel
+        fields = ("name", "position", "email", "photo", "supervisor", "order")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        supervisor_field = self.fields.get("supervisor")
+        if supervisor_field is None:
+            return
+        from .hierarchy import descendant_ids
+
+        instance = self.instance
+        if instance and instance.pk:
+            # Never the person themselves, and never anyone already below them —
+            # the same loop the model refuses, kept off the list so it cannot be
+            # picked by accident.
+            supervisor_field.queryset = Personnel.objects.exclude(
+                pk__in=[instance.pk, *descendant_ids(instance)]
+            ).order_by("order", "pk")
+        else:
+            supervisor_field.queryset = Personnel.objects.order_by("order", "pk")
+        supervisor_field.empty_label = "Nobody — top of the chart"
+
+
+@admin.register(Personnel)
+class PersonnelAdmin(admin.ModelAdmin):
+    """The team, listed the way the public chart draws it."""
+
+    form = PersonnelForm
+    list_display = ("name", "position", "supervisor", "reports_count", "order")
+    search_fields = ("name", "position", "email")
+    list_select_related = ("supervisor",)
+    ordering = ("order", "id")
+
+    @admin.display(description="direct reports")
+    def reports_count(self, obj):
+        """Counted in the queryset, not per row."""
+        return getattr(obj, "_reports_count", obj.direct_reports.count())
+
+    def get_queryset(self, request):
+        from django.db.models import Count
+
+        return super().get_queryset(request).annotate(_reports_count=Count("direct_reports"))
 
 class ProcessStepForm(forms.ModelForm):
     """Limits the parent dropdown to steps of the same process."""

@@ -16,6 +16,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
+from details.hierarchy import (
+    admin_rows,
+    assign_supervisor,
+    move_within_siblings,
+    supervisor_choices,
+)
 from details.models import Activity
 from details.models import ActivityDate
 from details.models import ExtensionProcess
@@ -241,8 +247,16 @@ def signatory_delete(request, pk):
 @login_required
 @admin_required
 def personnel_list(request):
-    personnel = Personnel.objects.all().order_by("name")
-    return render(request, "dashboard/admin/personnel_list.html", {"personnel": personnel})
+    """The roster in chart order, each person beside the ones they sit between.
+
+    `admin_rows` reads the reporting line once and returns what the table needs:
+    how deep each person sits, who they may report to without closing a loop,
+    and whether the move buttons have anywhere left to go.
+    """
+    return render(request, "dashboard/admin/personnel_list.html", {
+        "personnel": admin_rows(),
+        "supervisor_choices": supervisor_choices(),
+    })
 
 
 @login_required
@@ -253,16 +267,23 @@ def personnel_create(request):
         position = (request.POST.get("position") or "").strip()
         email = (request.POST.get("email") or "").strip()
         photo, photo_error = prepare_portrait(request.FILES.get("photo"))
+        supervisor, supervisor_error = assign_supervisor(request.POST.get("supervisor"))
 
-        if name and position and photo:
-            Personnel.objects.create(name=name, position=position, email=email, photo=photo)
+        if name and position and photo and not supervisor_error:
+            Personnel.objects.create(
+                name=name, position=position, email=email, photo=photo, supervisor=supervisor
+            )
             messages.success(request, f'Personnel "{name}" added successfully!')
             return redirect("personnel_list")
 
-        # A rejected photo says why; a missing field falls back to the rule.
-        messages.error(request, photo_error or "Name, position, and photo are required.")
+        # A rejected photo or a reporting line that would loop says why; a
+        # missing field falls back to the rule.
+        messages.error(request, supervisor_error or photo_error
+                       or "Name, position, and photo are required.")
 
-    return render(request, "dashboard/admin/personnel_form.html")
+    return render(request, "dashboard/admin/personnel_form.html", {
+        "supervisor_choices": supervisor_choices(),
+    })
 
 
 @login_required
@@ -274,19 +295,57 @@ def personnel_edit(request, pk):
         person.name = (request.POST.get("name") or "").strip()
         person.position = (request.POST.get("position") or "").strip()
         person.email = (request.POST.get("email") or "").strip()
+
+        supervisor, supervisor_error = assign_supervisor(
+            request.POST.get("supervisor"), person
+        )
+        if supervisor_error:
+            # Nothing is written: a line that would loop is refused whole, rather
+            # than saved and left for the chart to try and draw.
+            messages.error(request, supervisor_error)
+            return render(request, "dashboard/admin/personnel_form.html", {
+                "person": person,
+                "supervisor_choices": supervisor_choices(person),
+            })
+        if supervisor != person.supervisor:
+            person.supervisor = supervisor
+            # Join the end of the new reporting line instead of arriving in it
+            # wearing a position from the old one.
+            person.order = 0
+
         if request.FILES.get("photo"):
             photo, photo_error = prepare_portrait(request.FILES["photo"])
             if photo is None:
                 # The stored photo is left untouched rather than cleared: a
                 # bad replacement is not a request to delete the current one.
                 messages.error(request, photo_error)
-                return render(request, "dashboard/admin/personnel_form.html", {"person": person})
+                return render(request, "dashboard/admin/personnel_form.html", {
+                    "person": person,
+                    "supervisor_choices": supervisor_choices(person),
+                })
             person.photo = photo
         person.save()
         messages.success(request, f'"{person.name}" updated successfully!')
         return redirect("personnel_list")
 
-    return render(request, "dashboard/admin/personnel_form.html", {"person": person})
+    return render(request, "dashboard/admin/personnel_form.html", {
+        "person": person,
+        "supervisor_choices": supervisor_choices(person),
+    })
+
+
+@login_required
+@admin_required
+@require_POST
+def personnel_move(request, pk):
+    """Move one box along its own reporting line: left or right, never up.
+
+    Only the people who report to the *same* supervisor are compared, so moving
+    a box rearranges its branch and cannot lift it out of one.
+    """
+    person = get_object_or_404(Personnel, pk=pk)
+    move_within_siblings(person, request.POST.get("direction"))
+    return redirect("personnel_list")
 
 
 @login_required

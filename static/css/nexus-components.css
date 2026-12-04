@@ -492,3 +492,161 @@ button.is-busy {
 }
 .nexus-shell .nx-photo[data-state="missing"] img { visibility: hidden; }
 .nexus-shell .nx-photo[data-state="missing"] .nx-photo__fallback { display: grid; }
+
+/* An organizational chart drawn by the markup alone.
+
+   The block renders nested <ul>/<li> (details/blocks/_personnel_node.html) and
+   every line here is a border on a pseudo-element: each branch draws the elbow
+   above itself, and the list under a card draws the drop into it. Nothing is
+   positioned by script, so the chart is right in a browser with JavaScript off,
+   prints with its lines, and survives a branch of any depth.
+
+   A chart is as wide as its widest level, so it scrolls sideways inside
+   `.nx-org-scroll` on a narrow screen instead of squeezing boxes until the
+   lines cross or pushing the page wider than the viewport.
+
+   Markup: <div class="nx-org-scroll"><ul class="nx-org">
+             <li class="nx-org__branch"><div class="nx-org__card">…</div>
+               <ul><li class="nx-org__branch">…</li></ul></li></ul></div> */
+.nexus-shell .nx-org-scroll {
+  overflow-x: auto;
+  padding: .5rem 0 1rem;
+  -webkit-overflow-scrolling: touch;
+}
+.nexus-shell .nx-org-scroll:focus-visible {
+  border-radius: .5rem;
+  outline: 2px solid rgb(var(--nexus-primary-rgb) / .45);
+  outline-offset: 4px;
+}
+
+.nexus-shell .nx-org {
+  /* One place to change the whole chart's line colour and level spacing. */
+  --nx-org-line: #cbd5e1;
+  --nx-org-drop: 1.75rem;
+  display: flex;
+  justify-content: center;
+  min-width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nexus-shell .nx-org ul {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: var(--nx-org-drop) 0 0;
+  list-style: none;
+}
+.nexus-shell .nx-org__branch {
+  position: relative;
+  padding: var(--nx-org-drop) .5rem 0;
+  text-align: center;
+}
+
+/* The elbow above a box: a horizontal reach either side of centre, and the
+   vertical that lands on the card. */
+.nexus-shell .nx-org__branch::before,
+.nexus-shell .nx-org__branch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 50%;
+  width: 50%;
+  height: var(--nx-org-drop);
+  border-top: 2px solid var(--nx-org-line);
+}
+.nexus-shell .nx-org__branch::after {
+  right: auto;
+  left: 50%;
+  border-left: 2px solid var(--nx-org-line);
+}
+/* The outermost boxes hang from nothing, and an only child needs no reach: the
+   drop line from its parent lands on it directly. */
+.nexus-shell .nx-org > .nx-org__branch { padding-top: 0; }
+.nexus-shell .nx-org > .nx-org__branch::before,
+.nexus-shell .nx-org > .nx-org__branch::after,
+.nexus-shell .nx-org__branch:only-child::before,
+.nexus-shell .nx-org__branch:only-child::after { display: none; }
+.nexus-shell .nx-org__branch:only-child { padding-top: 0; }
+/* The first box in a row reaches only right, the last only left, and the
+   corners round so the line reads as drawn rather than cut. */
+.nexus-shell .nx-org__branch:first-child::before,
+.nexus-shell .nx-org__branch:last-child::after { border: 0 none; }
+.nexus-shell .nx-org__branch:last-child::before {
+  border-right: 2px solid var(--nx-org-line);
+  border-radius: 0 .5rem 0 0;
+}
+.nexus-shell .nx-org__branch:first-child::after { border-radius: .5rem 0 0 0; }
+/* The drop from a card into the row below it. */
+.nexus-shell .nx-org ul::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: var(--nx-org-drop);
+  border-left: 2px solid var(--nx-org-line);
+}
+
+.nexus-shell .nx-org__card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .375rem;
+  width: 10rem;
+  padding: .875rem .75rem;
+  border: 1px solid var(--nx-component-border);
+  border-radius: .875rem;
+  background: #fff;
+  box-shadow: var(--nx-component-shadow);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.nexus-shell .nx-org__card:hover {
+  border-color: rgb(var(--nexus-primary-rgb) / .55);
+  box-shadow: 0 6px 18px rgb(15 23 42 / .08);
+}
+/* The head of a branch reads as the head of a branch. */
+.nexus-shell .nx-org > .nx-org__branch > .nx-org__card {
+  border-color: rgb(var(--nexus-primary-rgb) / .45);
+  box-shadow: 0 4px 14px rgb(var(--nexus-primary-rgb) / .12);
+}
+.nexus-shell .nx-org__photo { width: 4rem; height: 4rem; }
+.nexus-shell .nx-org__name {
+  margin: 0;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+.nexus-shell .nx-org__role {
+  margin: 0;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: rgb(var(--nexus-primary-rgb));
+  overflow-wrap: anywhere;
+}
+
+/* A phone: tighter boxes and shorter drops, so a small team fits without
+   scrolling and a large one scrolls a shorter distance. */
+@media (max-width: 40rem) {
+  .nexus-shell .nx-org { --nx-org-drop: 1.25rem; }
+  .nexus-shell .nx-org__branch { padding-left: .25rem; padding-right: .25rem; }
+  .nexus-shell .nx-org__card { width: 8rem; padding: .75rem .5rem; }
+  .nexus-shell .nx-org__photo { width: 3rem; height: 3rem; }
+  .nexus-shell .nx-org__name { font-size: .75rem; }
+  .nexus-shell .nx-org__role { font-size: .6875rem; }
+}
+
+/* The admin's own lists, indented by depth so a branch reads as a branch.
+
+   The view measures how many levels below the top a person sits
+   (details/hierarchy.py) and puts it in `--nx-depth`; the width is the only
+   thing here, so a table row and an inline editor row indent identically. */
+.nexus-shell .nx-tree-indent {
+  display: inline-block;
+  width: calc(var(--nx-depth, 0) * 1rem);
+  flex: none;
+}
