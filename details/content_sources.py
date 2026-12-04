@@ -250,19 +250,23 @@ def _resolve_templates(section):
 
 
 def _resolve_personnel(section):
-    """The team, flat and in the bands the section draws.
+    """The team, flat and in the tiers the section draws.
 
     ``personnel`` stays the ordered roster. ``personnel_groups`` is that roster
     split into its bands — Leadership, Chiefs, Coordinators, Staff — each with
-    its own heading, its own reporting lines nested as a tree, and the flag that
-    says whether the band draws as a chart or as a grid of faces
-    (``details/hierarchy.py``).
+    its own heading, its own reporting lines nested as a tree, and the name of
+    the band above it hangs from (``details/hierarchy.py``).
+    ``personnel_is_chart`` is the section's one switch: until somebody reports to
+    somebody the bands hold the grid of faces this section has always shown, and
+    from then on every band is a tier of one organizational chart.
 
-    A limit cuts the roster, not the bands, the tree or the people: someone cut
-    away from their supervisor becomes a top-level box in their own band rather
-    than disappearing, and a band emptied by the limit is simply not drawn.
+    A limit cuts the roster, not the tiers or the people: someone cut away from
+    their supervisor becomes a top-level box in their own band rather than
+    disappearing, a band emptied by the limit is simply not drawn, and a tier
+    whose supervisor was cut off hangs from nothing instead of from a band that
+    no longer holds them.
     """
-    from .hierarchy import bands
+    from .hierarchy import bands, has_hierarchy
     from .models import Personnel
 
     people = list(
@@ -273,6 +277,7 @@ def _resolve_personnel(section):
     return {
         "personnel": people,
         "personnel_groups": bands(people),
+        "personnel_is_chart": has_hierarchy(people),
     }
 
 

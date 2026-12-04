@@ -24,7 +24,7 @@ from .hierarchy import (
     descendant_ids,
     flatten_forest,
     group_rows,
-    has_hierarchy_inside,
+    has_hierarchy,
     move_within_siblings,
     supervisor_choices,
     validate_supervisor,
@@ -256,18 +256,19 @@ class PersonnelHierarchyTests(TestCase):
         self.assertEqual(self.names(forest), ["Carla Lim"])
 
     def test_the_chart_switch_turns_on_with_the_first_link(self):
-        self.assertFalse(has_hierarchy_inside([Personnel(name="A"), Personnel(name="B")]))
-        self.assertTrue(has_hierarchy_inside(list(Personnel.objects.all())))
+        self.assertFalse(has_hierarchy([Personnel(name="A"), Personnel(name="B")]))
+        self.assertTrue(has_hierarchy(list(Personnel.objects.all())))
 
-    def test_a_link_that_leaves_the_set_does_not_turn_the_chart_on(self):
-        """Only a line between two people who are both listed draws the chart.
+    def test_a_link_that_leaves_the_set_still_turns_the_chart_on(self):
+        """The switch is asked of the whole roster, not of one band.
 
         Carla reports to Ben, who is not in the list: a supervisor deleted, or cut
-        off by a section's limit. She is still on the page, at the top of her own
-        band, and there is no connector to draw to somebody who is not there.
+        off by a section's limit. The section is still a chart — every band is
+        drawn from the same boxes — and Carla is a top-level box in her own band,
+        with no connector to somebody who is not listed.
         """
-        self.assertFalse(has_hierarchy_inside([self.carla]))
-        self.assertTrue(has_hierarchy_inside([self.ben, self.carla]))
+        self.assertTrue(has_hierarchy([self.carla]))
+        self.assertFalse(has_hierarchy([]))
 
     def test_levels_are_ordered_the_way_the_admin_arranged_them(self):
         zoe = Personnel.objects.create(name="Zoe", position="Staff", photo="", supervisor=self.ana)
@@ -537,12 +538,75 @@ class PersonnelBandTests(TestCase):
         self.assertEqual(self.labels(), ["Leadership", "Chiefs", "Staff"])
         self.assertIsNone(self.band("coordinators"))
 
-    # ------------------------------------------------------------ chart shape
+    # --------------------------------------------------------- tiers and joins
 
-    def test_a_band_draws_a_chart_only_when_its_own_line_is_in_it(self):
-        self.assertTrue(self.band("leadership")["is_chart"], "the director reports to the VP")
-        self.assertFalse(self.band("chiefs")["is_chart"], "one chief, nobody below her")
-        self.assertFalse(self.band("staff")["is_chart"])
+    def test_a_band_hangs_from_the_one_above_when_its_people_report_into_it(self):
+        """The chief reports to the director, who is in Leadership, and she is the
+        whole of her band — so the connector between the two tiers is drawn."""
+        self.assertEqual(self.band("chiefs")["hangs_from"], "Leadership")
+
+    def test_a_band_whose_people_report_to_nobody_stands_on_its_own(self):
+        self.assertEqual(self.band("coordinators")["hangs_from"], "")
+        self.assertEqual(self.band("staff")["hangs_from"], "")
+
+    def test_the_top_band_has_nothing_above_it_to_hang_from(self):
+        self.assertEqual(self.band("leadership")["hangs_from"], "")
+
+    def test_one_person_who_does_not_report_up_takes_the_connector_off_the_tier(self):
+        """A connector is a claim about every box it joins. A second chief who
+        reports to nobody means the tier no longer hangs from Leadership: a line
+        that is true of one box out of two is a claim the other contradicts."""
+        second = Personnel.objects.create(
+            name="Nilo Cruz", position="Chief, Finance", photo="",
+            group=Personnel.Group.CHIEFS,
+        )
+
+        chiefs = self.band("chiefs", [self.chief, second])
+
+        self.assertEqual(chiefs["hangs_from"], "")
+        self.assertEqual(
+            [node.person.name for node in chiefs["tree"]], ["Bea Salazar", "Nilo Cruz"]
+        )
+
+    def test_a_tier_hangs_from_the_band_above_it_and_not_from_one_further_up(self):
+        """The coordinator reports to the director, but Chiefs is drawn between
+        them. A connector from Chiefs would say something the office never set,
+        so the tier stands on its own and the line is left undrawn."""
+        self.coordinator.supervisor = self.director
+        self.coordinator.save()
+
+        self.assertEqual(self.band("coordinators")["hangs_from"], "")
+        self.assertEqual(self.band("chiefs")["hangs_from"], "Leadership")
+
+    def test_a_tier_can_hang_from_above_and_nest_inside_at_the_same_time(self):
+        iris = Personnel.objects.create(
+            name="Iris Mendoza", position="Coordinator, Livelihood", photo="",
+            group=Personnel.Group.COORDINATORS, supervisor=self.coordinator,
+        )
+        self.coordinator.supervisor = self.chief
+        self.coordinator.save()
+
+        coordinators = self.band("coordinators", self.roster() + [iris])
+
+        self.assertEqual(coordinators["hangs_from"], "Chiefs")
+        self.assertEqual([node.person.name for node in coordinators["tree"]], ["Carlo Tan"])
+        self.assertEqual(
+            [node.person.name for node in coordinators["tree"][0].children], ["Iris Mendoza"]
+        )
+
+    def test_a_tier_whose_supervisor_was_cut_off_hangs_from_nothing(self):
+        """A section's limit can leave the director out of the roster, and then
+        the chief's supervisor is not in the band above — not on the page at all,
+        so there is nothing for her tier to hang from."""
+        self.assertEqual(self.band("chiefs")["hangs_from"], "Leadership")
+
+        listed = [person for person in self.roster()
+                  if person.group != Personnel.Group.LEADERSHIP]
+
+        self.assertEqual(bands(listed)[0]["key"], "chiefs")
+        self.assertEqual(bands(listed)[0]["hangs_from"], "")
+
+    # ------------------------------------------------------------ chart shape
 
     def test_a_line_into_another_band_heads_this_one_instead_of_dangling(self):
         chiefs = self.band("chiefs")
@@ -559,7 +623,6 @@ class PersonnelBandTests(TestCase):
 
         chiefs = self.band("chiefs", [self.chief, second_chief])
 
-        self.assertTrue(chiefs["is_chart"])
         self.assertEqual([node.person.name for node in chiefs["tree"]], ["Bea Salazar"])
         self.assertEqual(
             [node.person.name for node in chiefs["tree"][0].children], ["Nilo Cruz"]

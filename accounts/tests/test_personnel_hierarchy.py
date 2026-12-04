@@ -29,21 +29,28 @@ ROSTER_BAND = re.compile(r'scope="colgroup"[^>]*>\s*([^<]+?)\s*<')
 INLINE_BAND = re.compile(r'bg-primary/5[^>]*>\s*([^<]+?)\s*<span[^>]*>\u00b7\s*(\d+)')
 
 
-def band_slices(html):
-    """``{label: markup}`` for the bands drawn in a rendered section.
+#: One wrapper per band. `nx-groups` (the container) deliberately does not match.
+BAND_WRAPPER = re.compile(r'<div class="nx-group[ "]')
 
-    Each band's markup runs from its own heading to the next band's, so a test
-    can ask what one band drew without matching against the whole page — which
-    is the point, since two bands can draw the same thing differently.
+#: The band's own label, inside that wrapper.
+BAND_LABEL = re.compile(r'class="nx-group__label">([^<]+)<')
+
+
+def band_slices(html):
+    """``{label: markup}`` for the tiers drawn in a rendered section.
+
+    Each band's markup runs from its own `.nx-group` wrapper to the next band's,
+    so a test can ask what one tier drew — wrapper classes and connectors
+    included — without matching against the whole page, which is the point since
+    two tiers can draw the same people differently.
     """
-    marks = sorted(
-        (html.index(f"<span>{label}</span>"), label) for label in BANDS
-        if f"<span>{label}</span>" in html
-    )
-    return {
-        label: html[start:marks[position + 1][0] if position + 1 < len(marks) else len(html)]
-        for position, (start, label) in enumerate(marks)
-    }
+    starts = [match.start() for match in BAND_WRAPPER.finditer(html)]
+    slices = {}
+    for position, start in enumerate(starts):
+        end = starts[position + 1] if position + 1 < len(starts) else len(html)
+        chunk = html[start:end]
+        slices[BAND_LABEL.search(chunk).group(1)] = chunk
+    return slices
 
 
 def personnel_section(client):
@@ -514,10 +521,9 @@ class PublicChartTests(TeamMixin, TestCase):
     def test_a_branch_whose_supervisor_was_cut_off_still_appears(self):
         """A section limit cuts the list, not the people in it. With Ben moved to
         the end of his branch and the limit set to two, Carla's supervisor is the
-        one left out — she stays on the page at the top of her band instead of
-        vanishing with him. Her band then has no line left to draw, so it reads
-        as the two faces it is rather than as a chart with a connector to
-        somebody who is not listed."""
+        one left out — she stays on the page as a top-level box of her band
+        instead of vanishing with him. Nothing is drawn to Ben: the tier has no
+        bus, because a connector to somebody who is not listed would be a lie."""
         section = PageSection.objects.get(
             page__slug="home", layout=PageSection.Layout.PERSONNEL
         )
@@ -531,8 +537,9 @@ class PublicChartTests(TeamMixin, TestCase):
         self.assertIn("Ana Cruz", html)
         self.assertIn("Carla Lim", html, "still on the page without her supervisor")
         self.assertNotIn("Ben Reyes", html)
-        self.assertNotIn("nx-org__branch", html)
-        self.assertEqual(html.count('class="nx-photo w-36'), 2, "two cards, both at the top")
+        self.assertEqual(html.count("nx-org__branch"), 2, "two boxes, both at the top of the tier")
+        self.assertNotIn("nx-org--tier", html, "no bus into a band that is not there")
+        self.assertNotIn('class="nx-photo w-36', html, "the section is a chart, so no photo grid")
 
     def test_the_chart_still_uses_the_photo_fallback(self):
         html = self.section()
@@ -575,7 +582,13 @@ class BandedOfficeMixin:
 
 
 class PublicBandTests(BandedOfficeMixin, TestCase):
-    """The section a visitor reads: one labelled band per group."""
+    """The section a visitor reads: one organizational chart, in labelled tiers.
+
+    The office here has a line inside Leadership and one inside Coordinators, a
+    chief who reports up into Leadership, and two staff who report to nobody — so
+    one page has to show a tier that hangs from the one above, tiers that stand on
+    their own, and nesting inside a tier.
+    """
 
     def setUp(self):
         self.build_office()
@@ -589,42 +602,85 @@ class PublicBandTests(BandedOfficeMixin, TestCase):
         self.assertEqual(list(band_slices(html)), list(BANDS))
         self.assertIn('class="nx-groups"', html)
 
-    def test_every_band_gets_its_own_heading_and_rule(self):
+    def test_every_band_gets_a_label_with_a_rule_either_side(self):
         html = self.section()
 
         self.assertEqual(html.count('class="nx-group__title"'), 4)
-        self.assertEqual(html.count('class="nx-group__rule"'), 4, "one separator per band")
+        self.assertEqual(html.count('class="nx-group__label"'), 4)
+        self.assertEqual(html.count('class="nx-group__rule"'), 8, "a rule either side of each label")
         for label in BANDS:
             with self.subTest(band=label):
-                self.assertIn(f"<span>{label}</span>", html)
+                self.assertIn(f'class="nx-group__label">{label}</span>', html)
 
-    def test_a_band_with_a_line_of_its_own_is_a_chart(self):
-        slices = band_slices(self.section())
+    def test_every_band_is_drawn_from_the_same_chart_boxes(self):
+        """One chart, not a chart beside a photo grid: once the office has linked
+        anybody, every tier uses the boxes and connector lines of the chart."""
+        html = self.section()
+        slices = band_slices(html)
 
-        self.assertIn('class="nx-org"', slices["Leadership"])
-        self.assertIn('class="nx-org"', slices["Coordinators"])
-        self.assertIn('aria-label="Organizational chart for Leadership"', slices["Leadership"])
+        self.assertEqual(html.count('<ul class="nx-org'), 4, "a chart list per tier")
+        self.assertEqual(html.count("nx-org__card"), 7, "one box per person")
+        self.assertNotIn('class="nx-photo w-36', html, "no photo grid left in the section")
         self.assertEqual(slices["Leadership"].count("nx-org__branch"), 2)
-        self.assertEqual(slices["Coordinators"].count("nx-org__branch"), 2)
+        self.assertIn("<ul>", slices["Leadership"], "the director is nested under the VP")
 
-    def test_a_band_without_a_line_stays_the_grid_of_photos(self):
-        slices = band_slices(self.section())
+    def test_a_tier_hangs_from_the_band_its_people_report_into(self):
+        """The chief reports to the director in Leadership, so her tier is joined
+        to it: the wrapper, the scroll box and the list all carry the tier class,
+        and the connector is drawn by CSS between the two (`.nx-group--joined`)."""
+        chiefs = band_slices(self.section())["Chiefs"]
 
-        self.assertNotIn("nx-org", slices["Staff"])
-        self.assertIn('aria-label="Staff"', slices["Staff"])
-        self.assertEqual(slices["Staff"].count('class="nx-photo w-36'), 2)
-        self.assertIn("Dana Reyes", slices["Staff"])
-        self.assertIn("Nilo Cruz", slices["Staff"])
+        self.assertIn('class="nx-group nx-group--joined"', chiefs)
+        self.assertIn("nx-org-scroll--tier", chiefs)
+        self.assertIn('<ul class="nx-org nx-org--tier">', chiefs)
+        self.assertIn('aria-label="Chiefs, reporting to Leadership"', chiefs)
 
-    def test_a_line_into_another_band_leaves_the_person_heading_their_own(self):
-        """Bea reports to Rose, who is listed in Leadership. Bea is not drawn
-        under her with a connector that leads out of the band — she heads Chiefs,
-        and Rose's own chart stops at Rose."""
+    def test_a_tier_that_reports_to_nobody_stands_on_its_own(self):
+        """Nobody in Staff reports to anybody, so no connector is drawn into it —
+        a line the office did not set is not invented by the layout."""
+        staff = band_slices(self.section())["Staff"]
+
+        self.assertNotIn("nx-group--joined", staff)
+        self.assertNotIn("nx-org--tier", staff)
+        self.assertIn('aria-label="Organizational chart for Staff"', staff)
+        self.assertEqual(staff.count("nx-org__branch"), 2, "two boxes side by side")
+        self.assertIn("Dana Reyes", staff)
+        self.assertIn("Nilo Cruz", staff)
+
+    def test_a_tier_hangs_only_when_the_whole_tier_reports_up(self):
+        """A second chief who reports to nobody takes the connector off the tier:
+        it would be a claim about a box that contradicts it."""
+        person("Nilo Cruz", "Chief, Finance", group="chiefs")
+
+        chiefs = band_slices(self.section())["Chiefs"]
+
+        self.assertNotIn("nx-group--joined", chiefs)
+        self.assertNotIn("nx-org--tier", chiefs)
+        self.assertEqual(chiefs.count("nx-org__branch"), 2)
+
+    def test_a_tier_can_nest_inside_and_still_hang_from_above(self):
+        """Coordinators already has a line of its own; giving the coordinator a
+        chief to report to joins the tier to the band above without flattening
+        the line inside it."""
+        self.carlo.supervisor = self.bea
+        self.carlo.order = 0
+        self.carlo.save()
+
+        coordinators = band_slices(self.section())["Coordinators"]
+
+        self.assertIn('class="nx-group nx-group--joined"', coordinators)
+        self.assertIn('aria-label="Coordinators, reporting to Chiefs"', coordinators)
+        self.assertEqual(coordinators.count("nx-org__branch"), 2)
+        self.assertIn("<ul>", coordinators, "the coordinator's own report stays nested")
+
+    def test_a_person_is_not_drawn_under_a_supervisor_in_another_band(self):
+        """Bea reports to Rose, who is listed in Leadership. The line is drawn as
+        the connector between the two tiers, not as a box hanging out of Rose's
+        own chart into a heading it does not belong to."""
         slices = band_slices(self.section())
 
         self.assertNotIn("Bea Salazar", slices["Leadership"])
         self.assertIn("Bea Salazar", slices["Chiefs"])
-        self.assertNotIn("nx-org", slices["Chiefs"], "her band has no line of its own")
         self.assertEqual(slices["Leadership"].count("nx-org__branch"), 2)
 
     def test_a_band_nobody_is_in_is_not_drawn_at_all(self):
@@ -634,7 +690,7 @@ class PublicBandTests(BandedOfficeMixin, TestCase):
 
         self.assertEqual(list(band_slices(html)), ["Leadership", "Coordinators", "Staff"])
         self.assertEqual(html.count('class="nx-group__title"'), 3)
-        self.assertNotIn("<span>Chiefs</span>", html, "no heading for an empty band")
+        self.assertNotIn('class="nx-group__label">Chiefs<', html, "no label for an empty band")
         self.assertIn("Bea Salazar", html, "she is listed, in the band she was moved to")
 
     def test_everybody_is_listed_exactly_once(self):
@@ -653,12 +709,13 @@ class PublicBandTests(BandedOfficeMixin, TestCase):
 
         self.assertEqual(list(slices), ["Leadership", "Coordinators", "Staff"])
         self.assertIn("Bea Salazar", slices["Leadership"])
-        # Her link to the director used to leave the band, which is why she headed
-        # it. Inside the band it is a line like any other, so it is drawn.
+        # Her link to the director used to leave the band, which is why her tier
+        # hung from it. Inside the band it nests like any other line.
         self.assertEqual(slices["Leadership"].count("nx-org__branch"), 3)
         self.assertLess(
             slices["Leadership"].index("Rose Detran"), slices["Leadership"].index("Bea Salazar")
         )
+        self.assertNotIn("nx-group--joined", slices["Leadership"], "nothing above it")
 
     def test_a_band_that_is_not_one_of_the_four_is_still_listed(self):
         """Written straight to the column, the way a row from before the field
@@ -669,7 +726,20 @@ class PublicBandTests(BandedOfficeMixin, TestCase):
         slices = band_slices(self.section())
 
         self.assertIn("Dana Reyes", slices["Staff"])
-        self.assertEqual(slices["Staff"].count('class="nx-photo w-36'), 2)
+        self.assertEqual(slices["Staff"].count("nx-org__card"), 2)
+
+    def test_a_roster_with_no_reporting_line_keeps_the_grid_under_the_labels(self):
+        """The tiers are the section's grouping, not a claim that a hierarchy
+        exists: with nobody linked to anybody the bands still read, and each one
+        holds the grid of faces this section showed before there was a chart."""
+        Personnel.objects.update(supervisor=None)
+
+        html = self.section()
+
+        self.assertEqual(list(band_slices(html)), list(BANDS))
+        self.assertEqual(html.count('class="nx-photo w-36'), 7)
+        self.assertNotIn("nx-org", html)
+        self.assertNotIn("nx-group--joined", html, "no connector between the tiers")
 
 
 class PersonnelBandListTests(BandedOfficeMixin, TestCase):
