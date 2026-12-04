@@ -147,6 +147,7 @@ urlpatterns = [
     path("admin/pages/home/inline/personnel/create/", views.home_inline_personnel_create, name="home_inline_personnel_create"),
     path("admin/pages/home/inline/personnel/<int:pk>/edit/", views.home_inline_personnel_update, name="home_inline_personnel_update"),
     path("admin/pages/home/inline/personnel/<int:pk>/delete/", views.home_inline_personnel_delete, name="home_inline_personnel_delete"),
+    path("admin/pages/home/inline/personnel/<int:pk>/move/", views.home_inline_personnel_move, name="home_inline_personnel_move"),
     path("admin/pages/home/inline/activities/create/", views.home_inline_activity_create, name="home_inline_activity_create"),
     path("admin/pages/home/inline/activities/<int:pk>/edit/", views.home_inline_activity_update, name="home_inline_activity_update"),
     path("admin/pages/home/inline/activities/<int:pk>/delete/", views.home_inline_activity_delete, name="home_inline_activity_delete"),
@@ -190,6 +191,7 @@ urlpatterns = [
     path("admin/personnel/create/", views.personnel_create, name="personnel_create"),
     path("admin/personnel/<int:pk>/edit/", views.personnel_edit, name="personnel_edit"),
     path("admin/personnel/<int:pk>/delete/", views.personnel_delete, name="personnel_delete"),
+    path("admin/personnel/<int:pk>/move/", views.personnel_move, name="personnel_move"),
 
     # Activities management
     path("admin/activities/", views.activities_list, name="activities_list"),

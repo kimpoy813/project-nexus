@@ -250,12 +250,30 @@ def _resolve_templates(section):
 
 
 def _resolve_personnel(section):
+    """The team, flat and as a chart.
+
+    ``personnel`` stays the ordered list the grid renders, so a section with no
+    reporting line looks exactly as it did before one existed. ``personnel_tree``
+    is the same people nested by who they report to, and ``personnel_is_chart``
+    is the switch between the two: it turns on the first time anybody reports to
+    anybody.
+
+    A limit cuts the list, not the tree — someone whose supervisor was cut off
+    becomes a top-level box rather than disappearing (``details/hierarchy.py``).
+    """
+    from .hierarchy import build_forest, has_hierarchy
     from .models import Personnel
 
-    qs = Personnel.objects.all().order_by("pk")
+    people = list(
+        Personnel.objects.select_related("supervisor").order_by("order", "pk")
+    )
     if section.limit_count:
-        qs = qs[: int(section.limit_count)]
-    return {"personnel": qs}
+        people = people[: int(section.limit_count)]
+    return {
+        "personnel": people,
+        "personnel_tree": build_forest(people),
+        "personnel_is_chart": has_hierarchy(people),
+    }
 
 
 def _resolve_system_profile(section):

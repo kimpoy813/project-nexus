@@ -1,0 +1,38 @@
+{% comment %}
+One box of the organizational chart, and the boxes that report to it.
+Context: node — a details.hierarchy.Node (.person, .children, .depth)
+
+Included by details/blocks/personnel.html once per top-level person, and by
+itself once per report, so a branch of any depth draws without the block having
+to know how deep the office goes. The connector lines are pure CSS
+(`.nx-org` in static/css/nexus-components.css): each <li> draws the elbow above
+itself and the <ul> under a card draws the drop into it, which is what keeps the
+lines attached when a branch is one person wide or six.
+
+The photo is the same `.nx-photo` box the grid uses, so a stored file that cannot
+be fetched still falls back to the initial avatar instead of printing a name
+where the face belongs.
+{% endcomment %}
+<li class="nx-org__branch">
+    <div class="nx-org__card">
+        <span class="nx-photo nx-org__photo rounded-full border-2 border-primary text-lg font-semibold text-primary"{% if not node.person.photo %} data-state="missing"{% endif %}>
+            {% if node.person.photo %}
+                {% comment %}Empty alt on purpose: the name is right under it, so a
+                failed load must not print it a second time in the picture's slot.
+                {% endcomment %}
+                <img src="{{ node.person.photo.url }}" alt="" width="64" height="64" loading="lazy"
+                     onerror="this.parentNode.setAttribute('data-state','missing')">
+            {% endif %}
+            <span class="nx-photo__fallback" aria-hidden="true">{{ node.person.name|first|upper }}</span>
+        </span>
+        <p class="nx-org__name">{{ node.person.name }}</p>
+        <p class="nx-org__role">{{ node.person.position }}</p>
+    </div>
+    {% if node.children %}
+        <ul>
+            {% for child in node.children %}
+                {% include "details/blocks/_personnel_node.html" with node=child %}
+            {% endfor %}
+        </ul>
+    {% endif %}
+</li>

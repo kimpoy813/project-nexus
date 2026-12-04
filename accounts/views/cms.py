@@ -22,6 +22,12 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_http_methods
 from .. import deletion
 from ..image_processing import prepare_portrait
+from details.hierarchy import (
+    admin_rows,
+    assign_supervisor,
+    move_within_siblings,
+    supervisor_choices,
+)
 from details.content_sources import (
     DATA_LAYOUT_KEYS,
     all_content_sources,
@@ -120,7 +126,9 @@ def _home_inline_data_context():
         campus_choices = [c[0] for c in _get_campus_choices()]
     except Exception:
         campus_choices = []
-    personnel = list(Personnel.objects.all().order_by("name"))
+    # Chart order, with each row's own depth and supervisor options, so the
+    # nested editor reads the way the public section does.
+    personnel = admin_rows()
     activities = list(
         Activity.objects.prefetch_related("dates")
         .annotate(first_date=Min("dates__date"))
@@ -136,6 +144,7 @@ def _home_inline_data_context():
         years = [2026]
     return {
         "home_personnel": personnel,
+        "home_personnel_choices": supervisor_choices(),
         "home_activities": activities,
         "home_processes": processes,
         "home_targets": targets,
@@ -849,10 +858,16 @@ def home_inline_personnel_create(request):
     position = (request.POST.get("position") or "").strip()
     email = (request.POST.get("email") or "").strip()
     photo, photo_error = prepare_portrait(request.FILES.get("photo"))
+    supervisor, supervisor_error = assign_supervisor(request.POST.get("supervisor"))
+    if supervisor_error:
+        messages.error(request, supervisor_error)
+        return _home_inline_redirect(request)
     if not name or not position or not photo:
         messages.error(request, photo_error or "Name, position and photo are required for personnel.")
         return _home_inline_redirect(request)
-    Personnel.objects.create(name=name, position=position, email=email, photo=photo)
+    Personnel.objects.create(
+        name=name, position=position, email=email, photo=photo, supervisor=supervisor
+    )
     messages.success(request, f'Personnel \"{name}\" added.')
     return _home_inline_redirect(request)
 
@@ -868,9 +883,20 @@ def home_inline_personnel_update(request, pk):
     if not name or not position:
         messages.error(request, "Name and position are required.")
         return _home_inline_redirect(request)
+    supervisor, supervisor_error = assign_supervisor(request.POST.get("supervisor"), person)
+    if supervisor_error:
+        # Refused whole: a reporting line that would loop is not written and
+        # then left for the chart to try and draw.
+        messages.error(request, supervisor_error)
+        return _home_inline_redirect(request)
     person.name = name
     person.position = position
     person.email = email
+    if supervisor != person.supervisor:
+        person.supervisor = supervisor
+        # Join the end of the new line rather than arriving in it wearing a
+        # position from the old one.
+        person.order = 0
     if request.FILES.get("photo"):
         photo, photo_error = prepare_portrait(request.FILES["photo"])
         if photo is None:
@@ -879,6 +905,16 @@ def home_inline_personnel_update(request, pk):
         person.photo = photo
     person.save()
     messages.success(request, f'\"{person.name}\" updated.')
+    return _home_inline_redirect(request)
+
+
+@login_required
+@admin_required
+@require_POST
+def home_inline_personnel_move(request, pk):
+    """The chart's move buttons, from the Home page's own nested editor."""
+    person = get_object_or_404(Personnel, pk=pk)
+    move_within_siblings(person, request.POST.get("direction"))
     return _home_inline_redirect(request)
 
 

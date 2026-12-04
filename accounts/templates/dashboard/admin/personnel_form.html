@@ -22,6 +22,24 @@
         <input name="email" id="personnel-email" value="{{ person.email|default:'' }}" class="w-full border rounded-lg p-2">
         </div>
 
+        {% comment %}The reporting line: one supervisor each, which is what the
+        public section draws as an organizational chart. The options are built by
+        details/hierarchy.py with this person and everyone below them left out, so
+        the choice that would close a loop is not offered at all.{% endcomment %}
+        <div>
+        <label class="block text-sm font-medium mb-1" for="personnel-supervisor">Reports to</label>
+        <select name="supervisor" id="personnel-supervisor" class="w-full border rounded-lg p-2">
+            <option value="">Nobody — top of the chart</option>
+            {% for value, label in supervisor_choices %}
+                <option value="{{ value }}"{% if person.supervisor_id == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <p class="text-xs text-gray-500 mt-2">
+            Listed in the order the chart reads. Once anybody reports to anybody, the
+            public section draws the chart instead of the grid of photos.
+        </p>
+        </div>
+
         {% comment %}The photo field crops before it uploads: `data-nx-crop` opens
         the cropper, which writes the square it produces back into this same
         input (static/js/nexus-image-cropper.js). The stored photo is then
