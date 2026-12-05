@@ -101,7 +101,7 @@ again no round-trip happens until an explicit save.
 
   function markRowRemoved(row) {
     row.setAttribute('data-repeater-removed', '1');
-    row.classList.add('opacity-60', 'ring-2', 'ring-red-200');
+    row.classList.add('opacity-60', 'ring-2', 'ring-err-line');
 
     // Disable every field in the row so stale values don't POST.
     row.querySelectorAll('input, select, textarea').forEach(function (input) {
@@ -122,7 +122,7 @@ again no round-trip happens until an explicit save.
 
   function unmarkRowRemoved(row) {
     row.removeAttribute('data-repeater-removed');
-    row.classList.remove('opacity-60', 'ring-2', 'ring-red-200');
+    row.classList.remove('opacity-60', 'ring-2', 'ring-err-line');
 
     row.querySelectorAll('input, select, textarea').forEach(function (input) {
       if (input.dataset.repeaterRemoveFlag === '1') return;

@@ -26,17 +26,17 @@
    ──────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --nx-skel-bg: rgba(15, 23, 42, 0.07);
-  --nx-skel-bg-strong: rgba(15, 23, 42, 0.11);
-  --nx-skel-sheen: rgba(255, 255, 255, 0.72);
+  --nx-skel-bg: rgb(var(--nx-ink-rgb) / 0.07);
+  --nx-skel-bg-strong: rgb(var(--nx-ink-rgb) / 0.11);
+  --nx-skel-sheen: rgb(var(--nx-paper-rgb) / 0.72);
   --nx-skel-radius: 0.75rem;
   --nx-skel-speed: 1.4s;
-  --nx-skel-overlay-bg: #f7faf4;
+  --nx-skel-overlay-bg: var(--nx-surface-1);
   /* Shapes that sit on a coloured band (the landing hero, the auth card head)
      need to be light or they disappear into it. */
-  --nx-skel-bg-invert: rgba(255, 255, 255, 0.26);
-  --nx-skel-card-bg: rgba(255, 255, 255, 0.7);
-  --nx-skel-line: rgba(15, 23, 42, 0.08);
+  --nx-skel-bg-invert: rgb(var(--nx-paper-rgb) / 0.26);
+  --nx-skel-card-bg: rgb(var(--nx-paper-rgb) / 0.7);
+  --nx-skel-line: rgb(var(--nx-ink-rgb) / 0.08);
   /* Side gutter and rail widths, kept in step with nexus-layout.css so the
      skeleton lines up with the page it is standing in for. */
   --nx-skel-gutter: clamp(1rem, .35rem + 2.2vw, 3.5rem);
@@ -44,7 +44,7 @@
   --nx-skel-stack: 1.5rem;
   --nx-skel-rail: minmax(15rem, 19rem);
   --nx-skel-rail-lg: minmax(17rem, 22rem);
-  --nx-skel-primary: var(--nexus-primary, #103b07);
+  --nx-skel-primary: var(--nx-brand);
 }
 
 /* ── Shapes ─────────────────────────────────────────────────────────────── */
@@ -187,10 +187,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.7rem 1.25rem;
-  border: 1px solid var(--nexus-line, var(--nx-skel-line));
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.6);
+  background: rgb(var(--nx-paper-rgb) / 0.96);
+  box-shadow: 0 18px 40px -28px rgb(var(--nx-ink-rgb) / 0.6);
   color: var(--nx-skel-primary);
   font: inherit;
   font-size: 0.875rem;
@@ -209,7 +208,7 @@
   }
   .nx-skel-overlay__escape-dot { display: none; }
 }
-.nx-skel-overlay__escape:hover { background: #fff; }
+.nx-skel-overlay__escape:hover { background: var(--nx-paper); }
 .nx-skel-overlay__escape:focus-visible {
   outline: 2px solid var(--nx-skel-primary);
   outline-offset: 2px;
@@ -254,7 +253,7 @@
   flex: none;
   padding-inline: var(--nx-skel-bar-gutter);
   border-bottom: 1px solid var(--nexus-line, var(--nx-skel-line));
-  background: rgba(255, 255, 255, 0.65);
+  background: rgb(var(--nx-paper-rgb) / 0.65);
 }
 .nx-skel-overlay__brand {
   display: flex;
@@ -447,7 +446,7 @@
   gap: 2rem;
   padding: 1.1rem var(--nx-skel-gutter);
   border-bottom: 1px solid var(--nexus-line, var(--nx-skel-line));
-  background: rgba(255, 255, 255, 0.7);
+  background: rgb(var(--nx-paper-rgb) / 0.7);
 }
 .nx-skel-mkt__section {
   display: grid;
@@ -488,8 +487,7 @@
   max-width: 34rem;
   border: 1px solid var(--nexus-line, var(--nx-skel-line));
   border-radius: 1rem;
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 18px 40px -30px rgba(15, 23, 42, 0.55);
+  background: rgb(var(--nx-paper-rgb) / 0.85);
   overflow: hidden;
 }
 @media (min-width: 1024px) { .nx-skel-auth__card { justify-self: end; } }

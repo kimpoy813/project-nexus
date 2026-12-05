@@ -10,19 +10,19 @@
 <div class="nx-page py-6">
 
     <div class="mb-6">
-        <a href="{% url 'page_content_edit' page.slug %}" class="text-xs font-medium text-slate-500 hover:text-primary">
+        <a href="{% url 'page_content_edit' page.slug %}" class="text-xs font-medium text-muted hover:text-primary">
             ← Back to {{ page.title }} page
         </a>
         <h1 class="mt-1 text-xl font-semibold text-primary nx-page-title">
             {% if is_create %}Add Section{% else %}Edit Section{% endif %}
         </h1>
-        <p class="mt-0.5 text-sm text-slate-500 nx-page-description">
+        <p class="mt-0.5 text-sm text-muted nx-page-description">
             Content blocks appear on the public page in the order listed.
         </p>
     </div>
 
     {% if form.non_field_errors %}
-        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div class="mb-4 rounded-lg border border-err-line bg-err-wash px-4 py-3 text-sm text-err-deep">
             {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
         </div>
     {% endif %}
@@ -41,7 +41,7 @@
             </div>
 
             <div>
-                <label for="{{ form.subheading.id_for_label }}" class="ps-label">Subheading <span class="text-slate-400">(optional)</span></label>
+                <label for="{{ form.subheading.id_for_label }}" class="ps-label">Subheading <span class="text-subtle">(optional)</span></label>
                 <input type="text" name="subheading" id="{{ form.subheading.id_for_label }}"
                        value="{{ form.subheading.value|default:'' }}" class="ps-input">
                 {% if form.subheading.errors %}<p class="ps-error">{{ form.subheading.errors.0 }}</p>{% endif %}
@@ -49,7 +49,7 @@
 
             <div>
                 <label class="ps-label">Content</label>
-                <p class="mb-2 text-xs text-slate-400">
+                <p class="mb-2 text-xs text-subtle">
                     Use the toolbar for headings, lists, links, tables, and images.
                 </p>
                 {{ form.body }}
@@ -64,43 +64,43 @@
                             <option value="{{ value }}" {% if form.layout.value == value %}selected{% endif %}>{{ label }}</option>
                         {% endfor %}
                     </select>
-                    <p class="mt-1 text-xs text-slate-400">
+                    <p class="mt-1 text-xs text-subtle">
                         Text layouts render what you type here. The rest are no-code
-                        builders — the block shows that builder's live data, so changing
+                        builders: the block shows that builder’s live data, so changing
                         the layout rebinds this section to a different source.
                     </p>
                 </div>
                 <div>
-                    <label for="{{ form.anchor.id_for_label }}" class="ps-label">Anchor <span class="text-slate-400">(optional)</span></label>
+                    <label for="{{ form.anchor.id_for_label }}" class="ps-label">Anchor <span class="text-subtle">(optional)</span></label>
                     <input type="text" name="anchor" id="{{ form.anchor.id_for_label }}"
                            value="{{ form.anchor.value|default:'' }}" class="ps-input" placeholder="e.g. impact">
-                    <p class="mt-1 text-xs text-slate-400">Adds a #link target and a nav entry.</p>
+                    <p class="mt-1 text-xs text-subtle">Adds a #link target and a nav entry.</p>
                     {% if form.anchor.errors %}<p class="ps-error">{{ form.anchor.errors.0 }}</p>{% endif %}
                 </div>
             </div>
 
             {# ---------- Block options (shown for the matching layout) ---------- #}
-            <div data-layout-groups="ACTIVITIES,PERSONNEL" class="hidden rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-                <label for="{{ form.limit_count.id_for_label }}" class="ps-label">Items to show <span class="text-slate-400">(Activities / Personnel blocks)</span></label>
+            <div data-layout-groups="ACTIVITIES,PERSONNEL" class="hidden rounded-xl border border-line-soft bg-surface-1/60 p-4">
+                <label for="{{ form.limit_count.id_for_label }}" class="ps-label">Items to show <span class="text-subtle">(Activities / Personnel blocks)</span></label>
                 <input type="number" min="1" name="limit_count" id="{{ form.limit_count.id_for_label }}"
                        value="{{ form.limit_count.value|default_if_none:'' }}" class="ps-input" style="max-width:200px;"
                        placeholder="All">
-                <p class="mt-1 text-xs text-slate-400">
+                <p class="mt-1 text-xs text-subtle">
                     Activities are shown latest first. Leave blank to show all.
                 </p>
                 {% if form.limit_count.errors %}<p class="ps-error">{{ form.limit_count.errors.0 }}</p>{% endif %}
             </div>
 
-            <div data-layout-group="TARGETS" class="hidden rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <div data-layout-group="TARGETS" class="hidden rounded-xl border border-line-soft bg-surface-1/60 p-4">
                 <label for="{{ form.target_year.id_for_label }}" class="ps-label">Year to display</label>
                 <input type="number" min="2000" max="2100" name="target_year" id="{{ form.target_year.id_for_label }}"
                        value="{{ form.target_year.value|default_if_none:'' }}" class="ps-input" style="max-width:200px;"
                        placeholder="Latest year">
-                <p class="mt-1 text-xs text-slate-400">Leave blank to always show the latest year with data.</p>
+                <p class="mt-1 text-xs text-subtle">Leave blank to always show the latest year with data.</p>
                 {% if form.target_year.errors %}<p class="ps-error">{{ form.target_year.errors.0 }}</p>{% endif %}
             </div>
 
-            <div data-layout-group="CTA" class="hidden rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4">
+            <div data-layout-group="CTA" class="hidden rounded-xl border border-line-soft bg-surface-1/60 p-4 space-y-4">
                 <div>
                     <label for="{{ form.cta_label.id_for_label }}" class="ps-label">Button text</label>
                     <input type="text" name="cta_label" id="{{ form.cta_label.id_for_label }}"
@@ -113,24 +113,24 @@
                     <input type="text" name="cta_url" id="{{ form.cta_url.id_for_label }}"
                            value="{{ form.cta_url.value|default:'' }}" class="ps-input"
                            placeholder="e.g. /register/ or https://example.com">
-                    <p class="mt-1 text-xs text-slate-400">A site path like /register/ or a full https:// URL.</p>
+                    <p class="mt-1 text-xs text-subtle">A site path like /register/ or a full https:// URL.</p>
                     {% if form.cta_url.errors %}<p class="ps-error">{{ form.cta_url.errors.0 }}</p>{% endif %}
                 </div>
             </div>
 
-            <p id="body-hint" class="hidden text-xs text-slate-400 -mt-2">
-                Note: data layouts ignore the rich-text body above — they render the linked data instead.
+            <p id="body-hint" class="hidden text-xs text-subtle -mt-2">
+                Note: data layouts ignore the rich-text body above; they render the linked data instead.
             </p>
 
             <div>
-                <label class="ps-label">Image <span class="text-slate-400">(optional)</span></label>
+                <label class="ps-label">Image <span class="text-subtle">(optional)</span></label>
                 {% if section and section.image %}
-                    <div class="mb-3 flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-3">
+                    <div class="mb-3 flex items-center justify-between gap-4 rounded-lg border border-line-soft p-3">
                         <img src="{{ section.image.url }}" alt="" class="h-16 w-24 rounded object-cover">
                         <label class="relative inline-flex items-center cursor-pointer select-none">
                             <input type="checkbox" name="remove_image" class="sr-only peer">
-                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-500/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
-                            <span class="ml-3 text-xs font-bold text-red-500">Remove this image</span>
+                            <div class="w-11 h-6 bg-surface-3 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-err/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-err"></div>
+                            <span class="ml-3 text-xs font-bold text-err">Remove this image</span>
                         </label>
                     </div>
                 {% endif %}
@@ -138,20 +138,20 @@
                 {% if form.image.errors %}<p class="ps-error">{{ form.image.errors.0 }}</p>{% endif %}
             </div>
 
-            <div class="rounded-2xl border border-gray-200 bg-gray-50 p-4 flex items-center justify-between gap-4 select-none">
+            <div class="rounded-2xl border border-line-soft bg-surface-1 p-4 flex items-center justify-between gap-4 select-none">
                 <span>
-                    <span class="block text-sm font-medium text-slate-800">Visible on the page</span>
-                    <span class="block text-xs text-slate-500">Uncheck to keep this section as a draft.</span>
+                    <span class="block text-sm font-medium text-body-strong">Visible on the page</span>
+                    <span class="block text-xs text-muted">Uncheck to keep this section as a draft.</span>
                 </span>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
                     <input type="checkbox" name="is_visible" {% if is_create %}checked{% elif form.is_visible.value %}checked{% endif %} class="sr-only peer">
-                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    <div class="w-11 h-6 bg-surface-3 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
                 </label>
             </div>
 
         </div>
 
-        <div class="flex items-center justify-end gap-2 border-t border-slate-100 px-5 py-4">
+        <div class="flex items-center justify-end gap-2 border-t border-line-soft px-5 py-4">
             <a href="{% url 'page_content_edit' page.slug %}" class="ps-btn nx-btn nx-btn--secondary">Cancel</a>
             <button type="submit" class="ps-btn ps-btn--primary nx-btn nx-btn--primary">
                 {% if is_create %}Add Section{% else %}Save Changes{% endif %}
@@ -165,11 +165,11 @@
     {% endcomment %}
     {% if preview_section.content_source.editor_template %}
     <div class="ps-card mt-6 nx-panel">
-        <div class="border-b border-slate-100 px-5 py-4">
-            <h2 class="text-sm font-semibold text-slate-900">{{ preview_section.content_source.label }}</h2>
-            <p class="mt-0.5 text-xs text-slate-400">
+        <div class="border-b border-line-soft px-5 py-4">
+            <h2 class="text-sm font-semibold text-ink">{{ preview_section.content_source.label }}</h2>
+            <p class="mt-0.5 text-xs text-subtle">
                 {{ preview_section.content_source.description }}
-                The heading and subheading above are this block's title on the public page.
+                The heading and subheading above are this block’s title on the public page.
             </p>
         </div>
         {% include preview_section.content_source.editor_template with thrust_editor_id=section.id|default:'new' editor_id=section.id|default:'new' next_url=request.path %}
@@ -178,14 +178,14 @@
 
     {# ---------- LIVE PREVIEW (server-rendered with the same block partial) ---------- #}
     <div class="ps-card mt-6 nx-panel">
-        <div class="border-b border-slate-100 px-5 py-4">
-            <h2 class="text-sm font-semibold text-slate-900">Preview</h2>
-            <p class="mt-0.5 text-xs text-slate-400">
+        <div class="border-b border-line-soft px-5 py-4">
+            <h2 class="text-sm font-semibold text-ink">Preview</h2>
+            <p class="mt-0.5 text-xs text-subtle">
                 Rendered exactly as the public page will show this section.
                 {% if is_create %}It updates when you save the new section.{% else %}Save changes to update it.{% endif %}
             </p>
         </div>
-        <div class="pointer-events-none select-none bg-white p-6" aria-hidden="true">
+        <div class="pointer-events-none select-none bg-paper p-6" aria-hidden="true">
             {% include "details/_page_section.html" with section=preview_section data=preview_data %}
         </div>
     </div>
@@ -224,47 +224,47 @@
 {% include "dashboard/admin/_source_reorder_script.html" %}
 
 <style>
-.ps-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; }
-.ps-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:#64748b; }
+.ps-card { background:var(--nx-paper); border:1px solid var(--nx-line-soft); border-radius:14px; overflow:hidden; }
+.ps-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:var(--nx-muted); }
 .ps-input {
     display:block; width:100%; padding:.55rem .75rem; border-radius:8px;
-    font-size:.85rem; color:#0f172a; background:#fff; border:1px solid #e2e8f0;
+    font-size:.85rem; color:var(--nx-ink); background:var(--nx-paper); border:1px solid var(--nx-line-soft);
     outline:none; transition:border-color .15s;
 }
-.ps-input:focus { border-color:var(--nexus-primary); }
-.ps-error { margin-top:.3rem; font-size:.75rem; color:#b91c1c; }
+.ps-input:focus { border-color:var(--nx-brand); }
+.ps-error { margin-top:.3rem; font-size:.75rem; color:var(--nx-err); }
 .ps-btn {
     display:inline-flex; align-items:center; justify-content:center;
     padding:.5rem 1rem; border-radius:8px; font-size:.8rem; font-weight:500;
-    border:1px solid #e2e8f0; color:#334155; background:#fff; transition:all .15s; cursor:pointer;
+    border:1px solid var(--nx-line-soft); color:var(--nx-heading); background:var(--nx-paper); transition: background .15s, border-color .15s; cursor:pointer;
 }
-.ps-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
-.ps-btn--primary { background:var(--nexus-primary); border-color:var(--nexus-primary); color:#fff; font-weight:600; }
-.ps-btn--primary:hover { opacity:.85; background:var(--nexus-primary); }
+.ps-btn:hover { border-color:var(--nx-line); background:var(--nx-surface-1); }
+.ps-btn--primary { background:var(--nx-brand); border-color:var(--nx-brand); color:var(--nx-ink-inverse); font-weight:600; }
+.ps-btn--primary:hover { opacity:.85; background:var(--nx-brand); }
 
 /* Shared with the Home page content editor so the thrust-card partial
    can reuse the same controls when it is nested on this form. */
-.pc-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:#64748b; }
+.pc-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:var(--nx-muted); }
 .pc-input {
     display:block; width:100%; padding:.55rem .75rem; border-radius:8px;
-    font-size:.85rem; color:#0f172a; background:#fff; border:1px solid #e2e8f0;
+    font-size:.85rem; color:var(--nx-ink); background:var(--nx-paper); border:1px solid var(--nx-line-soft);
     outline:none; transition:border-color .15s;
 }
-.pc-input:focus { border-color:var(--nexus-primary); }
+.pc-input:focus { border-color:var(--nx-brand); }
 .pc-btn {
     display:inline-flex; align-items:center; justify-content:center;
     padding:.45rem .9rem; border-radius:8px; font-size:.8rem; font-weight:500;
-    border:1px solid #e2e8f0; color:#334155; background:#fff; transition:all .15s; cursor:pointer;
+    border:1px solid var(--nx-line-soft); color:var(--nx-heading); background:var(--nx-paper); transition: background .15s, border-color .15s; cursor:pointer;
 }
-.pc-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
-.pc-btn--primary { background:var(--nexus-primary); border-color:var(--nexus-primary); color:#fff; font-weight:600; }
-.pc-btn--primary:hover { opacity:.85; background:var(--nexus-primary); }
-.pc-btn--danger { color:#b91c1c; border-color:#fecaca; }
-.pc-btn--danger:hover { background:#fef2f2; border-color:#fca5a5; }
+.pc-btn:hover { border-color:var(--nx-line); background:var(--nx-surface-1); }
+.pc-btn--primary { background:var(--nx-brand); border-color:var(--nx-brand); color:var(--nx-ink-inverse); font-weight:600; }
+.pc-btn--primary:hover { opacity:.85; background:var(--nx-brand); }
+.pc-btn--danger { color:var(--nx-err); border-color:var(--nx-err-line); }
+.pc-btn--danger:hover { background:var(--nx-err-wash); border-color:var(--nx-err-line); }
 .pc-pill { display:inline-flex; padding:.1rem .5rem; border-radius:999px; font-size:.68rem; font-weight:600; }
-.pc-pill--ok { background:#dcfce7; color:#166534; }
-.pc-pill--warn { background:#fef3c7; color:#92400e; }
-.pc-pill--muted { background:#f1f5f9; color:#475569; }
+.pc-pill--ok { background:var(--nx-ok-wash); color:var(--nx-ok-deep); }
+.pc-pill--warn { background:var(--nx-warn-wash); color:var(--nx-warn); }
+.pc-pill--muted { background:var(--nx-surface-2); color:var(--nx-body); }
 
 /* Keep the editor from collapsing and match form field radius */
 .django_ckeditor_5 + .ck-editor .ck-editor__editable,

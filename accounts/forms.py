@@ -58,17 +58,17 @@ def password_widget_attrs(*, match=None):
 
 class StyledFormMixin:
     text_input_classes = (
-        "w-full rounded-xl border border-gray-300 px-4 py-2.5 "
+        "w-full rounded-xl border border-line px-4 py-2.5 "
         "focus:ring-2 focus:ring-primary focus:border-primary outline-none"
     )
 
     select_classes = (
-        "w-full rounded-xl border border-gray-300 px-4 py-2.5 "
-        "bg-white focus:ring-2 focus:ring-primary focus:border-primary outline-none"
+        "w-full rounded-xl border border-line px-4 py-2.5 "
+        "bg-paper focus:ring-2 focus:ring-primary focus:border-primary outline-none"
     )
 
     textarea_classes = (
-        "w-full rounded-xl border border-gray-300 px-4 py-2.5 "
+        "w-full rounded-xl border border-line px-4 py-2.5 "
         "focus:ring-2 focus:ring-primary focus:border-primary outline-none"
     )
 
@@ -100,7 +100,7 @@ class TemplateLibraryFormMixin(StyledFormMixin):
         super().__init__(*args, **kwargs)
         self.apply_styled_widgets()
         self.fields["file"].widget.attrs["class"] = (
-            "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm"
+            "w-full rounded-xl border border-line px-4 py-2.5 text-sm"
         )
         self.fields["is_active"].widget.attrs["class"] = "sr-only peer"
         # Replacing the file is optional once the row exists.
@@ -154,10 +154,10 @@ class ProposalTemplateReplacementForm(TrimmedTemplateTextMixin, forms.Form):
         self.fields["key"].choices = TEMPLATE_KEY_CHOICES
         self.fields["key"].widget.attrs.setdefault(
             "class",
-            "w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20",
+            "w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20",
         )
         self.fields["file"].widget.attrs["class"] = (
-            "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm"
+            "w-full rounded-xl border border-line px-4 py-2.5 text-sm"
         )
 
     def clean(self):
@@ -244,12 +244,12 @@ class ProposalTemplateEditForm(TrimmedTemplateTextMixin, forms.Form):
         self.expected_extension = TEMPLATE_FILES.get(slot_key, ("", ""))[1]
         self.fields["file"].widget.attrs.update(
             {
-                "class": "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm",
+                "class": "w-full rounded-xl border border-line px-4 py-2.5 text-sm",
                 "accept": f".{self.expected_extension}" if self.expected_extension else "",
             }
         )
         self.fields["notes"].widget.attrs["class"] = (
-            "w-full rounded-xl border border-gray-300 px-4 py-2.5 "
+            "w-full rounded-xl border border-line px-4 py-2.5 "
             "focus:ring-2 focus:ring-primary focus:border-primary outline-none"
         )
         self.fields["file"].required = not has_override
@@ -296,12 +296,12 @@ class CustomProposalTemplateUploadForm(TrimmedTemplateTextMixin, forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["files"].widget.attrs.update(
             {
-                "class": "w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm",
+                "class": "w-full rounded-xl border border-line px-4 py-2.5 text-sm",
                 "multiple": True,
             }
         )
         self.fields["notes"].widget.attrs["class"] = (
-            "w-full rounded-xl border border-gray-300 px-4 py-2.5 "
+            "w-full rounded-xl border border-line px-4 py-2.5 "
             "focus:ring-2 focus:ring-primary focus:border-primary outline-none"
         )
 

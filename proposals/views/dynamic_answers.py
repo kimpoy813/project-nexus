@@ -374,7 +374,7 @@ def _proposal_dynamic_requirements_missing(proposal):
 
         if form.is_repeater:
             missing.extend(
-                f"{step_label} — {item}" for item in repeater_missing(proposal, form)
+                f"{step_label}: {item}" for item in repeater_missing(proposal, form)
             )
             continue
 
@@ -399,10 +399,10 @@ def _proposal_dynamic_requirements_missing(proposal):
                     continue
                 # Mirror of a built-in input: read the proposal's own field.
                 if not native_saved_value(proposal, step_no, field.field_key):
-                    missing.append(f"{step_label} — {field.label}")
+                    missing.append(f"{step_label}: {field.label}")
                 continue
             answer = answer_map.get(field.id)
             if not answer or not answer.has_value:
-                missing.append(f"{step_label} — {field.label}")
+                missing.append(f"{step_label}: {field.label}")
 
     return missing

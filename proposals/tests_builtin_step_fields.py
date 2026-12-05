@@ -392,7 +392,7 @@ class StepOneProposalFormatChipTests(TestCase):
         html = self._get_html()
 
         self.assertIn("bg-primary", self._chip_classes(html, "TRAINING_DESIGN"))
-        self.assertIn("bg-white", self._chip_classes(html, "EXTENSION_PROPOSAL"))
+        self.assertIn("bg-paper", self._chip_classes(html, "EXTENSION_PROPOSAL"))
         # The proponent never picked a format yet: the fallback is Training
         # Design, exactly what the view saves for a blank request-based pick.
         self.assertIn('value="TRAINING_DESIGN"', html)
@@ -404,7 +404,7 @@ class StepOneProposalFormatChipTests(TestCase):
         html = self._get_html()
 
         self.assertIn("bg-primary", self._chip_classes(html, "EXTENSION_PROPOSAL"))
-        self.assertIn("bg-white", self._chip_classes(html, "TRAINING_DESIGN"))
+        self.assertIn("bg-paper", self._chip_classes(html, "TRAINING_DESIGN"))
         self.assertIn('value="EXTENSION_PROPOSAL"', html)
 
     def test_hidden_input_carries_the_chip_pick_on_save(self):

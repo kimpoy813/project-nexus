@@ -1,25 +1,25 @@
 <aside class="nx-wizard-rail self-start">
-  <div class="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden sticky top-28 nx-panel">
-    <div class="p-6 border-b border-gray-100">
-      <p class="text-xs font-black uppercase tracking-[0.18em] text-primary/70">Proposal Wizard</p>
-      <h1 class="mt-1 text-xl font-black tracking-tight text-gray-900 nx-page-title">Create Proposal</h1>
-      <p class="text-sm leading-5 text-gray-600 mt-1 nx-page-description">
+  <div class="overflow-hidden sticky top-28 nx-panel">
+    <div class="p-6 border-b border-line-soft">
+      <p class="text-xs font-black text-primary/70">Proposal Wizard</p>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-ink nx-page-title">Create Proposal</h1>
+      <p class="text-sm leading-5 text-body mt-1 nx-page-description">
         Complete each section to prepare your proposal draft.
       </p>
 
       <div class="mt-5">
-        <div class="flex items-center justify-between text-xs text-gray-500 mb-2">
+        <div class="flex items-center justify-between text-xs text-muted mb-2">
           <span>Progress</span>
           <span>{{ progress }}%</span>
         </div>
-        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-          <div class="h-full bg-primary rounded-full transition-all duration-500"
+        <div class="w-full h-2 bg-surface-2 rounded-full overflow-hidden">
+          <div class="h-full bg-primary rounded-full"
                style="width: {{ progress }}%;"></div>
         </div>
       </div>
-      <p class="mt-3 text-xs text-gray-400">
+      <p class="mt-3 text-xs text-subtle">
         Last saved:
-        <span class="text-gray-600 font-medium">
+        <span class="text-body font-medium">
           {{ proposal.last_saved_at|timesince }} ago
         </span>
       </p>
@@ -41,7 +41,7 @@
                {% if s.state == 'current' %}
                  bg-primary/10 border-primary/20
                {% else %}
-                 border-transparent hover:bg-gray-50 hover:border-gray-200
+                 border-transparent hover:bg-surface-1 hover:border-line-soft
                {% endif %}">
 
             <!-- Connector + Circle -->
@@ -51,22 +51,22 @@
                   {% if s.state == 'completed' %}
                     bg-primary
                   {% else %}
-                    bg-gray-200
+                    bg-surface-3
                   {% endif %}">
                 </div>
               {% endif %}
 
               <div class="wizard-step-circle relative z-30 flex items-center justify-center w-8 h-8 rounded-full
                 {% if s.state == 'completed' %}
-                  bg-white border-2 border-primary shadow-sm
+                  bg-paper border-2 border-primary shadow-sm
                 {% elif s.state == 'current' %}
-                  bg-white border-2 border-primary shadow-sm
+                  bg-paper border-2 border-primary shadow-sm
                 {% else %}
-                  bg-white border border-gray-200
+                  bg-paper border border-line-soft
                 {% endif %}">
 
                 {% if s.state == 'completed' %}
-                  <svg xmlns="http://www.w3.org/2000/svg"
+                  <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"
                        class="w-4 h-4 text-primary"
                        fill="none"
                        viewBox="0 0 24 24"
@@ -77,7 +77,7 @@
                 {% elif s.state == 'current' %}
                   <div class="w-2.5 h-2.5 rounded-full bg-primary"></div>
                 {% else %}
-                  <div class="w-2 h-2 rounded-full bg-gray-300"></div>
+                  <div class="w-2 h-2 rounded-full bg-line-soft"></div>
                 {% endif %}
               </div>
             </div>
@@ -91,20 +91,20 @@
                   {% elif s.state == 'completed' %}
                     text-primary
                   {% elif s.state == 'skipped' %}
-                    text-gray-400 group-hover:text-gray-700
+                    text-subtle group-hover:text-heading
                   {% else %}
-                    text-gray-500 group-hover:text-gray-700
+                    text-muted group-hover:text-heading
                   {% endif %}">
                   {{ s.title }}
                 </p>
 
                 {% if not s.is_required %}
-                  <span class="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-black text-blue-700 nx-badge">Optional</span>
+                  <span class="shrink-0 rounded-full bg-info-wash px-2 py-0.5 text-[10px] font-black text-info nx-badge">Optional</span>
                 {% endif %}
 
                 {# Comment marker (shows when this step has reviewer comments) #}
                 {% if proposal.proposal_status == "FOR_REVISION" and s.comment_count %}
-                  <span class="shrink-0 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-white text-[10px] font-bold leading-[18px] text-center nx-badge"
+                  <span class="shrink-0 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-secondary text-ink-inverse text-[10px] font-bold leading-[18px] text-center nx-badge"
                         title="{{ s.comment_count }} comment{{ s.comment_count|pluralize }} on this step">
                     {{ s.comment_count }}
                   </span>
@@ -117,9 +117,9 @@
                 {% elif s.state == 'completed' %}
                   text-primary/80
                 {% elif s.state == 'skipped' %}
-                  text-gray-400 group-hover:text-gray-500
+                  text-subtle group-hover:text-muted
                 {% else %}
-                  text-gray-400 group-hover:text-gray-500
+                  text-subtle group-hover:text-muted
                 {% endif %}">
                 {{ s.desc }}
               </p>

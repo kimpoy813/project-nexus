@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="nx-page py-8">
-  <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6 nx-panel">
-    <h1 class="text-xl font-semibold text-gray-900 nx-page-title">Upload Signed Proposal</h1>
-    <p class="mt-2 text-sm text-gray-600 nx-page-description">
+  <div class="p-6 nx-panel">
+    <h1 class="text-xl font-semibold text-ink nx-page-title">Upload Signed Proposal</h1>
+    <p class="mt-2 text-sm text-body nx-page-description">
       Please upload the signed copy of your proposal. After upload, the proposal will move to <span class="font-semibold">APPROVED</span>.
     </p>
 
-    <div class="mt-4 p-4 rounded-xl bg-gray-50 border border-gray-200">
-      <p class="text-sm text-gray-700">
+    <div class="mt-4 p-4 rounded-xl bg-surface-1 border border-line-soft">
+      <p class="text-sm text-heading">
         <span class="font-semibold">Proposal:</span> {{ proposal.display_title }}
       </p>
-      <p class="text-sm text-gray-700 mt-1">
+      <p class="text-sm text-heading mt-1">
         <span class="font-semibold">Current Status:</span> {{ proposal.get_proposal_status_display }}
       </p>
     </div>
@@ -19,22 +19,22 @@
     <form method="post" enctype="multipart/form-data" class="mt-6 space-y-4">
       {% csrf_token %}
       <div>
-        <label class="block text-sm font-medium text-gray-700">Signed Proposal File</label>
+        <label class="block text-sm font-medium text-heading">Signed Proposal File</label>
         <input type="file" name="signed_proposal_file" required
-               class="mt-2 block w-full text-sm text-gray-700
+               class="mt-2 block w-full text-sm text-heading
                       file:mr-4 file:py-2 file:px-4
                       file:rounded-lg file:border-0
-                      file:bg-primary file:text-white
+                      file:bg-primary file:text-ink-inverse
                       hover:file:bg-secondary" />
-        <p class="mt-2 text-xs text-gray-500">PDF or DOCX accepted (depending on your system policy).</p>
+        <p class="mt-2 text-xs text-muted">PDF or DOCX accepted (depending on your system policy).</p>
       </div>
 
       <div class="flex items-center gap-3">
         <button type="submit"
-                class="bg-primary text-white px-5 py-2 rounded-xl text-sm font-semibold hover:bg-secondary nx-btn nx-btn--primary">
+                class="bg-primary text-ink-inverse px-5 py-2 rounded-xl text-sm font-semibold hover:bg-secondary nx-btn nx-btn--primary">
           Upload Signed Proposal
         </button>
-        <a href="{% url 'dashboard_redirect' %}" class="text-sm text-gray-600 hover:text-gray-900">
+        <a href="{% url 'dashboard_redirect' %}" class="text-sm text-body hover:text-ink">
           Cancel
         </a>
       </div>

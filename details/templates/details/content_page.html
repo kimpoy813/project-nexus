@@ -5,18 +5,23 @@
 
 {% block body_class %}{{ page.slug }}-page-body{% endblock %}
 
-{% block extra_head %}
+{% block meta_description %}
     {% if page.meta_description %}
         <meta name="description" content="{{ page.meta_description }}">
+    {% else %}
+        {{ block.super }}
     {% endif %}
+{% endblock %}
+
+{% block extra_head %}
     <link href="{% static 'css/public-pages.css' %}" rel="stylesheet">
 {% endblock %}
 
 {% block content %}
 
 {% if is_preview %}
-<div class="bg-amber-50 border-b border-amber-200">
-    <div class="nx-page nx-page--measure py-3 text-center text-sm text-amber-900">
+<div class="bg-warn-wash border-b border-warn-line">
+    <div class="nx-page nx-page--measure py-3 text-center text-sm text-warn-deep">
         <strong>Draft preview.</strong> This page is unpublished and is only visible to admins.
     </div>
 </div>
@@ -28,10 +33,10 @@ unless an editor deliberately set a different one (``SitePage.hero_title``).
 Renaming the page therefore renames its banner, instead of leaving yesterday's
 wording on screen.
 {% endcomment %}
-<section class="relative bg-primary text-white py-28 overflow-hidden">
+<section class="relative bg-primary text-ink-inverse py-28 overflow-hidden">
     <div class="nx-page nx-page--measure text-center">
         {% if page.hero_eyebrow %}
-            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-white/70 mb-4">
+            <p class="text-xs font-semibold text-ink-inverse/70 mb-4">
                 {{ page.hero_eyebrow }}
             </p>
         {% endif %}
@@ -41,7 +46,7 @@ wording on screen.
         </h1>
 
         {% if page.hero_subheading %}
-            <p class="mt-6 text-lg text-white nx-measure mx-auto leading-relaxed">
+            <p class="mt-6 text-lg text-ink-inverse nx-measure mx-auto leading-relaxed">
                 {{ page.hero_subheading }}
             </p>
         {% endif %}
@@ -57,18 +62,18 @@ in-page subsections on Programs) to jump between.
 <!-- SECTIONS (shared block renderer - see details/_page_section.html) -->
 {% for section, data in visible_blocks %}
     <section {% if section.anchor %}id="{{ section.anchor }}"{% endif %}
-             class="scroll-mt-32 py-16 {% cycle 'bg-white' 'bg-gray-50' %}">
+             class="scroll-mt-32 py-16 {% cycle 'bg-paper' 'bg-surface-1' %}">
         <div class="nx-page">
             {% include "details/_page_section.html" %}
         </div>
     </section>
 {% empty %}
-    <section class="py-24 bg-white">
+    <section class="py-24 bg-paper">
         <div class="nx-page nx-page--measure text-center">
-            <p class="text-gray-500">This page has no content yet.</p>
+            <p class="text-muted">This page has no content yet.</p>
             {% if user.is_authenticated and user.profile.role == 'ADMIN' %}
                 <a href="{% url 'page_content_edit' page.slug %}"
-                   class="mt-6 inline-flex items-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-secondary nx-btn nx-btn--primary">
+                   class="mt-6 inline-flex items-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-ink-inverse transition hover:bg-secondary nx-btn nx-btn--primary">
                     Add content
                 </a>
             {% endif %}

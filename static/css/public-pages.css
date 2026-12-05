@@ -7,24 +7,24 @@ body.home-page-body,
 body.services-page-body,
 body.programs-page-body,
 body.gallery-page-body {
-  background: #f6f8f3 !important;
+  background: var(--nx-surface-2) !important;
 }
 
 body.home-page-body .nexus-footer,
 body.services-page-body .nexus-footer,
 body.programs-page-body .nexus-footer,
 body.gallery-page-body .nexus-footer {
-  background: var(--nexus-primary) !important;
+  background: var(--nx-brand) !important;
 }
 
 /* ── Home ──────────────────────────────────────────────────────────────── */
 .home-page {
   overflow-x: clip;
-  background: #fff;
+  background: var(--nx-paper);
 }
 
 .home-page > section {
-  border-top: 1px solid rgba(15, 23, 42, .06);
+  border-top: 1px solid rgb(var(--nx-ink-rgb) / .06);
 }
 
 .home-page > section:first-child {
@@ -33,7 +33,7 @@ body.gallery-page-body .nexus-footer {
 
 .nx-public-subnav {
   border-top: 0 !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+  box-shadow: 0 4px 14px rgb(var(--nx-ink-rgb) / .04);
 }
 
 @media print {
@@ -46,22 +46,22 @@ body.gallery-page-body .nexus-footer {
 .home-page .home-person-card,
 .home-page .home-sdg-card,
 .home-page .home-activity-card {
-  border-color: rgba(15, 23, 42, .10) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .04) !important;
+  border-color: rgb(var(--nx-ink-rgb) / .10) !important;
+  box-shadow: 0 1px 2px rgb(var(--nx-ink-rgb) / .04) !important;
 }
 
 .home-page .home-thrust-card:hover,
 .home-page .home-person-card:hover,
 .home-page .home-sdg-card:hover,
 .home-page .home-activity-card:hover {
-  border-color: rgb(var(--nexus-primary-rgb) / .24) !important;
+  border-color: rgb(var(--nx-brand-rgb) / .24) !important;
 }
 
 /* Thrust names and SDG labels use the same brand ink. The SDG artwork stays
    recognizable, but its many colours no longer compete with the page copy. */
 .home-page .home-thrust-card h4,
 .home-page .home-sdg-card h4 {
-  color: var(--nexus-primary) !important;
+  color: var(--nx-brand) !important;
 }
 
 .home-page .home-sdg-grid {
@@ -84,13 +84,13 @@ body.gallery-page-body .nexus-footer {
 }
 
 .home-page .home-muted-section {
-  background: #f8faf7 !important;
+  background: var(--nx-surface-1) !important;
 }
 
 /* ── Services ─────────────────────────────────────────────────────────── */
 .services-page {
   overflow-x: clip;
-  background: #fff;
+  background: var(--nx-paper);
 }
 
 .services-page .services-hero__heading {
@@ -105,7 +105,7 @@ body.gallery-page-body .nexus-footer {
 }
 
 .services-page .services-section {
-  border-top: 1px solid rgba(15, 23, 42, .07);
+  border-top: 1px solid rgb(var(--nx-ink-rgb) / .07);
 }
 
 .services-page .services-section__intro {
@@ -116,8 +116,8 @@ body.gallery-page-body .nexus-footer {
 .services-page .services-info-card,
 .services-page .services-phase-card,
 .services-page .services-status-card {
-  border-color: rgba(15, 23, 42, .10) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  border-color: rgb(var(--nx-ink-rgb) / .10) !important;
+  box-shadow: 0 1px 2px rgb(var(--nx-ink-rgb) / .04);
 }
 
 .services-page .services-step-copy {

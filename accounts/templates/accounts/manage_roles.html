@@ -3,10 +3,10 @@
 <div class="nx-page nx-page--measure">
     <h2 class="text-2xl font-bold mb-6">Manage Roles</h2>
 
-    <div class="overflow-x-auto bg-white shadow rounded-2xl border border-gray-200 nx-panel">
+    <div class="overflow-x-auto nx-panel">
         <table class="w-full nx-table">
             <thead>
-                <tr class="bg-gray-100">
+                <tr class="bg-surface-2">
                     <th class="p-3 nx-th text-left">Name</th>
                     <th class="p-3 nx-th text-left">Current Role</th>
                     <th class="p-3 nx-th text-left">Change Role</th>
@@ -21,7 +21,7 @@
                         <form method="POST" class="flex flex-wrap items-center gap-2">
                             {% csrf_token %}
                             <input type="hidden" name="user_id" value="{{ profile.user.id }}">
-                            <select name="role" class="w-52 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            <select name="role" class="w-52 rounded-xl border border-line bg-paper px-3 py-2 text-sm text-body-strong outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
                                 <option value="FACULTY" {% if profile.role == 'FACULTY' %}selected{% endif %}>Faculty</option>
                                 <option value="STAFF" {% if profile.role == 'STAFF' %}selected{% endif %}>Staff</option>
                                 <option value="EVALUATOR" {% if profile.role == 'EVALUATOR' %}selected{% endif %}>Evaluator</option>
@@ -30,7 +30,7 @@
                                 <option value="DIRECTOR" {% if profile.role == 'DIRECTOR' %}selected{% endif %}>Director</option>
                                 <option value="ADMIN" {% if profile.role == 'ADMIN' %}selected{% endif %}>Admin</option>
                             </select>
-                            <button class="bg-primary text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-secondary transition nx-btn nx-btn--primary">
+                            <button class="bg-primary text-ink-inverse px-4 py-2 rounded-xl text-sm font-semibold hover:bg-secondary transition nx-btn nx-btn--primary">
                                 Update
                             </button>
                         </form>

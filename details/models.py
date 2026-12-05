@@ -1307,24 +1307,25 @@ class HomeThrust(models.Model):
     reorder, or remove thrusts without a developer.
     """
 
-    # Tailwind text colour classes offered in the admin picker. Kept as an
-    # explicit allow-list so admin input can never inject arbitrary classes.
+    # Accent colours offered in the admin picker, as an explicit allow-list so
+    # admin input can never inject arbitrary classes into a class attribute.
+    #
+    # These are the ramp's own accents rather than a framework's swatch, for two
+    # reasons. Every one of them is checked against the paper for contrast by
+    # scripts/build_tokens.py, which a stock hue nobody chose is not. And a
+    # value that lives in a database row is invisible to Tailwind's content
+    # scan, so the seven below are safelisted in frontend/tailwind.config.cjs:
+    # the picker used to offer fifteen hues and only the ones a template
+    # happened to use as well were ever generated, so a card set to Teal
+    # rendered with no colour at all.
     COLOR_CHOICES = [
-        ("text-green-600", "Green"),
-        ("text-blue-600", "Blue"),
-        ("text-yellow-500", "Yellow"),
-        ("text-purple-600", "Purple"),
-        ("text-red-600", "Red"),
-        ("text-indigo-600", "Indigo"),
-        ("text-pink-500", "Pink"),
-        ("text-teal-600", "Teal"),
-        ("text-orange-500", "Orange"),
-        ("text-lime-600", "Lime"),
-        ("text-rose-500", "Rose"),
-        ("text-amber-500", "Amber"),
-        ("text-cyan-600", "Cyan"),
-        ("text-violet-600", "Violet"),
-        ("text-gray-700", "Gray"),
+        ("text-brand", "Brand green"),
+        ("text-ok", "Green"),
+        ("text-info", "Blue"),
+        ("text-warn", "Amber"),
+        ("text-err", "Red"),
+        ("text-maroon", "Maroon"),
+        ("text-muted", "Gray"),
     ]
 
     title = models.CharField(max_length=200)
@@ -1332,7 +1333,7 @@ class HomeThrust(models.Model):
     color_class = models.CharField(
         max_length=40,
         choices=COLOR_CHOICES,
-        default="text-green-600",
+        default="text-brand",
         help_text="Accent colour for the card title.",
     )
     is_visible = models.BooleanField(default=True)

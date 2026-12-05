@@ -1,15 +1,15 @@
 {% extends "services/wizard/_wizard_shell.html" %}
 
 {% block wizard_form %}
-<div class="p-6 border-b border-gray-100">
-    <h2 class="text-xl font-semibold text-gray-900">{{ wizard_step_config.title }}</h2>
-    <p class="text-sm leading-5 text-gray-600 mt-1">
+<div class="p-6 border-b border-line-soft">
+    <h2 class="text-xl font-semibold text-ink">{{ wizard_step_config.title }}</h2>
+    <p class="text-sm leading-5 text-body mt-1">
         {{ wizard_step_config.description }}
     </p>
 
     {% if is_edit_mode %}
     <div class="mt-6 flex flex-wrap items-center gap-2">
-        <span class="text-xs text-gray-500">Editing now</span>
+        <span class="text-xs text-muted">Editing now</span>
 
         <span class="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs text-primary nx-badge">
             <span class="h-2 w-2 rounded-full bg-primary"></span>
@@ -17,7 +17,7 @@
         </span>
 
         {% for editor in active_editors %}
-        <span class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-700 nx-badge">
+        <span class="inline-flex items-center gap-2 rounded-full border border-line-soft bg-surface-1 px-3 py-1.5 text-xs text-heading nx-badge">
             <span class="h-2 w-2 rounded-full bg-primary"></span>
             {{ editor.user.profile.full_name|default:editor.user.username }} · Step {{ editor.step }}
         </span>
@@ -26,30 +26,30 @@
     {% else %}
     <div class="rounded-xl border px-4 py-3 mt-4
       {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}
-        border-blue-200 bg-blue-50
+        border-info-line bg-info-wash
       {% elif proposal.proposal_status == 'IN_REVIEW' %}
-        border-purple-200 bg-purple-50
+        border-info-line bg-info-wash
       {% elif proposal.proposal_status == 'APPROVED' %}
-        border-emerald-200 bg-emerald-50
+        border-ok-line bg-ok-wash
       {% elif proposal.proposal_status == 'FOR_REVISION' %}
-        border-amber-200 bg-amber-50
-      {% else %}border-gray-200 bg-gray-50
+        border-warn-line bg-warn-wash
+      {% else %}border-line-soft bg-surface-1
       {% endif %}">
 
       <p class="text-sm font-semibold
-        {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}text-blue-800
-        {% elif proposal.proposal_status == 'IN_REVIEW' %}text-purple-800
-        {% elif proposal.proposal_status == 'APPROVED' %}text-emerald-800
-        {% elif proposal.proposal_status == 'FOR_REVISION' %}text-amber-800
-        {% else %}text-gray-800{% endif %}">
+        {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}text-info
+        {% elif proposal.proposal_status == 'IN_REVIEW' %}text-info
+        {% elif proposal.proposal_status == 'APPROVED' %}text-ok-deep
+        {% elif proposal.proposal_status == 'FOR_REVISION' %}text-warn-deep
+        {% else %}text-body-strong{% endif %}">
         {{ proposal.get_proposal_status_display }}
       </p>
 
       <p class="text-sm mt-0.5
-        {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}text-blue-700
-        {% elif proposal.proposal_status == 'IN_REVIEW' %}text-purple-700
-        {% elif proposal.proposal_status == 'FOR_REVISION' %}text-amber-700
-        {% else %}text-gray-600{% endif %}">
+        {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}text-info
+        {% elif proposal.proposal_status == 'IN_REVIEW' %}text-info
+        {% elif proposal.proposal_status == 'FOR_REVISION' %}text-warn
+        {% else %}text-body{% endif %}">
         {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}
           Your proposal is awaiting review. Editing is locked.
         {% elif proposal.proposal_status == 'IN_REVIEW' %}
@@ -66,21 +66,21 @@
     {% endif %}
 </div>
 
-<div class="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden nx-panel">
+<div class="overflow-hidden nx-panel">
     <form method="POST" enctype="multipart/form-data" class="px-6 pb-6 pt-4 space-y-8">
         {% csrf_token %}
 
         {% if requires_abstract or not is_edit_mode and proposal.research_abstract_file or not is_edit_mode and proposal.complete_research_file %}
         <div class="grid grid-cols-1 {% if show_research_abstract and show_complete_research %}md:grid-cols-2{% endif %} gap-6">
             {% if show_research_abstract or not is_edit_mode and proposal.research_abstract_file %}
-            <div class="rounded-2xl border border-gray-200 p-5">
-                <label for="research_abstract_file" class="block text-sm font-semibold text-gray-900 mb-2">
+            <div class="rounded-2xl border border-line-soft p-5">
+                <label for="research_abstract_file" class="block text-sm font-semibold text-ink mb-2">
                     {{ step_fields.research_abstract_file.label|default:"Research Abstract File" }}
                     {% if is_edit_mode and not research_abstract_required %}
-                    <span class="text-xs font-normal text-gray-500">(Optional)</span>
+                    <span class="text-xs font-normal text-muted">(Optional)</span>
                     {% endif %}
                 </label>
-                <p class="text-xs text-gray-500 mb-3">
+                <p class="text-xs text-muted mb-3">
                     {{ step_fields.research_abstract_file.help_text|default:"This file is required for research-based proposals." }}
                 </p>
 
@@ -89,12 +89,12 @@
                     type="file"
                     id="research_abstract_file"
                     name="research_abstract_file"
-                    class="block w-full text-sm text-gray-700 file:mr-4 file:rounded-xl file:border-0 file:bg-primary/10 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/20">
+                    class="block w-full text-sm text-heading file:mr-4 file:rounded-xl file:border-0 file:bg-primary/10 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/20">
                 {% endif %}
 
                 {% if proposal.research_abstract_file %}
-                <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
-                    <p class="text-xs text-gray-500">
+                <div class="mt-3 rounded-xl border border-line-soft bg-surface-1 px-4 py-3">
+                    <p class="text-xs text-muted">
                         {% if is_edit_mode %}Uploaded file{% else %}Preview file{% endif %}
                     </p>
                     <a href="{% url 'proposal_file_preview' proposal.id 'research_abstract' %}" target="_blank" class="mt-1 block text-sm text-primary underline break-all">
@@ -102,7 +102,7 @@
                     </a>
                 </div>
                 {% elif not is_edit_mode %}
-                <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500">
+                <div class="mt-3 rounded-xl border border-line-soft bg-surface-1 px-4 py-3 text-sm text-muted">
                     No file uploaded.
                 </div>
                 {% endif %}
@@ -110,14 +110,14 @@
             {% endif %}
 
             {% if show_complete_research or not is_edit_mode and proposal.complete_research_file %}
-            <div class="rounded-2xl border border-gray-200 p-5">
-                <label for="complete_research_file" class="block text-sm font-semibold text-gray-900 mb-2">
+            <div class="rounded-2xl border border-line-soft p-5">
+                <label for="complete_research_file" class="block text-sm font-semibold text-ink mb-2">
                     {{ step_fields.complete_research_file.label|default:"Complete Research File" }}
                     {% if is_edit_mode and not complete_research_required %}
-                    <span class="text-xs font-normal text-gray-500">(Optional)</span>
+                    <span class="text-xs font-normal text-muted">(Optional)</span>
                     {% endif %}
                 </label>
-                <p class="text-xs text-gray-500 mb-3">
+                <p class="text-xs text-muted mb-3">
                     {{ step_fields.complete_research_file.help_text|default:"Upload the complete research so reviewers can check its content." }}
                 </p>
 
@@ -126,12 +126,12 @@
                     type="file"
                     id="complete_research_file"
                     name="complete_research_file"
-                    class="block w-full text-sm text-gray-700 file:mr-4 file:rounded-xl file:border-0 file:bg-primary/10 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/20">
+                    class="block w-full text-sm text-heading file:mr-4 file:rounded-xl file:border-0 file:bg-primary/10 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/20">
                 {% endif %}
 
                 {% if proposal.complete_research_file %}
-                <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
-                    <p class="text-xs text-gray-500">
+                <div class="mt-3 rounded-xl border border-line-soft bg-surface-1 px-4 py-3">
+                    <p class="text-xs text-muted">
                         {% if is_edit_mode %}Uploaded file{% else %}Preview file{% endif %}
                     </p>
                     <a href="{% url 'proposal_file_preview' proposal.id 'complete_research' %}" target="_blank" class="mt-1 block text-sm text-primary underline break-all">
@@ -139,7 +139,7 @@
                     </a>
                 </div>
                 {% elif not is_edit_mode %}
-                <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500">
+                <div class="mt-3 rounded-xl border border-line-soft bg-surface-1 px-4 py-3 text-sm text-muted">
                     No file uploaded.
                 </div>
                 {% endif %}
@@ -147,11 +147,11 @@
             {% endif %}
         </div>
         {% else %}
-        <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 mb-4">
-            <p class="text-sm font-semibold text-blue-800">
+        <div class="rounded-xl border border-info-line bg-info-wash px-4 py-3 mb-4">
+            <p class="text-sm font-semibold text-info">
                 Not required for your proposal type
             </p>
-            <p class="text-sm text-blue-700 mt-1">
+            <p class="text-sm text-info mt-1">
                 This step is only required for Research-based proposals.
                 You may skip or continue using the buttons below.
             </p>
@@ -164,30 +164,30 @@
 {% if is_edit_mode %}
         <div class="flex flex-col sm:flex-row gap-2 pt-2">
             <button name="action" value="back"
-                    class="px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 transition nx-btn nx-btn--secondary"
+                    class="px-4 py-2.5 rounded-xl border border-line hover:bg-surface-1 transition nx-btn nx-btn--secondary"
                     type="submit">
                 Back
             </button>
 
             <button name="action" value="skip"
-                    class="px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 transition nx-btn nx-btn--secondary"
+                    class="px-4 py-2.5 rounded-xl border border-line hover:bg-surface-1 transition nx-btn nx-btn--secondary"
                     type="submit">
                 Skip
             </button>
 
             <button name="action" value="next"
-                    class="px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-secondary transition sm:ml-auto nx-btn nx-btn--primary"
+                    class="px-4 py-2.5 rounded-xl bg-primary text-ink-inverse hover:bg-secondary transition sm:ml-auto nx-btn nx-btn--primary"
                     type="submit">
                 Save & Next
             </button>
         </div>
-        <p class="text-xs text-gray-400 mt-2">
+        <p class="text-xs text-subtle mt-2">
             Skipped steps are marked in the sidebar and can be completed anytime before submission.
         </p>
         {% else %}
         <div class="flex justify-end pt-2">
             <a href="{% if step < total_steps %}{% url 'proposal_wizard' proposal.id step|add:1 %}{% if request.GET.readonly %}?readonly=1{% endif %}{% else %}{% url 'dashboard_redirect' %}{% endif %}"
-               class="px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 transition nx-btn nx-btn--secondary">
+               class="px-4 py-2.5 rounded-xl border border-line hover:bg-surface-1 transition nx-btn nx-btn--secondary">
                 {% if step < total_steps %}Next Step{% else %}Back to Dashboard{% endif %}
             </a>
         </div>

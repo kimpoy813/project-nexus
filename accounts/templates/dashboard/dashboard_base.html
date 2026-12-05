@@ -1,17 +1,21 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block meta_description %}
+    <meta name="description" content="The signed-in workspace: what is waiting on you, what the office has on record, and the counts behind both.">
+{% endblock %}
+
 {% block extra_head %}{% endblock %}
 
 {% block content %}
-<div class="min-h-screen" style="background:#f6f7f5;">
+<div class="min-h-screen" style="background:var(--nx-surface-1);">
     <div class="nx-page py-8">
 
         <!-- TOP BAR -->
         <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-8 nx-page-header">
             <div>
                 <h1 class="text-xl font-semibold nx-page-title" style="color:var(--nexus-primary);letter-spacing:-.02em;">Director Dashboard</h1>
-                <p class="mt-0.5 text-sm text-slate-400 nx-page-description">Monitor proposals, reviews, campus activity, and completion.</p>
+                <p class="mt-0.5 text-sm text-subtle nx-page-description">Monitor proposals, reviews, campus activity, and completion.</p>
             </div>
             <a href="{% url 'proposal_create' %}" class="dir-btn-primary nx-btn nx-btn--primary" data-nx-skeleton="wizard">Create Proposal</a>
         </div>
@@ -22,8 +26,8 @@
             <!-- LEFT SIDEBAR -->
             <aside class="xl:sticky xl:top-6 h-fit">
                 <div class="dir-card overflow-hidden nx-panel">
-                    <div class="px-4 py-4 border-b border-slate-100">
-                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Navigation</p>
+                    <div class="px-4 py-4 border-b border-line-soft">
+                        <p class="text-[11px] font-bold text-subtle">Navigation</p>
                     </div>
                     <div class="p-3 space-y-1">
                         <button type="button" class="dashboard-nav-btn active w-full" data-tab="overview">Overview</button>
@@ -34,8 +38,8 @@
                     </div>
 
                     <!-- REVIEW QUEUE FILTER PANEL -->
-                    <div id="rq-filter-panel" class="border-t border-slate-100 p-3 hidden">
-                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1 mb-2">Filters</p>
+                    <div id="rq-filter-panel" class="border-t border-line-soft p-3 hidden">
+                        <p class="text-[11px] font-bold text-subtle px-1 mb-2">Filters</p>
                         <div class="space-y-2">
                             <input type="text" id="rq-filter-title" placeholder="Proposal title…" class="dir-input w-full">
                             <input type="text" id="rq-filter-author" placeholder="Author / proponent…" class="dir-input w-full">
@@ -57,8 +61,8 @@
                     </div>
 
                     <!-- CAMPUS FILTER PANEL -->
-                    <div id="campus-filter-panel" class="border-t border-slate-100 p-3 hidden">
-                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1 mb-2">Filters</p>
+                    <div id="campus-filter-panel" class="border-t border-line-soft p-3 hidden">
+                        <p class="text-[11px] font-bold text-subtle px-1 mb-2">Filters</p>
                         <div class="space-y-2">
                             <select id="campus-filter-campus" class="dir-input w-full">
                                 <option value="">All Campuses</option>
@@ -72,8 +76,8 @@
                     </div>
 
                     <!-- EXTENSIONS FILTER PANEL -->
-                    <div id="extensions-filter-panel" class="border-t border-slate-100 p-3 hidden">
-                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1 mb-2">Filters</p>
+                    <div id="extensions-filter-panel" class="border-t border-line-soft p-3 hidden">
+                        <p class="text-[11px] font-bold text-subtle px-1 mb-2">Filters</p>
                         <div class="space-y-2">
                             <input type="text" id="ext-filter-q" placeholder="Search title…" class="dir-input w-full">
                             <select id="ext-filter-campus" class="dir-input w-full">
@@ -117,25 +121,28 @@
 ================================================================ -->
 <style>
 :root {
-    --green:  var(--nexus-primary);
-    --green-l:#eaf3de;
-    --red:    var(--nexus-secondary);
-    --red-l:  #fcebeb;
-    --amber:  #854F0B;
-    --amber-l:#faeeda;
-    --blue:   #0c447c;
-    --blue-l: #e6f1fb;
-    --purple: #3C3489;
-    --purple-l:#eeedfe;
-    --border: rgba(0,0,0,.07);
-    --text:   #0f172a;
-    --muted:  #64748b;
-    --subtle: #94a3b8;
+    --green:  var(--nx-brand);
+    --green-l:rgb(var(--nx-brand-rgb) / .07);
+    --red:    var(--nx-err);
+    --red-l:  var(--nx-err-wash);
+    --amber:  var(--nx-warn);
+    --amber-l:var(--nx-warn-wash);
+    --blue:   var(--nx-info);
+    --blue-l: var(--nx-info-wash);
+    /* "Completed" and "Approved" need a fifth tone. Maroon is the office's own
+       second colour, so the badge stays inside the palette rather than adding a
+       purple nobody else on the site uses. */
+    --purple: var(--nx-maroon);
+    --purple-l:rgb(var(--nx-maroon-rgb) / .10);
+    --border: rgb(var(--nx-ink-rgb) / .07);
+    --text:   var(--nx-ink);
+    --muted:  var(--nx-muted);
+    --subtle: var(--nx-subtle);
 }
 
 /* Layout */
 .dir-card {
-    background:#fff;
+    background:var(--nx-paper);
     border:1px solid var(--border);
     border-radius:16px;
 }
@@ -148,7 +155,7 @@
 .dir-btn-primary {
     display:inline-flex;align-items:center;justify-content:center;
     padding:.55rem 1.1rem;border-radius:8px;
-    background:var(--green);color:#fff;font-size:.8rem;font-weight:600;
+    background:var(--green);color:var(--nx-ink-inverse);font-size:.8rem;font-weight:600;
     transition:opacity .15s;
 }
 .dir-btn-primary:hover { opacity:.85; }
@@ -156,11 +163,11 @@
 .dir-btn {
     display:inline-flex;align-items:center;justify-content:center;
     padding:.45rem .9rem;border-radius:8px;font-size:.75rem;font-weight:500;
-    border:1px solid rgb(var(--nexus-primary-rgb) / .14);color:var(--green);background:#fff;
-    transition:all .15s;white-space:nowrap;
+    border:1px solid rgb(var(--nx-brand-rgb) / .14);color:var(--green);background:var(--nx-paper);
+    transition: background .15s, color .15s;white-space:nowrap;
 }
-.dir-btn:hover { background:var(--green);color:#fff; }
-.dir-btn.filled { background:var(--green);color:#fff; }
+.dir-btn:hover { background:var(--green);color:var(--nx-ink-inverse); }
+.dir-btn.filled { background:var(--green);color:var(--nx-ink-inverse); }
 .dir-btn.filled:hover { opacity:.85; }
 
 /* Navigation */
@@ -168,25 +175,25 @@
     display:flex;width:100%;align-items:center;
     padding:.65rem .85rem;border-radius:8px;font-size:.85rem;font-weight:500;
     color:var(--muted);background:transparent;border:none;text-align:left;
-    transition:all .15s;
+    transition: background .15s, border .15s, color .15s;
 }
-.dashboard-nav-btn:hover { background:#f1f5f9;color:var(--text); }
+.dashboard-nav-btn:hover { background:var(--nx-surface-2);color:var(--text); }
 .dashboard-nav-btn.active { background:var(--green-l);color:var(--green);font-weight:600; }
 
 /* Quick nav */
 .quick-tab-btn {
     display:inline-flex;align-items:center;justify-content:center;
     padding:.4rem .85rem;border-radius:8px;font-size:.75rem;font-weight:500;
-    border:1px solid rgb(var(--nexus-primary-rgb) / .14);color:var(--green);background:transparent;
-    transition:all .15s;
+    border:1px solid rgb(var(--nx-brand-rgb) / .14);color:var(--green);background:transparent;
+    transition: background .15s, border .15s, color .15s;
 }
-.quick-tab-btn:hover { background:var(--green);color:#fff; }
+.quick-tab-btn:hover { background:var(--green);color:var(--nx-ink-inverse); }
 
 /* Inputs */
 .dir-input {
     display:block;width:100%;
     padding:.5rem .75rem;border-radius:8px;font-size:.8rem;color:var(--text);
-    border:1px solid rgba(0,0,0,.1);background:#fff;outline:none;
+    border:1px solid rgb(var(--nx-ink-rgb) / .1);background:var(--nx-paper);outline:none;
     transition:border-color .15s;
 }
 .dir-input:focus { border-color:var(--green); }
@@ -201,15 +208,16 @@
 
 /* KPI cards */
 .kpi-card {
-    background:#fff;border:1px solid var(--border);border-radius:12px;
-    padding:18px 20px;border-top:3px solid transparent;
-    transition:box-shadow .15s,transform .15s;
+    background:var(--nx-paper);border:1px solid var(--border);border-radius:12px;
+    padding:16px 20px;border-top:3px solid transparent;
+    transition:box-shadow .15s,border-color .15s;
 }
-.kpi-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.07);transform:translateY(-1px); }
+/* No hover state: a KPI tile is a figure to read, not a control to press, and
+   a tile that lifts under the pointer is offering a click it cannot honour. */
 
 /* Badges */
 .badge {
-    font-size:10px;font-weight:600;padding:3px 10px;border-radius:6px;
+    font-size:10px;font-weight:600;padding:4px 12px;border-radius:6px;
     white-space:nowrap;display:inline-block;flex-shrink:0;
 }
 .badge-green  { background:var(--green-l);color:var(--green); }
@@ -217,54 +225,57 @@
 .badge-amber  { background:var(--amber-l);color:var(--amber); }
 .badge-blue   { background:var(--blue-l);color:var(--blue); }
 .badge-purple { background:var(--purple-l);color:var(--purple); }
-.badge-gray   { background:#f1f5f9;color:#475569; }
+.badge-gray   { background:var(--nx-surface-2);color:var(--nx-body); }
 
 /* Section label */
 .section-label {
-    font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
-    color:var(--subtle);margin-bottom:14px;display:block;
+    font-size:.8125rem;font-weight:650;
+    color:var(--muted);margin-bottom:12px;display:block;
 }
 
 /* Stage bar */
-.stage-bar-track { height:4px;border-radius:4px;background:#f1f5f9;overflow:hidden;margin-top:8px; }
-.stage-bar-fill  { height:100%;border-radius:4px;width:0;transition:width 1.4s cubic-bezier(.4,0,.2,1); }
+.stage-bar-track { height:4px;border-radius:4px;background:var(--nx-surface-2);overflow:hidden;margin-top:8px; }
+/* No grow-in: the fill's width is set once, on load, and animating a
+   width re-lays-out the panel around it for a second and a half before
+   the visitor can read the number it is drawing. */
+.stage-bar-fill  { height:100%;border-radius:4px;width:0; }
 
 /* Segment bar */
-.seg-bar { height:6px;border-radius:4px;background:#f1f5f9;overflow:hidden;display:flex; }
-.seg-fill { height:100%;width:0;transition:width 1.6s cubic-bezier(.4,0,.2,1); }
+.seg-bar { height:6px;border-radius:4px;background:var(--nx-surface-2);overflow:hidden;display:flex; }
+.seg-fill { height:100%;width:0; }
 
 /* Proposal rows */
 .prop-row {
-    display:flex;align-items:center;gap:10px;padding:10px 12px;
-    border-radius:10px;border:1px solid rgba(0,0,0,.06);background:#fafafa;
-    transition:all .15s;
+    display:flex;align-items:center;gap:12px;padding:12px;
+    border-radius:10px;border:1px solid rgb(var(--nx-ink-rgb) / .06);background:var(--nx-surface-1);
+    transition: background .15s, border .15s, box-shadow .15s;
 }
-.prop-row:hover { background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06); }
+.prop-row:hover { background:var(--nx-paper);box-shadow:0 2px 8px rgb(var(--nx-ink-rgb) / .06); }
 
 /* Extension / proposal cards */
 .ext-card, .rq-card, .mine-card {
-    background:#fafafa;border:1px solid rgba(0,0,0,.07);border-radius:12px;
-    padding:16px;transition:all .15s;
+    background:var(--nx-surface-1);border:1px solid rgb(var(--nx-ink-rgb) / .07);border-radius:12px;
+    padding:16px;transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
 .ext-card:hover, .rq-card:hover, .mine-card:hover {
-    background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.07);
+    background:var(--nx-paper);box-shadow:0 3px 12px rgb(var(--nx-ink-rgb) / .07);
 }
 
 /* Section containers */
 .section-block {
-    background:#fff;border:1px solid var(--border);border-radius:12px;
+    background:var(--nx-paper);border:1px solid var(--border);border-radius:12px;
     overflow:hidden;
 }
 .section-block-head {
-    padding:16px 20px;border-bottom:1px solid rgba(0,0,0,.06);
+    padding:16px 20px;border-bottom:1px solid rgb(var(--nx-ink-rgb) / .06);
     display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
 }
 
 /* Chip colors */
 .ev-chip {
-    display:inline-flex;align-items:center;gap:6px;
-    border-radius:6px;background:var(--green-l);border:1px solid rgb(var(--nexus-primary-rgb) / .12);
-    padding:3px 8px;font-size:11px;font-weight:500;color:var(--green);
+    display:inline-flex;align-items:center;gap:8px;
+    border-radius:6px;background:var(--green-l);border:1px solid rgb(var(--nx-brand-rgb) / .12);
+    padding:4px 8px;font-size:11px;font-weight:500;color:var(--green);
 }
 
 /* Utility */
@@ -284,29 +295,29 @@
     <!-- KPI strip -->
     <div class="grid grid-cols-2 xl:grid-cols-5 gap-3 anim">
         <div class="kpi-card nx-panel" style="border-top-color:var(--green);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--green);opacity:.7;">Total Extensions</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--green);opacity:.7;">Total Extensions</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--green);">{{ institution_total|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Full portfolio</p>
+            <p class="mt-1 text-[11px] text-subtle">Full portfolio</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--red);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--red);opacity:.7;">Pending Review</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--red);opacity:.7;">Pending Review</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--red);">{{ institution_pending|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Awaiting action</p>
+            <p class="mt-1 text-[11px] text-subtle">Awaiting action</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--amber);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--amber);opacity:.7;">Active Pipeline</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--amber);opacity:.7;">Active Pipeline</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--amber);">{{ proposal_process_total|default:0|add:moa_process_total|default:0|add:implementation_process_total|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Proposal · MOA · Impl.</p>
+            <p class="mt-1 text-[11px] text-subtle">Proposal, MOA and implementation</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--blue);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--blue);opacity:.7;">In Review</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--blue);opacity:.7;">In Review</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--blue);">{{ under_review_total|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Active evaluations</p>
+            <p class="mt-1 text-[11px] text-subtle">Active evaluations</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--purple);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--purple);opacity:.7;">Completed</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--purple);opacity:.7;">Completed</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--purple);">{{ completed_process_total|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Fully closed out</p>
+            <p class="mt-1 text-[11px] text-subtle">Fully closed out</p>
         </div>
     </div>
 
@@ -314,40 +325,40 @@
     <div class="dir-card p-5 anim a1 nx-panel">
         <div class="flex items-center justify-between mb-4">
             <span class="section-label" style="margin:0;">Pipeline Stages</span>
-            <button type="button" class="quick-tab-btn" data-target-tab="extensions">Browse All →</button>
+            <button type="button" class="quick-tab-btn" data-target-tab="extensions">Browse all extensions</button>
         </div>
         <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--green);">Proposal</p>
+                    <p class="text-[10px] font-bold" style="color:var(--green);">Proposal</p>
                     <span class="text-sm font-bold" style="color:var(--green);">{{ proposal_process_total|default:0 }}</span>
                 </div>
                 <div class="stage-bar-track"><div class="stage-bar-fill" id="sb-p" style="background:var(--green);"></div></div>
-                <p class="text-[10px] text-slate-400 mt-1.5">Drafting to approval</p>
+                <p class="text-[10px] text-subtle mt-1.5">Drafting to approval</p>
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--red);">MOA</p>
+                    <p class="text-[10px] font-bold" style="color:var(--red);">MOA</p>
                     <span class="text-sm font-bold" style="color:var(--red);">{{ moa_process_total|default:0 }}</span>
                 </div>
                 <div class="stage-bar-track"><div class="stage-bar-fill" id="sb-m" style="background:var(--red);"></div></div>
-                <p class="text-[10px] text-slate-400 mt-1.5">Agreement processing</p>
+                <p class="text-[10px] text-subtle mt-1.5">Agreement processing</p>
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--blue);">Implementation</p>
+                    <p class="text-[10px] font-bold" style="color:var(--blue);">Implementation</p>
                     <span class="text-sm font-bold" style="color:var(--blue);">{{ implementation_process_total|default:0 }}</span>
                 </div>
                 <div class="stage-bar-track"><div class="stage-bar-fill" id="sb-i" style="background:var(--blue);"></div></div>
-                <p class="text-[10px] text-slate-400 mt-1.5">Active field work</p>
+                <p class="text-[10px] text-subtle mt-1.5">Active field work</p>
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--purple);">Completed</p>
+                    <p class="text-[10px] font-bold" style="color:var(--purple);">Completed</p>
                     <span class="text-sm font-bold" style="color:var(--purple);">{{ completed_process_total|default:0 }}</span>
                 </div>
                 <div class="stage-bar-track"><div class="stage-bar-fill" id="sb-d" style="background:var(--purple);"></div></div>
-                <p class="text-[10px] text-slate-400 mt-1.5">Formally closed out</p>
+                <p class="text-[10px] text-subtle mt-1.5">Formally closed out</p>
             </div>
         </div>
     </div>
@@ -359,28 +370,27 @@
         <div class="dir-card overflow-hidden nx-panel">
             <div class="section-block-head">
                 <div>
-                    <span class="section-label" style="margin-bottom:4px;">Review Queue</span>
                     <h2 class="text-base font-semibold" style="color:var(--text);">Proposal Review Status</h2>
                 </div>
-                <button type="button" class="quick-tab-btn" data-target-tab="queue">Open Queue →</button>
+                <button type="button" class="quick-tab-btn" data-target-tab="queue">Open the review queue</button>
             </div>
 
             <!-- Status summary row -->
-            <div class="grid grid-cols-4 divide-x divide-slate-100 border-b border-slate-100">
+            <div class="grid grid-cols-4 divide-x divide-line-soft border-b border-line-soft">
                 <div class="px-4 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">Submitted</p>
+                    <p class="text-[10px] text-subtle mb-1">Submitted</p>
                     <p class="text-xl font-bold" style="color:var(--green);">{{ submitted_total|default:0 }}</p>
                 </div>
                 <div class="px-4 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">In Review</p>
+                    <p class="text-[10px] text-subtle mb-1">In Review</p>
                     <p class="text-xl font-bold" style="color:var(--blue);">{{ under_review_total|default:0 }}</p>
                 </div>
                 <div class="px-4 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">Revision</p>
+                    <p class="text-[10px] text-subtle mb-1">Revision</p>
                     <p class="text-xl font-bold" style="color:var(--red);">{{ institution_revision|default:0 }}</p>
                 </div>
                 <div class="px-4 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">Approved</p>
+                    <p class="text-[10px] text-subtle mb-1">Approved</p>
                     <p class="text-xl font-bold" style="color:var(--purple);">{{ institution_approved|default:0 }}</p>
                 </div>
             </div>
@@ -395,7 +405,7 @@
                         <div class="prop-row">
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm font-semibold overflow-hidden text-ellipsis whitespace-nowrap" style="color:var(--text);">{{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}</p>
-                                <p class="text-[11px] text-slate-400 mt-0.5">{{ proposal.campus|default:"—" }} · {{ proposal.department|default:"—" }}</p>
+                                <p class="text-[11px] text-subtle mt-0.5">{{ proposal.campus|default:"Not set" }} · {{ proposal.department|default:"Not set" }}</p>
                             </div>
                             {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}
                                 <span class="badge badge-green">Submitted</span>
@@ -408,9 +418,9 @@
                         {% endif %}
                         {% endfor %}
                     {% else %}
-                        <div class="rounded-lg bg-slate-50 p-6 text-center">
+                        <div class="rounded-lg bg-surface-1 p-6 text-center">
                             <p class="text-sm font-semibold" style="color:var(--green);">Queue is clear</p>
-                            <p class="text-xs text-slate-400 mt-1">All proposals are up to date.</p>
+                            <p class="text-xs text-subtle mt-1">All proposals are up to date.</p>
                         </div>
                     {% endif %}
                 </div>
@@ -421,11 +431,11 @@
         <div class="flex flex-col gap-4">
             <div class="dir-card p-4 flex-1 nx-panel">
                 <span class="section-label">Review Distribution</span>
-                <div style="height:160px;"><canvas id="proposalStatusChart"></canvas></div>
+                <div style="height:160px;"><canvas id="proposalStatusChart" role="img" aria-label="Review distribution: {{ submitted_total|default:0 }} submitted, {{ under_review_total|default:0 }} in review, {{ institution_revision|default:0 }} sent back for revision, {{ institution_approved|default:0 }} approved."></canvas></div>
             </div>
             <div class="dir-card p-4 flex-1 nx-panel">
                 <span class="section-label">Stage Distribution</span>
-                <div style="height:160px;"><canvas id="processOverviewChart"></canvas></div>
+                <div style="height:160px;"><canvas id="processOverviewChart" role="img" aria-label="Stage distribution: {{ proposal_process_total|default:0 }} at proposal, {{ moa_process_total|default:0 }} at MOA, {{ implementation_process_total|default:0 }} in implementation, {{ completed_process_total|default:0 }} completed."></canvas></div>
             </div>
         </div>
     </div>
@@ -434,14 +444,13 @@
     <div class="dir-card overflow-hidden anim a3 nx-panel">
         <div class="section-block-head">
             <div>
-                <span class="section-label" style="margin-bottom:4px;">Campus</span>
                 <h2 class="text-base font-semibold" style="color:var(--text);">Campus Breakdown</h2>
             </div>
-            <button type="button" class="quick-tab-btn" data-target-tab="campuses">Full Analytics →</button>
+            <button type="button" class="quick-tab-btn" data-target-tab="campuses">See the full campus breakdown</button>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <div class="p-5 border-r border-slate-100">
-                <div style="height:240px;"><canvas id="campusComparisonChart"></canvas></div>
+            <div class="p-5 border-r border-line-soft">
+                <div style="height:240px;"><canvas id="campusComparisonChart" role="img" aria-label="Extensions per campus, split by proposal, MOA, implementation and completed. The exact values are in the Campus Statistics table."></canvas></div>
             </div>
             <div class="p-5">
                 <!-- Legend -->
@@ -468,13 +477,13 @@
                     </div>
                     {% endfor %}
                     {% if campus_stats|length > 7 %}
-                    <button type="button" class="quick-tab-btn w-full mt-1" data-target-tab="campuses">View all {{ campus_stats|length }} campuses →</button>
+                    <button type="button" class="quick-tab-btn w-full mt-1" data-target-tab="campuses">View all {{ campus_stats|length }} campuses</button>
                     {% endif %}
                 </div>
                 {% else %}
-                <div class="rounded-lg bg-slate-50 p-6 text-center">
+                <div class="rounded-lg bg-surface-1 p-6 text-center">
                     <p class="text-sm font-semibold" style="color:var(--green);">No campus data yet</p>
-                    <p class="text-xs text-slate-400 mt-1">Stats appear once extensions are recorded.</p>
+                    <p class="text-xs text-subtle mt-1">Stats appear once extensions are recorded.</p>
                 </div>
                 {% endif %}
             </div>
@@ -489,15 +498,13 @@
     const inst={{ institution_total|default:1 }};
     [['sb-p',vals.p],['sb-m',vals.m],['sb-i',vals.i],['sb-d',vals.d]].forEach(([id,v],idx)=>{
         const el=document.getElementById(id);if(!el)return;
-        setTimeout(()=>{el.style.width=Math.round(v/peak*100)+'%';},100+idx*60);
+        el.style.width=Math.round(v/peak*100)+'%';
     });
     document.querySelectorAll('.seg-bar').forEach(bar=>{
         const ct=+bar.dataset.ct||0,p=+bar.dataset.p||0,m=+bar.dataset.m||0,i=+bar.dataset.i||0,d=+bar.dataset.d||0;
         const tot=(p+m+i+d)||1,pct=ct/(inst||1)*100;
-        setTimeout(()=>{
-            const fills=bar.querySelectorAll('.seg-fill');
-            [p,m,i,d].forEach((v,idx)=>{if(fills[idx])fills[idx].style.width=(v/tot*pct).toFixed(2)+'%';});
-        },220);
+        const fills=bar.querySelectorAll('.seg-fill');
+        [p,m,i,d].forEach((v,idx)=>{if(fills[idx])fills[idx].style.width=(v/tot*pct).toFixed(2)+'%';});
     });
 })();
 </script>
@@ -513,24 +520,24 @@
     <!-- KPI strip -->
     <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <div class="kpi-card nx-panel" style="border-top-color:var(--green);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--green);opacity:.7;">Submitted</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--green);opacity:.7;">Submitted</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--green);">{{ submitted_total|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Awaiting first review</p>
+            <p class="mt-1 text-[11px] text-subtle">Awaiting first review</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--blue);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--blue);opacity:.7;">In Review</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--blue);opacity:.7;">In Review</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--blue);">{{ under_review_total|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Active evaluations</p>
+            <p class="mt-1 text-[11px] text-subtle">Active evaluations</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--red);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--red);opacity:.7;">Under Revision</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--red);opacity:.7;">Under Revision</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--red);">{{ institution_revision|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Returned to proponent</p>
+            <p class="mt-1 text-[11px] text-subtle">Returned to proponent</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--purple);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--purple);opacity:.7;">Approved</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--purple);opacity:.7;">Approved</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--purple);">{{ institution_approved|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Cleared by director</p>
+            <p class="mt-1 text-[11px] text-subtle">Cleared by director</p>
         </div>
     </div>
 
@@ -540,7 +547,7 @@
         <div class="section-block-head">
             <div>
                 <span class="section-label" style="margin-bottom:4px;">Submitted &amp; Active Review</span>
-                <p class="text-xs text-slate-400">Faculty-submitted proposals the director can open, comment on, assign evaluators, and move forward.</p>
+                <p class="text-xs text-subtle">Faculty-submitted proposals the director can open, comment on, assign evaluators, and move forward.</p>
             </div>
         </div>
         <div class="p-4">
@@ -556,7 +563,7 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-semibold line-clamp-2" style="color:var(--text);">{{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}</h3>
-                            <p class="mt-0.5 text-xs text-slate-400">{{ proposal.get_scope_type_display|default:proposal.scope_type|default:"Proposal" }}</p>
+                            <p class="mt-0.5 text-xs text-subtle">{{ proposal.get_scope_type_display|default:proposal.scope_type|default:"Proposal" }}</p>
                         </div>
                         {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}<span class="badge badge-green">Submitted</span>
                         {% elif proposal.proposal_status == 'IN_REVIEW' %}<span class="badge badge-blue">In Review</span>
@@ -565,16 +572,16 @@
                     </div>
 
                     <div class="mt-3 grid grid-cols-2 gap-2">
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Proponent</p><p class="mt-0.5 text-xs text-slate-600 line-clamp-2">{{ proposal.created_by.profile.full_name|default:proposal.created_by.username }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Campus</p><p class="mt-0.5 text-xs text-slate-600">{{ proposal.campus|default:"—" }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Department</p><p class="mt-0.5 text-xs text-slate-600 line-clamp-2">{{ proposal.department|default:"—" }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Submitted</p><p class="mt-0.5 text-xs text-slate-600">{% if proposal.submitted_at %}{{ proposal.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}</p></div>
+                        <div><p class="text-[10px] font-bold text-subtle">Proponent</p><p class="mt-0.5 text-xs text-body line-clamp-2">{{ proposal.created_by.profile.full_name|default:proposal.created_by.username }}</p></div>
+                        <div><p class="text-[10px] font-bold text-subtle">Campus</p><p class="mt-0.5 text-xs text-body">{{ proposal.campus|default:"Not set" }}</p></div>
+                        <div><p class="text-[10px] font-bold text-subtle">Department</p><p class="mt-0.5 text-xs text-body line-clamp-2">{{ proposal.department|default:"Not set" }}</p></div>
+                        <div><p class="text-[10px] font-bold text-subtle">Submitted</p><p class="mt-0.5 text-xs text-body">{% if proposal.submitted_at %}{{ proposal.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}</p></div>
                     </div>
 
                     <!-- Evaluator assignment -->
-                    <div class="mt-3 rounded-lg border border-slate-200 bg-white p-3">
-                        <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-0.5">Assigned Evaluators</p>
-                        <p class="text-[11px] text-slate-400 mb-2">Search a faculty name to assign immediately.</p>
+                    <div class="mt-3 rounded-lg border border-line-soft bg-paper p-3">
+                        <p class="text-[10px] font-bold text-subtle mb-0.5">Assigned Evaluators</p>
+                        <p class="text-[11px] text-subtle mb-2">Search a faculty name to assign immediately.</p>
                         <div id="assigned-evaluators-{{ proposal.id }}" class="flex flex-wrap gap-1.5 mb-2">
                             {% if proposal.assigned_evaluators %}
                                 {% for evaluator in proposal.assigned_evaluators %}
@@ -584,12 +591,12 @@
                                 </div>
                                 {% endfor %}
                             {% else %}
-                                <p class="text-xs text-slate-400 empty-evaluator-text">No evaluators assigned yet.</p>
+                                <p class="text-xs text-subtle empty-evaluator-text">No evaluators assigned yet.</p>
                             {% endif %}
                         </div>
                         <div class="relative">
                             <input type="text" id="faculty-search-{{ proposal.id }}" class="dir-input faculty-search-input w-full" placeholder="Search faculty name…" data-proposal-id="{{ proposal.id }}" data-assign-url-template="{% url 'proposal_assign_evaluator_ajax' proposal.id 0 %}" data-remove-url-template="{% url 'proposal_remove_evaluator' proposal.id 0 %}" autocomplete="off">
-                            <div id="faculty-results-{{ proposal.id }}" class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg space-y-0.5"></div>
+                            <div id="faculty-results-{{ proposal.id }}" class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 max-h-52 overflow-y-auto rounded-xl border border-line-soft bg-paper p-1 shadow-lg space-y-0.5"></div>
                         </div>
                     </div>
 
@@ -604,9 +611,9 @@
                 {% endif %}
                 {% endfor %}
             </div>
-            <div class="hidden rounded-lg bg-slate-50 p-6 text-center rq-empty-state" data-empty-section="SUBMITTED_ACTIVE">
+            <div class="hidden rounded-lg bg-surface-1 p-6 text-center rq-empty-state" data-empty-section="SUBMITTED_ACTIVE">
                 <p class="text-sm font-semibold" style="color:var(--green);">No proposals found</p>
-                <p class="mt-1 text-xs text-slate-400">No submitted or active-review proposals matched your filters.</p>
+                <p class="mt-1 text-xs text-subtle">No submitted or active-review proposals matched your filters.</p>
             </div>
         </div>
     </div>
@@ -617,7 +624,7 @@
         <div class="section-block-head">
             <div>
                 <span class="section-label" style="margin-bottom:4px;color:var(--red);">Under Revision</span>
-                <p class="text-xs text-slate-400">Proposals returned for revision and awaiting resubmission.</p>
+                <p class="text-xs text-subtle">Proposals returned for revision and awaiting resubmission.</p>
             </div>
         </div>
         <div class="p-4">
@@ -633,7 +640,7 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-semibold line-clamp-2" style="color:var(--text);">{{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}</h3>
-                            <p class="mt-0.5 text-xs text-slate-400">Waiting for revised submission</p>
+                            <p class="mt-0.5 text-xs text-subtle">Waiting for revised submission</p>
                         </div>
                         <span class="badge badge-red">For Revision</span>
                     </div>
@@ -645,9 +652,9 @@
                 {% endif %}
                 {% endfor %}
             </div>
-            <div class="hidden rounded-lg bg-slate-50 p-6 text-center rq-empty-state" data-empty-section="REVISION">
+            <div class="hidden rounded-lg bg-surface-1 p-6 text-center rq-empty-state" data-empty-section="REVISION">
                 <p class="text-sm font-semibold" style="color:var(--green);">No proposals found</p>
-                <p class="mt-1 text-xs text-slate-400">No revision proposals matched your filters.</p>
+                <p class="mt-1 text-xs text-subtle">No revision proposals matched your filters.</p>
             </div>
         </div>
     </div>
@@ -658,7 +665,7 @@
         <div class="section-block-head">
             <div>
                 <span class="section-label" style="margin-bottom:4px;color:var(--purple);">Approved Proposals</span>
-                <p class="text-xs text-slate-400">Proposals cleared by the director and ready for the next phase.</p>
+                <p class="text-xs text-subtle">Proposals cleared by the director and ready for the next phase.</p>
             </div>
         </div>
         <div class="p-4">
@@ -674,13 +681,13 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-semibold line-clamp-2" style="color:var(--text);">{{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}</h3>
-                            <p class="mt-0.5 text-xs text-slate-400">{{ proposal.created_by.profile.full_name|default:proposal.created_by.username }}</p>
+                            <p class="mt-0.5 text-xs text-subtle">{{ proposal.created_by.profile.full_name|default:proposal.created_by.username }}</p>
                         </div>
                         {% if proposal.proposal_status == 'COMPLETED' %}<span class="badge badge-purple">Completed</span>{% else %}<span class="badge badge-purple">Approved</span>{% endif %}
                     </div>
                     <div class="mt-3 grid grid-cols-2 gap-2">
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Campus</p><p class="mt-0.5 text-xs text-slate-600">{{ proposal.campus|default:"—" }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Updated</p><p class="mt-0.5 text-xs text-slate-600">{% if proposal.last_saved_at %}{{ proposal.last_saved_at|date:"M d, Y" }}{% else %}—{% endif %}</p></div>
+                        <div><p class="text-[10px] font-bold text-subtle">Campus</p><p class="mt-0.5 text-xs text-body">{{ proposal.campus|default:"Not set" }}</p></div>
+                        <div><p class="text-[10px] font-bold text-subtle">Updated</p><p class="mt-0.5 text-xs text-body">{% if proposal.last_saved_at %}{{ proposal.last_saved_at|date:"M d, Y" }}{% else %}Not saved{% endif %}</p></div>
                     </div>
                     <div class="mt-auto pt-3 grid grid-cols-2 gap-2">
                         <a href="{% url 'proposal_wizard' proposal.id 1 %}?readonly=1" class="dir-btn text-center nx-btn nx-btn--secondary">View Proposal</a>
@@ -690,9 +697,9 @@
                 {% endif %}
                 {% endfor %}
             </div>
-            <div class="hidden rounded-lg bg-slate-50 p-6 text-center rq-empty-state" data-empty-section="APPROVED">
+            <div class="hidden rounded-lg bg-surface-1 p-6 text-center rq-empty-state" data-empty-section="APPROVED">
                 <p class="text-sm font-semibold" style="color:var(--green);">No proposals found</p>
-                <p class="mt-1 text-xs text-slate-400">No approved proposals matched your filters.</p>
+                <p class="mt-1 text-xs text-subtle">No approved proposals matched your filters.</p>
             </div>
         </div>
     </div>
@@ -711,36 +718,36 @@
         <div class="dir-card-accent" style="background:linear-gradient(90deg,var(--green),var(--red),var(--blue),var(--purple));"></div>
         <div class="section-block-head">
             <div>
-                <span class="section-label" style="margin-bottom:4px;">Campus Extension Metrics</span>
-                <p class="text-xs text-slate-400">Total Proposal, MOA, Implementation, and Completed extensions per campus.</p>
+                <h2 class="section-label" style="margin-bottom:4px;">Campus Extension Metrics</h2>
+                <p class="text-xs text-subtle">Total Proposal, MOA, Implementation, and Completed extensions per campus.</p>
             </div>
         </div>
-        <div class="p-5"><div style="height:360px;"><canvas id="campusStageChart"></canvas></div></div>
+        <div class="p-5"><div style="height:360px;"><canvas id="campusStageChart" aria-hidden="true"></canvas></div></div>
     </div>
 
     <div class="section-block nx-panel">
         <div class="section-block-head">
             <div>
-                <span class="section-label" style="margin-bottom:4px;">Campus Statistics</span>
-                <p class="text-xs text-slate-400">Exact values for each campus across all extension stages.</p>
+                <h2 class="section-label" style="margin-bottom:4px;">Campus Statistics</h2>
+                <p class="text-xs text-subtle">Exact values for each campus across all extension stages.</p>
             </div>
         </div>
         <div class="overflow-x-auto">
             {% if campus_stats %}
-            <table class="min-w-full divide-y divide-black/5 nx-table">
-                <thead class="bg-slate-50">
+            <table class="min-w-full divide-y divide-ink/5 nx-table">
+                <thead class="bg-surface-1">
                     <tr>
-                        <th class="px-5 py-3 text-left text-[10px] font-bold uppercase tracking-wide text-slate-400">Campus</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">Total</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide" style="color:var(--green);">Proposal</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide" style="color:var(--red);">MOA</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide" style="color:var(--blue);">Implementation</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide" style="color:var(--purple);">Completed</th>
+                        <th class="px-5 py-3 text-left text-[10px] font-bold text-subtle">Campus</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold text-subtle">Total</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold" style="color:var(--green);">Proposal</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold" style="color:var(--red);">MOA</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold" style="color:var(--blue);">Implementation</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold" style="color:var(--purple);">Completed</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-black/5 bg-white">
+                <tbody class="divide-y divide-ink/5 bg-paper">
                     {% for item in campus_stats %}
-                    <tr class="hover:bg-slate-50 transition campus-stat-row" data-campus="{{ item.campus }}">
+                    <tr class="hover:bg-surface-1 transition campus-stat-row" data-campus="{{ item.campus }}">
                         <td class="px-5 py-3 text-sm font-semibold" style="color:var(--green);">{{ item.campus }}</td>
                         <td class="px-5 py-3 text-center text-sm font-bold" style="color:var(--text);">{{ item.total|default:0 }}</td>
                         <td class="px-5 py-3 text-center"><span class="badge badge-green">{{ item.proposal_count|default:0 }}</span></td>
@@ -754,7 +761,7 @@
             {% else %}
             <div class="p-8 text-center">
                 <p class="text-sm font-semibold" style="color:var(--green);">No campus statistics available</p>
-                <p class="mt-1 text-xs text-slate-400">Data will appear here once records are available.</p>
+                <p class="mt-1 text-xs text-subtle">Data will appear here once records are available.</p>
             </div>
             {% endif %}
         </div>
@@ -773,7 +780,7 @@
     <div class="section-block-head">
         <div>
             <span class="section-label" style="margin-bottom:4px;">Extension Data Explorer</span>
-            <p class="text-xs text-slate-400">Browse institution-wide extension records. Use <strong>Review Queue</strong> to take action.</p>
+            <p class="text-xs text-subtle">Browse institution-wide extension records. Use <strong>Review Queue</strong> to take action.</p>
         </div>
 
         
@@ -792,7 +799,7 @@
                 <div class="flex items-start justify-between gap-3 mb-3">
                     <div class="min-w-0 flex-1">
                         <h3 class="text-sm font-semibold line-clamp-2" style="color:var(--text);">{{ item.proposal.title|default:item.proposal.research_title|default:"Untitled Proposal" }}</h3>
-                        <p class="mt-0.5 text-xs text-slate-400">{{ item.scope_label|default:"—" }}</p>
+                        <p class="mt-0.5 text-xs text-subtle">{{ item.scope_label|default:"Not set" }}</p>
                     </div>
                     {% if item.is_draft %}<span class="badge badge-gray">Draft</span>
                     {% elif item.process_label == 'Proposal' or item.status_stage == 'PROPOSAL' %}<span class="badge badge-green">Proposal</span>
@@ -804,18 +811,18 @@
 
                 <div class="flex items-center gap-3">
                     <div class="relative shrink-0" style="width:102px;height:102px;">
-                        <canvas id="extGauge{{ item.proposal.id }}" style="width:102px;height:102px;"></canvas>
+                        <canvas aria-hidden="true" id="extGauge{{ item.proposal.id }}" style="width:102px;height:102px;"></canvas>
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                             <div class="text-center">
-                                <div id="extGaugeText{{ item.proposal.id }}" class="text-xl font-extrabold text-slate-800 leading-none">0%</div>
-                                <div class="text-[8px] uppercase tracking-wide text-slate-400 mt-0.5">Progress</div>
+                                <div id="extGaugeText{{ item.proposal.id }}" class="text-xl font-extrabold text-body-strong leading-none">0%</div>
+                                <div class="text-[10px] text-subtle mt-0.5">Progress</div>
                             </div>
                         </div>
                     </div>
                     <div class="min-w-0 flex-1 space-y-1.5">
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Proponent</p><p class="text-xs text-slate-600 line-clamp-1">{{ item.proposal.created_by.profile.full_name|default:item.proposal.created_by.username }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Campus</p><p class="text-xs text-slate-600 line-clamp-1">{{ item.proposal.campus|default:"—" }}</p></div>
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-500">
+                        <div><p class="text-[10px] font-bold text-subtle">Proponent</p><p class="text-xs text-body line-clamp-1">{{ item.proposal.created_by.profile.full_name|default:item.proposal.created_by.username }}</p></div>
+                        <div><p class="text-[10px] font-bold text-subtle">Campus</p><p class="text-xs text-body line-clamp-1">{{ item.proposal.campus|default:"Not set" }}</p></div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted">
                             <div class="flex items-center gap-1.5">
                                 <span class="h-2 w-2 rounded-full bg-primary"></span>
                                 <span>Proposal</span>
@@ -825,7 +832,7 @@
                                 <span>MOA</span>
                             </div>
                             <div class="flex items-center gap-1.5">
-                                <span class="h-2 w-2 rounded-full bg-yellow-400 border border-yellow-300"></span>
+                                <span class="h-2 w-2 rounded-full bg-warn border border-warn-line"></span>
                                 <span>Implementation</span>
                             </div>
                         </div>
@@ -835,10 +842,10 @@
                 </div>
                 
 
-                <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                <div class="mt-auto pt-3 border-t border-line-soft flex items-center justify-between gap-3">
                     <div>
-                        <p class="text-[10px] uppercase tracking-wide text-slate-400">{% if item.is_draft %}Last saved{% else %}Submitted{% endif %}</p>
-                        <p class="text-xs text-slate-600">{% if item.is_draft %}{% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}—{% endif %}{% else %}{% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}{% endif %}</p>
+                        <p class="text-[10px] text-subtle">{% if item.is_draft %}Last saved{% else %}Submitted{% endif %}</p>
+                        <p class="text-xs text-body">{% if item.is_draft %}{% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}Not updated{% endif %}{% else %}{% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}{% endif %}</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <a href="{% url 'proposal_storage' item.proposal.id %}"
@@ -858,14 +865,14 @@
             </div>
             {% endfor %}
         </div>
-        <div id="ext-empty-state" class="hidden rounded-lg bg-slate-50 p-6 text-center">
+        <div id="ext-empty-state" class="hidden rounded-lg bg-surface-1 p-6 text-center">
             <p class="text-sm font-semibold" style="color:var(--green);">No extensions found</p>
-            <p class="mt-1 text-xs text-slate-400">Try adjusting the filters on the left.</p>
+            <p class="mt-1 text-xs text-subtle">Try adjusting the filters on the left.</p>
         </div>
         {% else %}
-        <div class="rounded-lg bg-slate-50 p-8 text-center">
+        <div class="rounded-lg bg-surface-1 p-8 text-center">
             <p class="text-sm font-semibold" style="color:var(--green);">No extensions found</p>
-            <p class="mt-1 text-xs text-slate-400">Records will appear here once extensions are created.</p>
+            <p class="mt-1 text-xs text-subtle">Records will appear here once extensions are created.</p>
         </div>
         {% endif %}
     </div>
@@ -880,30 +887,30 @@
 <div class="flex flex-col gap-5">
 
     <div class="grid grid-cols-2 xl:grid-cols-5 gap-3">
-        <div class="kpi-card nx-panel" style="border-top-color:#94a3b8;">
-            <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Drafts</p>
-            <p id="draft-count" class="text-4xl font-bold tracking-tight text-slate-500">{{ draft_count|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">In progress</p>
+        <div class="kpi-card nx-panel" style="border-top-color:var(--nx-subtle);">
+            <p class="text-[10px] font-bold text-subtle mb-2">Drafts</p>
+            <p id="draft-count" class="text-4xl font-bold tracking-tight text-muted">{{ draft_count|default:0 }}</p>
+            <p class="mt-1 text-[11px] text-subtle">In progress</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--green);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--green);opacity:.7;">Proposal</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--green);opacity:.7;">Proposal</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--green);">{{ proposal_phase_count|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Proposal stage</p>
+            <p class="mt-1 text-[11px] text-subtle">Proposal stage</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--red);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--red);opacity:.7;">MOA</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--red);opacity:.7;">MOA</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--red);">{{ moa_phase_count|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Agreement stage</p>
+            <p class="mt-1 text-[11px] text-subtle">Agreement stage</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--blue);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--blue);opacity:.7;">Implementation</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--blue);opacity:.7;">Implementation</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--blue);">{{ implementation_phase_count|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Active field work</p>
+            <p class="mt-1 text-[11px] text-subtle">Active field work</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--purple);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--purple);opacity:.7;">Completed</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--purple);opacity:.7;">Completed</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--purple);">{{ completed_phase_count|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Closed out</p>
+            <p class="mt-1 text-[11px] text-subtle">Closed out</p>
         </div>
     </div>
 
@@ -912,7 +919,7 @@
         <div class="section-block-head">
             <div>
                 <span class="section-label" style="margin-bottom:4px;">My Proposal Portfolio</span>
-                <p class="text-xs text-slate-400">Track your own extension records from draft to completion.</p>
+                <p class="text-xs text-subtle">Track your own extension records from draft to completion.</p>
             </div>
         </div>
         <div class="p-4">
@@ -923,7 +930,7 @@
                     <div class="flex items-start justify-between gap-3 mb-3">
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-semibold line-clamp-2" style="color:var(--text);">{{ item.proposal.title|default:item.proposal.research_title|default:"Untitled Proposal" }}</h3>
-                            <p class="mt-0.5 text-xs text-slate-400">{{ item.scope_label|default:"—" }}</p>
+                            <p class="mt-0.5 text-xs text-subtle">{{ item.scope_label|default:"Not set" }}</p>
                         </div>
                         {% if item.is_draft %}<span class="badge badge-gray">Draft</span>
                         {% elif item.process_label == 'Proposal' %}<span class="badge badge-green">Proposal</span>
@@ -935,17 +942,17 @@
 
                     <div class="flex items-center gap-3">
                         <div class="relative shrink-0" style="width:102px;height:102px;">
-                            <canvas id="gaugeChart{{ item.proposal.id }}" style="width:102px;height:102px;"></canvas>
+                            <canvas aria-hidden="true" id="gaugeChart{{ item.proposal.id }}" style="width:102px;height:102px;"></canvas>
                             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                                 <div class="text-center">
-                                    <div id="gaugeText{{ item.proposal.id }}" class="text-xl font-extrabold text-slate-800 leading-none">0%</div>
-                                    <div class="text-[8px] uppercase tracking-wide text-slate-400 mt-0.5">Progress</div>
+                                    <div id="gaugeText{{ item.proposal.id }}" class="text-xl font-extrabold text-body-strong leading-none">0%</div>
+                                    <div class="text-[10px] text-subtle mt-0.5">Progress</div>
                                 </div>
                             </div>
                         </div>
                         <div class="min-w-0 flex-1 space-y-1.5">
-                            <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Status</p><p class="text-xs text-slate-600 line-clamp-2">{{ item.status_label }}</p></div>
-                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-500">
+                            <div><p class="text-[10px] font-bold text-subtle">Status</p><p class="text-xs text-body line-clamp-2">{{ item.status_label }}</p></div>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted">
                                 
                                 <div class="flex items-center gap-1.5">
                                     <span class="h-2 w-2 rounded-full bg-primary"></span>
@@ -958,7 +965,7 @@
                                 </div>
 
                                 <div class="flex items-center gap-1.5">
-                                    <span class="h-2 w-2 rounded-full bg-yellow-400 border border-yellow-300"></span>
+                                    <span class="h-2 w-2 rounded-full bg-warn border border-warn-line"></span>
                                     <span>Implementation</span>
                                 </div>
 
@@ -966,10 +973,10 @@
                         </div>
                     </div>
 
-                    <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div class="mt-auto pt-3 border-t border-line-soft flex items-center justify-between gap-3">
                         <div>
-                            <p class="text-[10px] uppercase tracking-wide text-slate-400">{% if item.is_draft %}Last Saved{% else %}Submitted{% endif %}</p>
-                            <p class="text-xs text-slate-600">{% if item.is_draft %}{% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}—{% endif %}{% else %}{% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}{% endif %}</p>
+                            <p class="text-[10px] text-subtle">{% if item.is_draft %}Last Saved{% else %}Submitted{% endif %}</p>
+                            <p class="text-xs text-body">{% if item.is_draft %}{% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}Not updated{% endif %}{% else %}{% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}{% endif %}</p>
                         </div>
                         <div class="flex items-center gap-1.5">
                             {% if item.is_draft %}
@@ -991,9 +998,9 @@
                 {% endfor %}
             </div>
             {% else %}
-            <div class="rounded-lg bg-slate-50 p-8 text-center">
+            <div class="rounded-lg bg-surface-1 p-8 text-center">
                 <p class="text-sm font-semibold" style="color:var(--green);">No proposals yet</p>
-                <p class="mt-1 text-xs text-slate-400">Once you create a proposal, it will appear here.</p>
+                <p class="mt-1 text-xs text-subtle">Once you create a proposal, it will appear here.</p>
             </div>
             {% endif %}
         </div>
@@ -1008,24 +1015,24 @@
 
 <!-- Delete Draft Modal -->
 <div id="deleteDraftModal" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-black/25 backdrop-blur-[2px]" onclick="closeDeleteModal()"></div>
+    <div class="absolute inset-0 bg-ink/25 backdrop-blur-[2px]" onclick="closeDeleteModal()"></div>
     <div class="relative flex min-h-full items-center justify-center p-4">
-        <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden nx-panel">
-            <div class="px-6 py-5 border-b border-slate-100">
+        <div class="w-full max-w-md overflow-hidden nx-panel">
+            <div class="px-6 py-5 border-b border-line-soft">
                 <div class="flex items-start gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.485 0l5.58 9.92c.75 1.334-.213 2.981-1.742 2.981H4.42c-1.53 0-2.492-1.647-1.742-2.98l5.58-9.921ZM11 13a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1-6a1 1 0 0 0-1 1v3a1 1 0 1 0 2 0V8a1 1 0 0 0-1-1Z" clip-rule="evenodd"/></svg>
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2">
+                        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-muted" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.485 0l5.58 9.92c.75 1.334-.213 2.981-1.742 2.981H4.42c-1.53 0-2.492-1.647-1.742-2.98l5.58-9.921ZM11 13a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1-6a1 1 0 0 0-1 1v3a1 1 0 1 0 2 0V8a1 1 0 0 0-1-1Z" clip-rule="evenodd"/></svg>
                     </div>
                     <div>
                         <h3 class="text-base font-semibold" style="color:var(--text);">Delete Draft</h3>
-                        <p class="mt-0.5 text-sm text-slate-400">This will permanently remove the draft.</p>
+                        <p class="mt-0.5 text-sm text-subtle">This will permanently remove the draft.</p>
                     </div>
                 </div>
             </div>
             <div class="px-6 py-4">
-                <p class="text-sm text-slate-500">You are about to delete <span id="deleteDraftTitle" class="font-semibold" style="color:var(--text);"></span>. This action cannot be undone.</p>
+                <p class="text-sm text-muted">You are about to delete <span id="deleteDraftTitle" class="font-semibold" style="color:var(--text);"></span>. This action cannot be undone.</p>
             </div>
-            <div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+            <div class="flex items-center justify-end gap-2 border-t border-line-soft bg-surface-1 px-6 py-4">
                 <button type="button" onclick="closeDeleteModal()" class="dir-btn nx-btn nx-btn--secondary">Cancel</button>
                 <button type="button" id="confirmDeleteDraftBtn" class="dir-btn filled nx-btn nx-btn--primary">Delete Draft</button>
             </div>
@@ -1177,14 +1184,14 @@ document.addEventListener('DOMContentLoaded',function(){
     function escapeHtml(text){const d=document.createElement('div');d.textContent=text||'';return d.innerHTML;}
     function getSearchInput(proposalId){return document.getElementById(`faculty-search-${proposalId}`);}
     function buildRemoveUrl(proposalId,evaluatorId){const inp=getSearchInput(proposalId);const tmpl=inp?inp.dataset.removeUrlTemplate:'';if(!tmpl)return'#';return tmpl.replace(/\/0\/?$/,`/${evaluatorId}/`);}
-    function renderChips(proposalId){const container=document.getElementById(`assigned-evaluators-${proposalId}`);if(!container)return;const list=localAssigned[proposalId]||[];if(!list.length){container.innerHTML='<p class="text-xs text-slate-400 empty-evaluator-text">No evaluators assigned yet.</p>';return;}container.innerHTML=list.map(ev=>{const removeUrl=buildRemoveUrl(proposalId,ev.id);return`<div class="ev-chip evaluator-chip" data-evaluator-id="${ev.id}"><span>${escapeHtml(ev.name)}</span><button type="button" class="remove-evaluator-btn font-bold leading-none hover:opacity-60" data-proposal-id="${proposalId}" data-evaluator-id="${ev.id}" data-remove-url="${escapeHtml(removeUrl)}">×</button></div>`;}).join('');bindRemoveButtons(container);}
+    function renderChips(proposalId){const container=document.getElementById(`assigned-evaluators-${proposalId}`);if(!container)return;const list=localAssigned[proposalId]||[];if(!list.length){container.innerHTML='<p class="text-xs text-subtle empty-evaluator-text">No evaluators assigned yet.</p>';return;}container.innerHTML=list.map(ev=>{const removeUrl=buildRemoveUrl(proposalId,ev.id);return`<div class="ev-chip evaluator-chip" data-evaluator-id="${ev.id}"><span>${escapeHtml(ev.name)}</span><button type="button" class="remove-evaluator-btn font-bold leading-none hover:opacity-60" data-proposal-id="${proposalId}" data-evaluator-id="${ev.id}" data-remove-url="${escapeHtml(removeUrl)}">×</button></div>`;}).join('');bindRemoveButtons(container);}
     function isAssigned(proposalId,evaluatorId){return(localAssigned[proposalId]||[]).some(ev=>String(ev.id)===String(evaluatorId));}
     function clearSearchUI(proposalId){const inp=document.getElementById(`faculty-search-${proposalId}`);const res=document.getElementById(`faculty-results-${proposalId}`);if(inp)inp.value='';if(res){res.innerHTML='';res.classList.add('hidden');}}
     async function postAjax(url){const r=await fetch(url,{method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken'),'X-Requested-With':'XMLHttpRequest'}});const ct=r.headers.get('content-type')||'';if(!ct.includes('application/json'))throw new Error('Server returned an unexpected response.');const data=await r.json();if(!r.ok||!data.ok)throw new Error(data.message||'Request failed.');return data;}
     function bindRemoveButtons(scope=document){scope.querySelectorAll('.remove-evaluator-btn').forEach(btn=>{if(btn.dataset.bound==='1')return;btn.dataset.bound='1';btn.addEventListener('click',async function(){const proposalId=this.dataset.proposalId,evaluatorId=this.dataset.evaluatorId,removeUrl=this.dataset.removeUrl;localAssigned[proposalId]=(localAssigned[proposalId]||[]).filter(ev=>String(ev.id)!==String(evaluatorId));renderChips(proposalId);const chip=this.closest('.evaluator-chip');const name=chip?chip.querySelector('span').textContent:'';if(name){const pool=evaluatorPools[proposalId]||[];if(!pool.some(p=>String(p.id)===String(evaluatorId))){pool.push({id:evaluatorId,name});evaluatorPools[proposalId]=pool;}}try{const data=await postAjax(removeUrl);if(Array.isArray(data.assigned_evaluators)){localAssigned[proposalId]=data.assigned_evaluators.map(ev=>({id:String(ev.id),name:ev.name||ev.profile?.full_name||ev.username||''}));renderChips(proposalId);}if(Array.isArray(data.available_evaluators))evaluatorPools[proposalId]=data.available_evaluators;if(data&&data.message)window.nexusToast(data.message,'success');}catch(e){window.nexusToast(e.message||'Failed to remove evaluator.','error');}});});}
     bindRemoveButtons();
     document.querySelectorAll('.faculty-search-input').forEach(input=>{
-        input.addEventListener('input',function(){const pId=this.dataset.proposalId,q=this.value.trim().toLowerCase();const res=document.getElementById(`faculty-results-${pId}`),pool=evaluatorPools[pId]||[];if(!q){res.innerHTML='';res.classList.add('hidden');return;}const available=pool.filter(p=>!isAssigned(pId,p.id));const matches=available.filter(p=>p.name.toLowerCase().includes(q));if(!matches.length){const alreadyAssigned=pool.some(p=>p.name.toLowerCase().includes(q)&&isAssigned(pId,p.id));res.innerHTML=`<div class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-400 shadow-sm">${escapeHtml(alreadyAssigned?'Already assigned.':'No matching faculty found.')}</div>`;res.classList.remove('hidden');return;}res.innerHTML=matches.map(p=>`<button type="button" class="faculty-result-item w-full text-left rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-green-50 hover:border-green-200 transition nx-btn nx-btn--secondary" data-proposal-id="${pId}" data-evaluator-id="${p.id}" data-evaluator-name="${escapeHtml(p.name)}">${escapeHtml(p.name)}</button>`).join('');res.classList.remove('hidden');res.querySelectorAll('.faculty-result-item').forEach(btn=>{btn.addEventListener('click',async function(){const proposalId=this.dataset.proposalId,evaluatorId=this.dataset.evaluatorId,evaluatorName=this.dataset.evaluatorName;const inp=getSearchInput(proposalId);const url=inp.dataset.assignUrlTemplate.replace(/\/0\/?$/,`/${evaluatorId}/`);if(isAssigned(proposalId,evaluatorId)){clearSearchUI(proposalId);return;}localAssigned[proposalId]=localAssigned[proposalId]||[];localAssigned[proposalId].push({id:String(evaluatorId),name:evaluatorName});evaluatorPools[proposalId]=(evaluatorPools[proposalId]||[]).filter(p=>String(p.id)!==String(evaluatorId));renderChips(proposalId);clearSearchUI(proposalId);try{const data=await postAjax(url);if(Array.isArray(data.assigned_evaluators)&&data.assigned_evaluators.length){localAssigned[proposalId]=data.assigned_evaluators.map(ev=>({id:String(ev.id),name:ev.name||ev.profile?.full_name||ev.username||''}));renderChips(proposalId);}if(Array.isArray(data.available_evaluators))evaluatorPools[proposalId]=data.available_evaluators;if(data&&data.message)window.nexusToast(data.message,'success');}catch(e){localAssigned[proposalId]=(localAssigned[proposalId]||[]).filter(ev=>String(ev.id)!==String(evaluatorId));evaluatorPools[proposalId]=evaluatorPools[proposalId]||[];evaluatorPools[proposalId].push({id:evaluatorId,name:evaluatorName});renderChips(proposalId);window.nexusToast(e.message||'Failed to add evaluator.','error');}});});});
+        input.addEventListener('input',function(){const pId=this.dataset.proposalId,q=this.value.trim().toLowerCase();const res=document.getElementById(`faculty-results-${pId}`),pool=evaluatorPools[pId]||[];if(!q){res.innerHTML='';res.classList.add('hidden');return;}const available=pool.filter(p=>!isAssigned(pId,p.id));const matches=available.filter(p=>p.name.toLowerCase().includes(q));if(!matches.length){const alreadyAssigned=pool.some(p=>p.name.toLowerCase().includes(q)&&isAssigned(pId,p.id));res.innerHTML=`<div class="rounded-lg border border-line-soft bg-paper px-3 py-2 text-xs text-subtle shadow-sm">${escapeHtml(alreadyAssigned?'Already assigned.':'No matching faculty found.')}</div>`;res.classList.remove('hidden');return;}res.innerHTML=matches.map(p=>`<button type="button" class="faculty-result-item w-full text-left rounded-lg border border-line-soft bg-paper px-3 py-2 text-xs font-medium text-heading hover:bg-ok-wash hover:border-ok-line transition nx-btn nx-btn--secondary" data-proposal-id="${pId}" data-evaluator-id="${p.id}" data-evaluator-name="${escapeHtml(p.name)}">${escapeHtml(p.name)}</button>`).join('');res.classList.remove('hidden');res.querySelectorAll('.faculty-result-item').forEach(btn=>{btn.addEventListener('click',async function(){const proposalId=this.dataset.proposalId,evaluatorId=this.dataset.evaluatorId,evaluatorName=this.dataset.evaluatorName;const inp=getSearchInput(proposalId);const url=inp.dataset.assignUrlTemplate.replace(/\/0\/?$/,`/${evaluatorId}/`);if(isAssigned(proposalId,evaluatorId)){clearSearchUI(proposalId);return;}localAssigned[proposalId]=localAssigned[proposalId]||[];localAssigned[proposalId].push({id:String(evaluatorId),name:evaluatorName});evaluatorPools[proposalId]=(evaluatorPools[proposalId]||[]).filter(p=>String(p.id)!==String(evaluatorId));renderChips(proposalId);clearSearchUI(proposalId);try{const data=await postAjax(url);if(Array.isArray(data.assigned_evaluators)&&data.assigned_evaluators.length){localAssigned[proposalId]=data.assigned_evaluators.map(ev=>({id:String(ev.id),name:ev.name||ev.profile?.full_name||ev.username||''}));renderChips(proposalId);}if(Array.isArray(data.available_evaluators))evaluatorPools[proposalId]=data.available_evaluators;if(data&&data.message)window.nexusToast(data.message,'success');}catch(e){localAssigned[proposalId]=(localAssigned[proposalId]||[]).filter(ev=>String(ev.id)!==String(evaluatorId));evaluatorPools[proposalId]=evaluatorPools[proposalId]||[];evaluatorPools[proposalId].push({id:evaluatorId,name:evaluatorName});renderChips(proposalId);window.nexusToast(e.message||'Failed to add evaluator.','error');}});});});
         input.addEventListener('blur',function(){const res=document.getElementById(`faculty-results-${this.dataset.proposalId}`);setTimeout(()=>{if(res&&document.activeElement!==this)res.classList.add('hidden');},180);});
         input.addEventListener('keydown',function(ev){if(ev.key==='Escape'){const res=document.getElementById(`faculty-results-${this.dataset.proposalId}`);if(res)res.classList.add('hidden');}});
         input.addEventListener('focus',function(){if(this.value.trim())this.dispatchEvent(new Event('input'));});

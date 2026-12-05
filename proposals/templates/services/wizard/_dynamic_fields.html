@@ -7,12 +7,12 @@
       {% include "services/wizard/_repeater_fields.html" with form=dyn_form %}
       {% if not forloop.last %}<div class="h-1"></div>{% endif %}
     {% else %}
-    <section class="space-y-4{% if dyn_form.show_heading %} border-t border-gray-100 pt-6{% endif %}">
+    <section class="space-y-4{% if dyn_form.show_heading %} border-t border-line-soft pt-6{% endif %}">
       {% if dyn_form.show_heading or dyn_form.description or dyn_form.instructions %}
       <div>
-        {% if dyn_form.show_heading %}<h3 class="text-sm font-semibold text-gray-900">{{ dyn_form.name }}</h3>{% endif %}
-        {% if dyn_form.description %}<p class="mt-1 text-xs leading-5 text-gray-600">{{ dyn_form.description }}</p>{% endif %}
-        {% if dyn_form.instructions %}<p class="mt-2 rounded-xl bg-gray-50 p-3 text-xs leading-5 text-gray-600">{{ dyn_form.instructions }}</p>{% endif %}
+        {% if dyn_form.show_heading %}<h3 class="text-sm font-semibold text-ink">{{ dyn_form.name }}</h3>{% endif %}
+        {% if dyn_form.description %}<p class="mt-1 text-xs leading-5 text-body">{{ dyn_form.description }}</p>{% endif %}
+        {% if dyn_form.instructions %}<p class="mt-2 rounded-xl bg-surface-1 p-3 text-xs leading-5 text-body">{{ dyn_form.instructions }}</p>{% endif %}
       </div>
       {% endif %}
 
@@ -26,26 +26,26 @@
                  data-depends-on="{{ field.depends_on_key }}"
                  data-depends-value="{{ field.depends_on_value }}"
                {% endif %}>
-            <label class="block text-xs font-black text-gray-700 mb-1.5">
-              {{ field.label }}{% if field.required %} <span class="text-red-600">*</span>{% endif %}
+            <label class="block text-xs font-black text-heading mb-1.5">
+              {{ field.label }}{% if field.required %} <span class="text-err">*</span>{% endif %}
             </label>
 
             {% if field.field_type == 'TEXTAREA' %}
               <textarea name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" rows="3" {% if not is_edit_mode %}readonly{% endif %}
                         placeholder="{{ field.placeholder }}"
-                        class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-gray-50 text-gray-700{% endif %}">{{ field.answer_value }}</textarea>
+                        class="w-full rounded-xl border border-line px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-surface-1 text-heading{% endif %}">{{ field.answer_value }}</textarea>
             {% elif field.field_type == 'NUMBER' %}
               <input type="number" name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" value="{{ field.answer_value }}" {% if not is_edit_mode %}readonly{% endif %}
-                     placeholder="{{ field.placeholder }}" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-gray-50 text-gray-700{% endif %}">
+                     placeholder="{{ field.placeholder }}" class="w-full rounded-xl border border-line px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-surface-1 text-heading{% endif %}">
             {% elif field.field_type == 'DATE' %}
               <input type="date" name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" value="{{ field.answer_value }}" {% if not is_edit_mode %}readonly{% endif %}
-                     class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-gray-50 text-gray-700{% endif %}">
+                     class="w-full rounded-xl border border-line px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-surface-1 text-heading{% endif %}">
             {% elif field.field_type == 'EMAIL' %}
               <input type="email" name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" value="{{ field.answer_value }}" {% if not is_edit_mode %}readonly{% endif %}
-                     placeholder="{{ field.placeholder }}" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-gray-50 text-gray-700{% endif %}">
+                     placeholder="{{ field.placeholder }}" class="w-full rounded-xl border border-line px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-surface-1 text-heading{% endif %}">
             {% elif field.field_type == 'SELECT' %}
               <select name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" {% if not is_edit_mode %}disabled{% endif %}
-                      class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm bg-white {% if not is_edit_mode %}bg-gray-50 text-gray-700{% endif %}">
+                      class="w-full rounded-xl border border-line px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm bg-paper {% if not is_edit_mode %}bg-surface-1 text-heading{% endif %}">
                 <option value="">Select...</option>
                 {% for choice in field.parsed_choices %}
                   <option value="{{ choice.value }}" {% if field.answer_value == choice.value %}selected{% endif %}>{{ choice.label }}</option>
@@ -56,26 +56,26 @@
               <div class="mt-1 flex items-center gap-3">
                 <label class="relative inline-flex items-center cursor-pointer select-none">
                   <input type="checkbox" name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" {% if field.answer_value %}checked{% endif %} {% if not is_edit_mode %}disabled{% endif %} class="sr-only peer">
-                  <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                  <span class="ml-3 text-sm font-semibold text-gray-700">Yes / Applicable</span>
+                  <div class="w-11 h-6 bg-surface-3 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
+                  <span class="ml-3 text-sm font-semibold text-heading">Yes / Applicable</span>
                 </label>
               </div>
               {% if not is_edit_mode and field.answer_value %}<input type="hidden" name="dynamic_field_{{ field.id }}" value="on">{% endif %}
             {% elif field.field_type == 'FILE' %}
               {% if field.answer_file %}
-                <p class="mt-1 text-xs text-gray-500">Current file:
+                <p class="mt-1 text-xs text-muted">Current file:
                   <a href="{{ field.answer_file.url }}" target="_blank" class="font-bold text-primary hover:underline">{{ field.answer_file.name }}</a>
                 </p>
               {% endif %}
               {% if is_edit_mode %}
-                <input type="file" name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" class="mt-2 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm bg-white">
+                <input type="file" name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" class="mt-2 w-full rounded-xl border border-line px-3 py-2 text-sm bg-paper">
               {% endif %}
             {% else %}
               <input type="text" name="dynamic_field_{{ field.id }}" data-field-key="{{ field.field_key }}" value="{{ field.answer_value }}" {% if not is_edit_mode %}readonly{% endif %}
-                     placeholder="{{ field.placeholder }}" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-gray-50 text-gray-700{% endif %}">
+                     placeholder="{{ field.placeholder }}" class="w-full rounded-xl border border-line px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition duration-150 ease-in-out shadow-sm {% if not is_edit_mode %}bg-surface-1 text-heading{% endif %}">
             {% endif %}
 
-            {% if field.help_text %}<p class="mt-1.5 text-xs leading-5 text-gray-500">{{ field.help_text }}</p>{% endif %}
+            {% if field.help_text %}<p class="mt-1.5 text-xs leading-5 text-muted">{{ field.help_text }}</p>{% endif %}
           </div>
         {% endfor %}
       </div>

@@ -53,7 +53,7 @@ function renderBuilderDropdownHtml(name, choices, selectedValue, ariaLabel, minW
         const safeLabel = escapeBuilderHtml(item.label);
         const stateCls = isSelected
             ? 'bg-primary/10 font-bold text-primary'
-            : 'font-medium text-gray-700 hover:bg-gray-50';
+            : 'font-medium text-heading hover:bg-surface-1';
         const checkHiddenCls = isSelected ? '' : 'hidden';
         return `
           <button type="button"
@@ -79,7 +79,7 @@ function renderBuilderDropdownHtml(name, choices, selectedValue, ariaLabel, minW
                 aria-haspopup="listbox"
                 aria-expanded="false"
                 aria-label="${safeAria}"
-                class="flex min-h-[2.75rem] w-full items-center justify-between gap-2 rounded-xl border border-gray-300 bg-white px-3 py-2 text-left text-sm font-medium text-gray-900 transition hover:border-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                class="flex min-h-[2.75rem] w-full items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-2 text-left text-sm font-medium text-ink transition hover:border-line-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
           <span class="truncate" data-nx-dropdown-label>${safeCurrentLabel}</span>
           <svg xmlns="http://www.w3.org/2000/svg"
                data-nx-dropdown-chevron
@@ -92,7 +92,7 @@ function renderBuilderDropdownHtml(name, choices, selectedValue, ariaLabel, minW
              role="listbox"
              aria-label="${safeAria}"
              hidden
-             class="hidden absolute left-0 right-0 top-full z-40 mt-1.5 ${widthCls} max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+             class="hidden absolute left-0 right-0 top-full z-40 mt-1.5 ${widthCls} max-h-72 overflow-y-auto rounded-xl border border-line-soft bg-paper p-1.5 shadow-lg">
           ${optionsHtml}
         </div>
       </div>`;
@@ -136,8 +136,8 @@ function syncBuilderDropdownUI(dropdown, value) {
         opt.classList.toggle('font-bold', selected);
         opt.classList.toggle('text-primary', selected);
         opt.classList.toggle('font-medium', !selected);
-        opt.classList.toggle('text-gray-700', !selected);
-        opt.classList.toggle('hover:bg-gray-50', !selected);
+        opt.classList.toggle('text-heading', !selected);
+        opt.classList.toggle('hover:bg-surface-1', !selected);
         const check = opt.querySelector('[data-nx-dropdown-check]');
         if (check) check.classList.toggle('hidden', !selected);
     });
@@ -308,22 +308,22 @@ function addFieldRow() {
         'min-w-[13rem]'
     );
 
-    div.className = 'field-row rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-5 space-y-4';
+    div.className = 'field-row rounded-2xl border border-line-soft bg-surface-1/70 p-4 sm:p-5 space-y-4';
     div.innerHTML = `
         <input type="hidden" name="field_id[]" value="">
 
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
-          <span class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-black uppercase tracking-wider text-primary" data-field-badge>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft pb-3">
+          <span class="inline-flex items-center rounded-lg border border-line-soft bg-paper px-2.5 py-1 text-xs font-black text-primary" data-field-badge>
             Field
           </span>
 
           <div class="flex flex-wrap items-center gap-3 ml-auto">
             <label class="relative inline-flex items-center gap-2 cursor-pointer select-none" title="Required">
               <input type="checkbox" name="field_required[]" value="new" class="sr-only peer">
-              <div class="relative w-9 h-5 shrink-0 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
-              <span class="text-xs font-bold text-gray-700">Required</span>
+              <div class="relative w-9 h-5 shrink-0 bg-surface-3 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border-line after:border after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:bg-primary"></div>
+              <span class="text-xs font-bold text-heading">Required</span>
             </label>
-            <span class="hidden sm:block h-5 w-px bg-gray-200" aria-hidden="true"></span>
+            <span class="hidden sm:block h-5 w-px bg-surface-3" aria-hidden="true"></span>
             <div class="nx-actions">
               <button type="button" data-field-move="up"
                       class="nx-btn nx-btn--secondary nx-btn--icon nx-btn--compact"
@@ -346,47 +346,47 @@ function addFieldRow() {
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
           <div class="md:col-span-2 lg:col-span-5 flex flex-col">
-            <label class="block text-xs font-bold text-gray-600 mb-1.5">Label</label>
-            <input type="text" name="field_label[]" required placeholder="Field label" class="mt-auto w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <label class="block text-xs font-bold text-body mb-1.5">Label</label>
+            <input type="text" name="field_label[]" required placeholder="Field label" class="mt-auto w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm">
           </div>
           <div class="lg:col-span-4 flex flex-col">
-            <label class="block text-xs font-bold text-gray-600 mb-1.5">Key</label>
-            <input type="text" name="field_key[]" placeholder="auto if blank" class="mt-auto w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <label class="block text-xs font-bold text-body mb-1.5">Key</label>
+            <input type="text" name="field_key[]" placeholder="auto if blank" class="mt-auto w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm">
           </div>
           <div class="lg:col-span-3 flex flex-col">
-            <label class="block text-xs font-bold text-gray-600 mb-1.5 cursor-pointer" data-nx-dropdown-heading>Type</label>
+            <label class="block text-xs font-bold text-body mb-1.5 cursor-pointer" data-nx-dropdown-heading>Type</label>
             ${typeDropdownHtml}
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="flex flex-col">
-            <label class="block text-xs font-bold text-gray-600 mb-1.5">Placeholder</label>
-            <input type="text" name="field_placeholder[]" class="mt-auto w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <label class="block text-xs font-bold text-body mb-1.5">Placeholder</label>
+            <input type="text" name="field_placeholder[]" class="mt-auto w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm">
           </div>
           <div class="flex flex-col">
-            <label class="block text-xs font-bold text-gray-600 mb-1.5">Help Text</label>
-            <input type="text" name="field_help_text[]" class="mt-auto w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <label class="block text-xs font-bold text-body mb-1.5">Help Text</label>
+            <input type="text" name="field_help_text[]" class="mt-auto w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm">
           </div>
         </div>
 
         <div class="choices-cell hidden">
-          <label class="block text-xs font-bold text-gray-600 mb-1.5">Choices for dropdown fields (one option per line)</label>
-          <textarea name="field_choices[]" rows="3" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"></textarea>
+          <label class="block text-xs font-bold text-body mb-1.5">Choices for dropdown fields (one option per line)</label>
+          <textarea name="field_choices[]" rows="3" class="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm"></textarea>
         </div>
 
-        <div class="pt-3 border-t border-dashed border-gray-200 grid grid-cols-1 md:grid-cols-2 gap-4" data-field-conditions-grid>
+        <div class="pt-3 border-t border-dashed border-line-soft grid grid-cols-1 md:grid-cols-2 gap-4" data-field-conditions-grid>
           <div class="maps-to-cell hidden md:col-span-2 lg:col-span-1 flex flex-col">
-            <label class="block text-xs font-bold text-gray-600 mb-1.5 cursor-pointer" data-nx-dropdown-heading>Stores in proponent record</label>
+            <label class="block text-xs font-bold text-body mb-1.5 cursor-pointer" data-nx-dropdown-heading>Stores in proponent record</label>
             ${mapsToDropdownHtml}
           </div>
           <div class="flex flex-col">
-            <label class="block text-xs font-bold text-gray-600 mb-1.5">Depends On Field Key</label>
-            <input type="text" name="field_depends_on_key[]" placeholder="e.g. extension_type" class="mt-auto w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <label class="block text-xs font-bold text-body mb-1.5">Depends On Field Key</label>
+            <input type="text" name="field_depends_on_key[]" placeholder="e.g. extension_type" class="mt-auto w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm">
           </div>
           <div class="flex flex-col">
-            <label class="block text-xs font-bold text-gray-600 mb-1.5">Depends On Value(s) (comma-separated)</label>
-            <input type="text" name="field_depends_on_value[]" placeholder="e.g. RESEARCH_FACULTY,RESEARCH_STUDENT" class="mt-auto w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm">
+            <label class="block text-xs font-bold text-body mb-1.5">Depends On Value(s) (comma-separated)</label>
+            <input type="text" name="field_depends_on_value[]" placeholder="e.g. RESEARCH_FACULTY,RESEARCH_STUDENT" class="mt-auto w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm">
           </div>
         </div>`;
     wrap.appendChild(div);

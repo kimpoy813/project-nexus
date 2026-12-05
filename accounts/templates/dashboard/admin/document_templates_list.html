@@ -4,39 +4,39 @@
 <div class="nx-page py-8">
     <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between nx-page-header">
         <div>
-            <p class="text-xs font-black uppercase tracking-[0.18em] text-primary/70">No-code Builder</p>
-            <h1 class="mt-1 text-3xl font-black tracking-tight text-gray-900 nx-page-title">Office Template Library</h1>
-            <p class="mt-2 text-sm text-gray-600 nx-page-description">Upload and replace the official forms/templates used by the Extension Office without changing code.</p>
+            <p class="text-xs font-black text-primary/70">No-code Builder</p>
+            <h1 class="mt-1 text-3xl font-black tracking-tight text-ink nx-page-title">Office Template Library</h1>
+            <p class="mt-2 text-sm text-body nx-page-description">Upload and replace the official forms/templates used by the Extension Office without changing code.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{% url 'admin_dashboard' %}" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 nx-btn nx-btn--secondary">Back to Admin</a>
-            <a href="{% url 'document_template_create' %}" class="rounded-xl bg-primary px-4 py-2 text-sm font-black text-white hover:bg-secondary nx-btn nx-btn--primary">Upload Template</a>
+            <a href="{% url 'admin_dashboard' %}" class="rounded-xl border border-line-soft bg-paper px-4 py-2 text-sm font-bold text-heading hover:bg-surface-1 nx-btn nx-btn--secondary">Back to Admin</a>
+            <a href="{% url 'document_template_create' %}" class="rounded-xl bg-primary px-4 py-2 text-sm font-black text-ink-inverse hover:bg-secondary nx-btn nx-btn--primary">Upload Template</a>
         </div>
     </div>
 
-    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm overflow-hidden nx-panel">
+    <div class="overflow-hidden nx-panel">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-100 nx-table">
+            <table class="min-w-full divide-y divide-line-soft nx-table">
                 <thead>
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-black uppercase tracking-wide text-gray-500">Template</th>
-                        <th class="px-6 py-3 text-left text-xs font-black uppercase tracking-wide text-gray-500">Category</th>
-                        <th class="px-6 py-3 text-left text-xs font-black uppercase tracking-wide text-gray-500">Version</th>
-                        <th class="px-6 py-3 text-left text-xs font-black uppercase tracking-wide text-gray-500">Status</th>
-                        <th class="px-6 py-3 text-right text-xs font-black uppercase tracking-wide text-gray-500">Actions</th>
+                        <th class="px-6 py-3 text-left text-xs font-black text-muted">Template</th>
+                        <th class="px-6 py-3 text-left text-xs font-black text-muted">Category</th>
+                        <th class="px-6 py-3 text-left text-xs font-black text-muted">Version</th>
+                        <th class="px-6 py-3 text-left text-xs font-black text-muted">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-black text-muted">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody class="divide-y divide-line-soft">
                     {% for item in templates_qs %}
                     <tr>
                         <td class="px-6 py-4">
-                            <p class="font-bold text-gray-900">{{ item.title }}</p>
-                            <p class="text-xs text-gray-500 max-w-lg line-clamp-2">{{ item.description|default:"No description" }}</p>
+                            <p class="font-bold text-ink">{{ item.title }}</p>
+                            <p class="text-xs text-muted max-w-lg line-clamp-2">{{ item.description|default:"No description" }}</p>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-700">{{ item.get_category_display }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-700">{{ item.version_label|default:"—" }}</td>
+                        <td class="px-6 py-4 text-sm text-heading">{{ item.get_category_display }}</td>
+                        <td class="px-6 py-4 text-sm text-heading">{{ item.version_label|default:"Not set" }}</td>
                         <td class="px-6 py-4">
-                            {% if item.is_active %}<span class="rounded-full bg-green-50 px-3 py-1 text-xs font-black text-green-700 nx-badge">Active</span>{% else %}<span class="rounded-full bg-gray-50 px-3 py-1 text-xs font-black text-gray-600 nx-badge">Hidden</span>{% endif %}
+                            {% if item.is_active %}<span class="rounded-full bg-ok-wash px-3 py-1 text-xs font-black text-ok nx-badge">Active</span>{% else %}<span class="rounded-full bg-surface-1 px-3 py-1 text-xs font-black text-body nx-badge">Hidden</span>{% endif %}
                         </td>
                         <td class="px-6 py-4 text-right">
                             <div class="nx-actions nx-actions--end">
@@ -64,7 +64,7 @@
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="5" class="px-6 py-12 text-center text-gray-500">No templates uploaded yet.</td></tr>
+                    <tr><td colspan="5" class="px-6 py-12 text-center text-muted">No templates uploaded yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

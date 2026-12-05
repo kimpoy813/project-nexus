@@ -1179,7 +1179,7 @@ class MOASubmission(models.Model):
         verbose_name = "MOA Submission"
 
     def __str__(self):
-        return f"MOA — {self.partner_agency_name} ({self.year})"
+        return f"MOA for {self.partner_agency_name} ({self.year})"
 
 class MOANotification(models.Model):
 

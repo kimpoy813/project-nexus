@@ -774,7 +774,11 @@ def home_thrust_move(request, pk):
 def _valid_thrust_color(value):
     """Only allow colours from the model's allow-list."""
     allowed = {choice[0] for choice in HomeThrust.COLOR_CHOICES}
-    return value if value in allowed else "text-green-600"
+    if value in allowed:
+        return value
+    # The field's own default, so an accent cannot be offered by the model and
+    # then rejected here into some second colour.
+    return HomeThrust._meta.get_field("color_class").default
 
 
 @login_required

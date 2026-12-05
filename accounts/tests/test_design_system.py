@@ -1,4 +1,5 @@
 """Shared component adoption, separate from page-specific workflow behavior."""
+import importlib.util
 import re
 from html.parser import HTMLParser
 from django.conf import settings
@@ -97,8 +98,15 @@ class ComponentContractTests(SimpleTestCase):
             with self.subTest(selector=selector):
                 self.assertIn(selector, css)
         self.assertIn('color-scheme: light', css)
-        self.assertIn('rgb(var(--nexus-primary-rgb, 16 59 7)', css)
+        self.assertIn('rgb(var(--nx-brand-rgb)', css)
         self.assertIn('prefers-reduced-motion', css)
+
+        # Branded means it follows the office green, which is not a constant:
+        # SiteConfiguration.{primary,secondary,accent}_color is admin-editable and
+        # partials/_theme.html publishes it as --nexus-primary-rgb per request, so
+        # the token triplet has to chain to it rather than name a colour.
+        tokens = (settings.BASE_DIR / 'static/css/tokens.css').read_text()
+        self.assertRegex(tokens, r'--nx-brand-rgb:\s*var\(--nexus-primary-rgb,')
 
         # The menu itself is CSS-only. The small progressive script adds the
         # browser-native selectedcontent slot for ellipsis; it never builds a
@@ -284,7 +292,10 @@ class ProposalPresentationTests(SimpleTestCase):
         # The segments stay transparent so the thumb shows through them; the
         # pressed segment is told by its icon colour, not its own fill.
         self.assertIn('.dashboard-view-toggle[aria-pressed="true"],', css)
-        self.assertIn('.dashboard-view-toggle[aria-pressed="true"]:hover { color: #fff; }', css)
+        self.assertIn(
+            '.dashboard-view-toggle[aria-pressed="true"]:hover { color: var(--nx-ink-inverse); }',
+            css,
+        )
         # Browsers without :has() still get a switch, just without the slide.
         self.assertIn('@supports not selector(:has(*))', css)
         # Motion-sensitive visitors get the switch without the slide.
@@ -516,9 +527,12 @@ class ActionIconTests(SimpleTestCase):
     def test_neutral_icon_actions_take_the_app_icon_color(self):
         """Icons use the brand green the rest of the app draws icons in.
 
-        Secondary buttons set a slate text color; icon-only actions must not
-        inherit it, or the row icons read as black next to the green nav/tile
-        glyphs. Filled primary (white) and destructive (rose) stay semantic.
+        Secondary buttons set a muted text color; icon-only actions must not
+        inherit it, or the row icons read as near-black next to the green nav and
+        tile glyphs. Filled primary (inverse ink) and destructive (error deep)
+        stay semantic. Every one of those is a token now: `--nx-brand` chains to
+        the admin-editable `--nexus-primary`, so changing the office green
+        retints these icons instead of leaving them on a colour nobody edits.
         """
         css = (settings.BASE_DIR / 'static/css/nexus-components.css').read_text()
         rule = re.search(
@@ -526,14 +540,17 @@ class ActionIconTests(SimpleTestCase):
             css,
         )
         self.assertIsNotNone(rule, 'neutral icon buttons get an explicit icon color')
-        self.assertIn('var(--nexus-primary', rule.group(1))
+        self.assertIn('var(--nx-brand)', rule.group(1))
         self.assertNotIn('#334155', rule.group(1))
 
         # The two semantic variants keep their own glyph color.
         primary = re.search(r'\.nx-btn--primary\s*\{([^}]*)\}', css).group(1)
         danger = re.search(r'\.nx-btn--danger\s*\{([^}]*)\}', css).group(1)
-        self.assertIn('color: #fff', primary)
-        self.assertIn('color: #9f1239', danger)
+        self.assertIn('color: var(--nx-ink-inverse)', primary)
+        self.assertIn('color: var(--nx-err-deep)', danger)
+
+        tokens = (settings.BASE_DIR / 'static/css/tokens.css').read_text()
+        self.assertRegex(tokens, r'--nx-brand:\s*var\(--nexus-primary,')
 
     def test_the_sprite_is_loaded_once_for_the_whole_app(self):
         base = (settings.BASE_DIR / 'templates/base.html').read_text()
@@ -778,3 +795,144 @@ class IconButtonCenteringTests(SimpleTestCase):
     def test_row_action_groups_centre_their_members(self):
         rule = self._rule(r'\.nexus-shell \.nx-actions')
         self.assertIn('align-items: center;', rule)
+
+
+class TokenReferenceTests(SimpleTestCase):
+    """Every custom property the stylesheets read has to be defined somewhere.
+
+    An undefined ``var()`` is not a loud failure: the declaration becomes
+    invalid at computed-value time, the property takes its inherited value, and
+    the page still renders. When the generated token sheet lost ``--nx-font-sans``
+    to a hand-edit, seven ``font-family`` declarations quietly fell through to
+    the browser's default serif on every screen, and nothing here noticed.
+    """
+
+    #: Properties no stylesheet defines because something else sets them at
+    #: runtime. ``--nx-tooltip-arrow-left`` is written by
+    #: ``static/js/dashboard-views.js`` when it places a tooltip bubble.
+    RUNTIME_PROPERTIES = {'--nx-tooltip-arrow-left'}
+
+    #: Tailwind's build output, which reads its own internals
+    #: (``--tw-shadow-color``) and defines them only when a utility needs one.
+    GENERATED_SHEETS = {'nexus-utilities.css'}
+
+    def _sources(self):
+        """The files this office ships: hand-written CSS, templates, and JS."""
+        root = settings.BASE_DIR
+        sheets = [s for s in sorted((root / 'static/css').glob('*.css'))
+                  if s.name not in self.GENERATED_SHEETS]
+        templates = [t for app in ('templates', 'accounts/templates', 'details/templates',
+                                   'proposals/templates')
+                     for t in sorted((root / app).rglob('*.html'))]
+        return sheets, sheets + templates + sorted((root / 'static/js').glob('*.js'))
+
+    def test_every_property_a_stylesheet_reads_is_defined(self):
+        sheets, sources = self._sources()
+        read, defined = {}, set()
+        for path in sources:
+            text = path.read_text()
+            # A definition is a declaration; a template also defines inline, in
+            # `style="--nx-depth: {{ row.depth }}"`, which is the same syntax.
+            defined.update(re.findall(r'(--[A-Za-z0-9_-]+)\s*:', text))
+            defined.update(re.findall(r"setProperty\(\s*['\"](--[A-Za-z0-9_-]+)", text))
+        for sheet in sheets:
+            for name in re.findall(r'var\(\s*(--[A-Za-z0-9_-]+)', sheet.read_text()):
+                read.setdefault(name, set()).add(sheet.name)
+
+        unresolved = {n: sorted(s) for n, s in read.items()
+                      if n not in defined and n not in self.RUNTIME_PROPERTIES}
+        self.assertEqual({}, unresolved, 'a stylesheet reads a property nothing defines')
+
+    def test_the_token_sheet_is_what_its_generator_writes(self):
+        """The ramp is derived, so the committed sheet has to equal the derivation.
+
+        CI diffs it after regenerating; this holds the same line for a local
+        run, where the only symptom of drift is a declaration that went missing.
+        """
+        spec = importlib.util.spec_from_file_location(
+            'build_tokens', settings.BASE_DIR / 'scripts/build_tokens.py')
+        generator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(generator)
+
+        source, _tokens, failures = generator.build()
+        self.assertEqual([], failures, 'a contrast contract broke')
+        committed = (settings.BASE_DIR / 'static/css/tokens.css').read_text()
+        self.assertEqual(
+            source, committed,
+            'static/css/tokens.css has drifted from scripts/build_tokens.py; '
+            'run `python scripts/build_tokens.py` and commit the result')
+        # The design gate reads its answer to a craft finding out of the first
+        # 40 lines of the sheet, so it has to stay up there as the ramp grows.
+        self.assertIn('answered F7', '\n'.join(committed.splitlines()[:40]))
+
+
+class UtilityGenerationTests(SimpleTestCase):
+    """A class the templates use has to exist in the built utility sheet.
+
+    Tailwind only emits what its content scan can see, so a class that lives in
+    a database row, or in a name the scan does not cover, is silently missing:
+    the element renders with no colour at all and nothing fails. The thrust-card
+    accent picker offered fifteen stock hues and only the ones a template
+    happened to use as well were ever generated, so a card set to Teal was
+    colourless in production.
+
+    The vocabulary is read out of the generated ramp rather than listed here, so
+    a new token is covered the moment `scripts/build_tokens.py` emits it.
+    """
+
+    #: Mirrors `content` in frontend/tailwind.config.cjs: everything the build
+    #: scans is everything this test has to account for.
+    SOURCE_GLOBS = (
+        ('templates', '**/*.html'), ('accounts/templates', '**/*.html'),
+        ('details/templates', '**/*.html'), ('proposals/templates', '**/*.html'),
+        ('static/js', '*.js'),
+    )
+    SOURCE_FILES = ('accounts/forms.py', 'proposals/forms.py', 'proposals/moa_forms.py')
+
+    def _sources(self):
+        root = settings.BASE_DIR
+        paths = [p for folder, glob in self.SOURCE_GLOBS for p in (root / folder).rglob(glob)
+                 if 'accounts/email' not in str(p)]
+        return sorted(paths) + [root / f for f in self.SOURCE_FILES]
+
+    def _token_names(self):
+        ramp = (settings.BASE_DIR / 'static/css/tokens.css').read_text()
+        names = {m.group(1) for m in re.finditer(r'(?m)^\s*--nx-([a-z0-9-]+):', ramp)}
+        # Longest first, so `surface-1` is not matched as `surface` plus a step.
+        return sorted(names, key=len, reverse=True)
+
+    def _used_utilities(self):
+        vocabulary = '|'.join(re.escape(n) for n in self._token_names())
+        pattern = re.compile(
+            r'\b(?:[-\w]+:)*(?:bg|text|border|divide|ring|placeholder|from|via|to|fill|stroke'
+            r'|decoration|shadow|outline|accent|caret)-(?:' + vocabulary + r')(?:/[0-9]{1,3})?\b')
+        used = {}
+        for path in self._sources():
+            for match in pattern.finditer(path.read_text()):
+                used.setdefault(match.group(0), set()).add(path.name)
+        return used
+
+    def test_every_token_utility_the_sources_use_is_generated(self):
+        sheet = (settings.BASE_DIR / 'static/css/nexus-utilities.css').read_text()
+        used = self._used_utilities()
+        self.assertGreater(len(used), 50, 'the scan found nothing; its pattern has drifted')
+
+        # Tailwind escapes the variant colon and the opacity slash in selectors.
+        missing = {name: sorted(files) for name, files in used.items()
+                   if '.' + name.replace(':', '\\:').replace('/', '\\/') not in sheet}
+        self.assertEqual(
+            {}, missing,
+            'these classes are used but were never generated: rebuild with '
+            '`npm run build --prefix frontend`, or the source that uses them is '
+            'outside the content globs in frontend/tailwind.config.cjs')
+
+    def test_the_stored_accent_choices_are_generated(self):
+        """The picker's values live in rows, so no content scan can ever see them."""
+        from details.models import HomeThrust
+
+        sheet = (settings.BASE_DIR / 'static/css/nexus-utilities.css').read_text()
+        config = (settings.BASE_DIR / 'frontend/tailwind.config.cjs').read_text()
+        for value, label in HomeThrust.COLOR_CHOICES:
+            with self.subTest(accent=label):
+                self.assertIn('.' + value, sheet, f'{value} is not in the built sheet')
+                self.assertIn(f"'{value}'", config, f'{value} is not safelisted')

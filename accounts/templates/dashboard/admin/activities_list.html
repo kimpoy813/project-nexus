@@ -10,9 +10,9 @@
         </a>
     </div>
 
-    <div class="bg-white border rounded-xl overflow-hidden nx-panel">
+    <div class="overflow-hidden nx-panel">
         <table class="min-w-full nx-table">
-        <thead class="bg-gray-50">
+        <thead class="bg-surface-1">
             <tr>
             <th class="text-left p-3">Title</th>
             <th class="text-left p-3">Date</th>
@@ -28,11 +28,11 @@
             {% if a.dates.all %}
                 <div class="flex flex-wrap gap-2">
                 {% for d in a.dates.all %}
-                    <span class="px-2 py-1 text-xs rounded bg-gray-100 border">{{ d.date }}</span>
+                    <span class="px-2 py-1 text-xs rounded bg-surface-2 border">{{ d.date }}</span>
                 {% endfor %}
                 </div>
             {% else %}
-                <span class="text-gray-400 text-sm">No dates</span>
+                <span class="text-subtle text-sm">No dates</span>
             {% endif %}
             </td>
             <td class="p-3">{{ a.active }}</td>
@@ -58,7 +58,7 @@
             </td>
             </tr>
             {% empty %}
-            <tr><td class="p-6 text-gray-500" colspan="4">No activities yet.</td></tr>
+            <tr><td class="p-6 text-muted" colspan="4">No activities yet.</td></tr>
             {% endfor %}
         </tbody>
         </table>

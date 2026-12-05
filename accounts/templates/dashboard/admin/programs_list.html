@@ -5,10 +5,10 @@
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between nx-page-header">
         <div>
             <h1 class="text-2xl font-bold nx-page-title">Extension Programs</h1>
-            <p class="mt-1 text-sm text-gray-600 nx-page-description">
+            <p class="mt-1 text-sm text-body nx-page-description">
                 {{ stats.program_count }} published program{{ stats.program_count|pluralize }}:
                 {{ stats.approved }} from approved proposals and
-                {{ stats.legacy }} from legacy uploads. Programs are not added here —
+                {{ stats.legacy }} from legacy uploads. Programs are not added here;
                 they come from the proposal workflow, so each one keeps its own
                 document and photograph record.
             </p>
@@ -18,8 +18,8 @@
         </div>
     </div>
 
-    <div class="mb-4 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
-        <p class="font-semibold text-gray-900">How a program gets published</p>
+    <div class="mb-4 rounded-xl border border-line-soft bg-surface-1 p-4 text-sm text-body">
+        <p class="font-semibold text-ink">How a program gets published</p>
         <ul class="mt-1 list-disc space-y-1 pl-5">
             <li>A proposal appears here once it is <strong>approved</strong>, linked to its own signed proposal document.</li>
             <li>
@@ -31,22 +31,22 @@
     </div>
 
     <div class="mb-4 grid gap-3 sm:grid-cols-4">
-        <div class="rounded-xl border bg-white p-4 nx-panel">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Programs</p>
+        <div class="p-4 nx-panel">
+            <p class="text-xs text-muted">Programs</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ stats.program_count }}</p>
         </div>
-        <div class="rounded-xl border bg-white p-4 nx-panel">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Campuses</p>
+        <div class="p-4 nx-panel">
+            <p class="text-xs text-muted">Campuses</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ stats.campus_count }}</p>
         </div>
-        <div class="rounded-xl border bg-white p-4 nx-panel">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Beneficiaries</p>
+        <div class="p-4 nx-panel">
+            <p class="text-xs text-muted">Beneficiaries</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ stats.beneficiaries }}</p>
         </div>
-        <div class="rounded-xl border bg-white p-4 nx-panel">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Participants</p>
+        <div class="p-4 nx-panel">
+            <p class="text-xs text-muted">Participants</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ stats.students|add:stats.faculty|add:stats.research_staff }}</p>
-            <p class="text-xs text-gray-500">
+            <p class="text-xs text-muted">
                 {{ stats.students }} student{{ stats.students|pluralize }} ·
                 {{ stats.faculty }} faculty ·
                 {{ stats.research_staff }} research staff
@@ -58,7 +58,7 @@
         <label for="program-search" class="sr-only">Search programs</label>
         <input id="program-search" type="search" name="q" value="{{ query }}"
                placeholder="Search title, campus, or community"
-               class="w-full max-w-sm rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+               class="w-full max-w-sm rounded-lg border border-line px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
         <button type="submit" class="nx-btn nx-btn--secondary">Search</button>
         {% if query %}
             <a href="{% url 'programs_list' %}" class="text-sm font-medium text-primary hover:underline">Clear</a>
@@ -71,11 +71,11 @@
     Extensions tab uses), so switching views never changes what a reader can
     reach — only how it is laid out.
     {% endcomment %}
-    <div class="bg-white border rounded-xl overflow-hidden nx-panel">
-        <div class="dashboard-panel-head border-b border-gray-100 px-5 py-3">
+    <div class="overflow-hidden nx-panel">
+        <div class="dashboard-panel-head border-b border-line-soft px-5 py-3">
             <div class="min-w-0">
-                <h2 class="text-base font-semibold text-gray-900">Published programs</h2>
-                <p class="mt-0.5 text-xs text-gray-600">The same records the Director Dashboard lists under All Extensions, once they are published.</p>
+                <h2 class="text-base font-semibold text-ink">Published programs</h2>
+                <p class="mt-0.5 text-xs text-body">The same records the Director Dashboard lists under All Extensions, once they are published.</p>
             </div>
             <div class="dashboard-panel-head__aside">
                 <span class="dashboard-view-toolbar-slot" data-proposal-view-slot></span>
@@ -86,7 +86,7 @@
         <div data-proposal-layout>
         <div data-proposal-panel="table" hidden class="proposal-table-scroll" role="region" aria-label="Published programs table" tabindex="0">
         <table class="min-w-full nx-table">
-        <thead class="bg-gray-50">
+        <thead class="bg-surface-1">
             <tr>
             <th class="text-left p-3">Program</th>
             <th class="text-left p-3">Source</th>
@@ -102,12 +102,12 @@
             {% for entry in entries %}
             <tr class="border-t align-top">
             <td class="p-3">
-                <p class="font-medium text-gray-900">{{ entry.title }}</p>
-                <p class="text-xs text-gray-500">{{ entry.research_basis_label }} · Led by {{ entry.led_by_label }}</p>
+                <p class="font-medium text-ink">{{ entry.title }}</p>
+                <p class="text-xs text-muted">{{ entry.research_basis_label }} · Led by {{ entry.led_by_label }}</p>
             </td>
             <td class="p-3 text-xs">
                 {% if entry.source == "LEGACY" %}
-                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">Legacy upload</span>
+                    <span class="inline-flex items-center rounded-full bg-warn-wash px-2 py-0.5 font-semibold text-warn-deep">Legacy upload</span>
                 {% else %}
                     <span class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">Approved proposal</span>
                 {% endif %}
@@ -116,11 +116,11 @@
                 {% if entry.document_available %}
                     <a href="{{ entry.document_url }}" target="_blank" rel="noopener" class="font-medium text-primary hover:underline">{{ entry.document_label }}</a>
                 {% else %}
-                    <span class="text-gray-400">None</span>
+                    <span class="text-subtle">None</span>
                 {% endif %}
             </td>
-            <td class="p-3">{{ entry.campus|default:"—" }}</td>
-            <td class="p-3 tabular-nums">{{ entry.year|default:"—" }}</td>
+            <td class="p-3">{{ entry.campus|default:"Not set" }}</td>
+            <td class="p-3 tabular-nums">{{ entry.year|default:"Not set" }}</td>
             <td class="p-3">{{ entry.extension_type_label }}</td>
             <td class="p-3 tabular-nums">{{ entry.beneficiaries }}</td>
             <td class="p-3 text-right">
@@ -136,7 +136,7 @@
             </td>
             </tr>
             {% empty %}
-            <tr><td class="p-6 text-gray-500" colspan="8">
+            <tr><td class="p-6 text-muted" colspan="8">
                 {% if query %}
                     No published programs match “{{ query }}”.
                 {% else %}
@@ -151,23 +151,23 @@
         {# CARD VIEW — the same program, read as a card with its destinations. #}
         <div data-proposal-panel="cards" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {% for entry in entries %}
-            <article class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+            <article class="flex flex-col p-4 nx-panel">
                 <div class="mb-2 flex items-start justify-between gap-2">
-                    <h3 class="min-w-0 flex-1 text-sm font-semibold leading-tight text-gray-900">{{ entry.title }}</h3>
+                    <h3 class="min-w-0 flex-1 text-sm font-semibold leading-tight text-ink">{{ entry.title }}</h3>
                     {% if entry.source == "LEGACY" %}
-                        <span class="shrink-0 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Legacy upload</span>
+                        <span class="shrink-0 inline-flex items-center rounded-full bg-warn-wash px-2 py-0.5 text-xs font-semibold text-warn-deep">Legacy upload</span>
                     {% else %}
                         <span class="shrink-0 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Approved proposal</span>
                     {% endif %}
                 </div>
-                <p class="text-xs text-gray-500">{{ entry.research_basis_label }} · Led by {{ entry.led_by_label }}</p>
+                <p class="text-xs text-muted">{{ entry.research_basis_label }} · Led by {{ entry.led_by_label }}</p>
                 <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Campus</dt><dd class="text-gray-700">{{ entry.campus|default:"—" }}</dd></div>
-                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Year</dt><dd class="tabular-nums text-gray-700">{{ entry.year|default:"—" }}</dd></div>
-                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Type</dt><dd class="text-gray-700">{{ entry.extension_type_label }}</dd></div>
-                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Beneficiaries</dt><dd class="tabular-nums text-gray-700">{{ entry.beneficiaries }}</dd></div>
+                    <div><dt class="text-[10px] font-bold text-subtle">Campus</dt><dd class="text-heading">{{ entry.campus|default:"Not set" }}</dd></div>
+                    <div><dt class="text-[10px] font-bold text-subtle">Year</dt><dd class="tabular-nums text-heading">{{ entry.year|default:"Not set" }}</dd></div>
+                    <div><dt class="text-[10px] font-bold text-subtle">Type</dt><dd class="text-heading">{{ entry.extension_type_label }}</dd></div>
+                    <div><dt class="text-[10px] font-bold text-subtle">Beneficiaries</dt><dd class="tabular-nums text-heading">{{ entry.beneficiaries }}</dd></div>
                 </dl>
-                <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+                <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
                     {% for link in entry.links %}
                         <a href="{{ link.url }}" class="nx-btn nx-btn--secondary nx-btn--compact"
                            {% if link.kind != 'manage' %}data-nx-tooltip="{{ link.tooltip }}"{% endif %}>{{ link.label }}</a>
@@ -178,7 +178,7 @@
         </div>
         </div>
         {% else %}
-        <p class="p-6 text-gray-500">
+        <p class="p-6 text-muted">
             {% if query %}
                 No published programs match “{{ query }}”.
             {% else %}

@@ -7,9 +7,9 @@
 
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between nx-page-header">
         <div>
-            <a href="{% url 'page_content_list' %}" class="text-xs font-medium text-slate-500 hover:text-primary">← Page Content</a>
+            <a href="{% url 'page_content_list' %}" class="text-xs font-medium text-muted hover:text-primary">← Page Content</a>
             <h1 class="mt-1 text-xl font-semibold text-primary nx-page-title">Content Change Log</h1>
-            <p class="mt-0.5 text-sm text-slate-500 nx-page-description">
+            <p class="mt-0.5 text-sm text-muted nx-page-description">
                 Every hero and section edit, newest first. Each entry keeps the before and after values.
             </p>
         </div>
@@ -17,7 +17,7 @@
 
     <!-- Filter by page -->
     <form method="get" class="mb-5 flex items-center gap-3">
-        <label for="log-page-filter" class="text-sm font-medium text-slate-600">Page</label>
+        <label for="log-page-filter" class="text-sm font-medium text-body">Page</label>
         <select id="log-page-filter" name="page" class="pc-input" style="max-width:220px;" onchange="this.form.submit()">
             <option value="">All pages</option>
             {% for value, label in page_choices %}
@@ -30,13 +30,13 @@
     </form>
 
     <div class="pc-card nx-panel">
-        <ul class="divide-y divide-slate-100">
+        <ul class="divide-y divide-line-soft">
             {% for row in logs %}
             <li class="px-5 py-4">
                 <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
                     <div class="min-w-0">
-                        <p class="text-sm font-medium text-slate-900">{{ row.log.summary }}</p>
-                        <p class="mt-0.5 text-xs text-slate-400">
+                        <p class="text-sm font-medium text-ink">{{ row.log.summary }}</p>
+                        <p class="mt-0.5 text-xs text-subtle">
                             {{ row.log.created_at|date:"M d, Y H:i" }}
                             {% if row.log.changed_by %}· by {{ row.log.changed_by.username }}{% endif %}
                         </p>
@@ -49,24 +49,24 @@
 
                 {% if row.before_json or row.after_json %}
                 <details class="mt-2">
-                    <summary class="cursor-pointer text-xs font-medium text-slate-500 hover:text-primary">
+                    <summary class="cursor-pointer text-xs font-medium text-muted hover:text-primary">
                         Show before / after
                     </summary>
                     <div class="mt-3 grid gap-3 md:grid-cols-2">
-                        <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-                            <p class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-400">Before</p>
-                            <pre class="mt-2 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-slate-600">{% if row.before_json %}{{ row.before_json }}{% else %}— (section did not exist){% endif %}</pre>
+                        <div class="rounded-lg border border-line-soft bg-surface-1/60 p-3">
+                            <p class="text-[0.65rem] font-bold text-subtle">Before</p>
+                            <pre class="mt-2 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-body">{% if row.before_json %}{{ row.before_json }}{% else %}— (section did not exist){% endif %}</pre>
                         </div>
-                        <div class="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
-                            <p class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-400">After</p>
-                            <pre class="mt-2 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-slate-600">{% if row.after_json %}{{ row.after_json }}{% else %}— (section removed){% endif %}</pre>
+                        <div class="rounded-lg border border-line-soft bg-surface-1/60 p-3">
+                            <p class="text-[0.65rem] font-bold text-subtle">After</p>
+                            <pre class="mt-2 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-body">{% if row.after_json %}{{ row.after_json }}{% else %}— (section removed){% endif %}</pre>
                         </div>
                     </div>
                 </details>
                 {% endif %}
             </li>
             {% empty %}
-            <li class="px-5 py-10 text-center text-sm text-slate-500">No content changes recorded yet.</li>
+            <li class="px-5 py-10 text-center text-sm text-muted">No content changes recorded yet.</li>
             {% endfor %}
         </ul>
     </div>
@@ -74,21 +74,21 @@
 </div>
 
 <style>
-.pc-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; }
+.pc-card { background:var(--nx-paper); border:1px solid var(--nx-line-soft); border-radius:14px; overflow:hidden; }
 .pc-input {
     display:block; padding:.5rem .75rem; border-radius:8px;
-    font-size:.85rem; color:#0f172a; background:#fff; border:1px solid #e2e8f0;
+    font-size:.85rem; color:var(--nx-ink); background:var(--nx-paper); border:1px solid var(--nx-line-soft);
     outline:none; transition:border-color .15s;
 }
-.pc-input:focus { border-color:var(--nexus-primary); }
+.pc-input:focus { border-color:var(--nx-brand); }
 .pc-btn {
     display:inline-flex; align-items:center; justify-content:center;
     padding:.45rem .9rem; border-radius:8px; font-size:.8rem; font-weight:500;
-    border:1px solid #e2e8f0; color:#334155; background:#fff; transition:all .15s;
+    border:1px solid var(--nx-line-soft); color:var(--nx-heading); background:var(--nx-paper); transition: background .15s, border-color .15s;
 }
-.pc-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
+.pc-btn:hover { border-color:var(--nx-line); background:var(--nx-surface-1); }
 .pc-pill { display:inline-flex; padding:.1rem .5rem; border-radius:999px; font-size:.68rem; font-weight:600; }
-.pc-pill--ok { background:#dcfce7; color:#166534; }
-.pc-pill--muted { background:#f1f5f9; color:#475569; }
+.pc-pill--ok { background:var(--nx-ok-wash); color:var(--nx-ok-deep); }
+.pc-pill--muted { background:var(--nx-surface-2); color:var(--nx-body); }
 </style>
 {% endblock %}

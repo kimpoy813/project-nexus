@@ -13,7 +13,7 @@
         </div>
 
         <a href="{% url 'proposal_create' %}"
-           class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary"
+           class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-ink-inverse shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary"
            data-nx-skeleton="wizard">
             Create Proposal
         </a>
@@ -22,39 +22,39 @@
     <!-- Summary cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-8">
         <div class="nx-card nx-panel" style="padding:1.25rem">
-            <p class="text-sm text-gray-500">Drafts</p>
-            <p id="draft-count" class="mt-2 text-3xl font-bold text-gray-900">{{ draft_count|default:0 }}</p>
+            <p class="text-sm text-muted">Drafts</p>
+            <p id="draft-count" class="mt-2 text-3xl font-bold text-ink">{{ draft_count|default:0 }}</p>
         </div>
 
         <div class="nx-card nx-panel" style="padding:1.25rem">
-            <p class="text-sm text-gray-500">Submitted</p>
-            <p class="mt-2 text-3xl font-bold text-gray-900">{{ submitted_count|default:0 }}</p>
+            <p class="text-sm text-muted">Submitted</p>
+            <p class="mt-2 text-3xl font-bold text-ink">{{ submitted_count|default:0 }}</p>
         </div>
 
         <div class="nx-card nx-panel" style="padding:1.25rem">
-            <p class="text-sm text-gray-500">Under Review</p>
-            <p class="mt-2 text-3xl font-bold text-gray-900">{{ under_review_count|default:0 }}</p>
+            <p class="text-sm text-muted">Under Review</p>
+            <p class="mt-2 text-3xl font-bold text-ink">{{ under_review_count|default:0 }}</p>
         </div>
 
         <div class="nx-card nx-panel" style="padding:1.25rem">
-            <p class="text-sm text-gray-500">Approved</p>
-            <p class="mt-2 text-3xl font-bold text-gray-900">{{ approved_count|default:0 }}</p>
+            <p class="text-sm text-muted">Approved</p>
+            <p class="mt-2 text-3xl font-bold text-ink">{{ approved_count|default:0 }}</p>
         </div>
 
         <div class="nx-card nx-panel" style="padding:1.25rem">
-            <p class="text-sm text-gray-500">Review Queue</p>
-            <p class="mt-2 text-3xl font-bold text-gray-900">{{ review_queue_count|default:0 }}</p>
+            <p class="text-sm text-muted">Review Queue</p>
+            <p class="mt-2 text-3xl font-bold text-ink">{{ review_queue_count|default:0 }}</p>
         </div>
     </div>
 
 
     {% if can_submit_accomplishment %}
-    <div class="mb-6 rounded-xl border border-green-200 bg-green-50 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="mb-6 rounded-xl border border-ok-line bg-ok-wash p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <p class="text-sm font-bold text-green-900">Quarterly accomplishment reporting is enabled for your role</p>
-            <p class="text-sm text-green-700">Submit quarterly accomplishment reports for your assigned scope.</p>
+            <p class="text-sm font-bold text-ok-deep">Quarterly accomplishment reporting is enabled for your role</p>
+            <p class="text-sm text-ok">Submit quarterly accomplishment reports for your assigned scope.</p>
         </div>
-        <a href="{% url 'accomplishment_reports_list' %}" class="text-xs font-semibold text-green-700 bg-white border border-green-200 px-4 py-2 rounded-lg hover:bg-green-50 nx-btn nx-btn--secondary" data-nx-skeleton="list">
+        <a href="{% url 'accomplishment_reports_list' %}" class="text-xs font-semibold text-ok bg-paper border border-ok-line px-4 py-2 rounded-lg hover:bg-ok-wash nx-btn nx-btn--secondary" data-nx-skeleton="list">
             Open Reports
         </a>
     </div>
@@ -62,10 +62,10 @@
 
     <!-- Campus Targets (read-only) -->
     <div class="nx-card mb-8 nx-panel">
-        <div class="border-b border-gray-100 px-6 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="border-b border-line-soft px-6 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="text-lg font-semibold text-gray-900">Campus Targets</h2>
-                <p class="text-sm text-gray-600 mt-1">
+                <h2 class="text-lg font-semibold text-ink">Campus Targets</h2>
+                <p class="text-sm text-body mt-1">
                     {% if campus_target_campus %}
                         Yearly targets for {{ campus_target_campus }}. Targets are set per campus and the
                         Campus Coordinator files the quarterly figures.
@@ -76,9 +76,9 @@
             </div>
             {% if campus_target_campus %}
             <form method="get" class="flex shrink-0 items-center gap-2">
-                <label for="target-year" class="text-xs font-semibold text-gray-500">Year</label>
+                <label for="target-year" class="text-xs font-semibold text-muted">Year</label>
                 <select id="target-year" name="target_year" onchange="this.form.submit()"
-                        class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700">
+                        class="rounded-lg border border-line-soft bg-paper px-3 py-1.5 text-sm font-semibold text-heading">
                     {% for y in target_years %}<option value="{{ y }}" {% if y == target_year %}selected{% endif %}>{{ y }}</option>{% endfor %}
                 </select>
             </form>
@@ -89,55 +89,55 @@
             {% if campus_targets %}
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
                     {% for row in campus_targets %}
-                    <div class="rounded-xl border border-gray-200 bg-white p-4">
-                        <p class="text-sm font-bold text-gray-900">{{ row.label }}</p>
-                        <p class="mt-1 text-2xl font-black tabular-nums text-gray-900">
+                    <div class="rounded-xl border border-line-soft bg-paper p-4">
+                        <p class="text-sm font-bold text-ink">{{ row.label }}</p>
+                        <p class="mt-1 text-2xl font-black tabular-nums text-ink">
                             {{ row.actual_total }}
-                            <span class="text-sm font-semibold text-gray-400">/ {% if row.target is not None %}{{ row.target }}{% else %}—{% endif %}</span>
+                            <span class="text-sm font-semibold text-subtle">/ {% if row.target is not None %}{{ row.target }}{% else %}No target{% endif %}</span>
                         </p>
                         {% if row.progress is not None %}
-                            <div class="mt-2 h-2 overflow-hidden rounded-full bg-gray-100">
-                                <div class="h-full rounded-full {% if row.progress >= 100 %}bg-emerald-500{% elif row.progress >= 50 %}bg-primary{% else %}bg-amber-500{% endif %}"
+                            <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
+                                <div class="h-full rounded-full {% if row.progress >= 100 %}bg-ok{% elif row.progress >= 50 %}bg-primary{% else %}bg-warn{% endif %}"
                                      style="width: {% if row.progress > 100 %}100{% else %}{{ row.progress }}{% endif %}%"></div>
                             </div>
-                            <p class="mt-1 text-xs font-bold tabular-nums {% if row.progress >= 100 %}text-emerald-600{% elif row.progress >= 50 %}text-primary{% else %}text-amber-600{% endif %}">{{ row.progress }}% of target</p>
+                            <p class="mt-1 text-xs font-bold tabular-nums {% if row.progress >= 100 %}text-ok{% elif row.progress >= 50 %}text-primary{% else %}text-warn{% endif %}">{{ row.progress }}% of target</p>
                         {% else %}
-                            <p class="mt-2 text-xs text-gray-400">No yearly target set yet</p>
+                            <p class="mt-2 text-xs text-subtle">No yearly target set yet</p>
                         {% endif %}
                     </div>
                     {% endfor %}
                 </div>
 
-                <div class="overflow-x-auto rounded-xl border border-gray-100">
-                    <table class="min-w-full divide-y divide-gray-100 nx-table">
-                        <thead class="bg-gray-50">
+                <div class="overflow-x-auto rounded-xl border border-line-soft">
+                    <table class="min-w-full divide-y divide-line-soft nx-table">
+                        <thead class="bg-surface-1">
                             <tr>
-                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Metric</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Target</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Q1</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Q2</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Q3</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Q4</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">Total</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-muted">Metric</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold text-muted">Target</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold text-muted">Q1</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold text-muted">Q2</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold text-muted">Q3</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold text-muted">Q4</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold text-muted">Total</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100 bg-white">
+                        <tbody class="divide-y divide-line-soft bg-paper">
                             {% for row in campus_targets %}
                             <tr>
-                                <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ row.label }}</td>
-                                <td class="px-4 py-3 text-center text-sm tabular-nums text-gray-600">{% if row.target is not None %}{{ row.target }}{% else %}—{% endif %}</td>
-                                <td class="px-4 py-3 text-center text-sm tabular-nums text-gray-600">{{ row.actual_q1 }}</td>
-                                <td class="px-4 py-3 text-center text-sm tabular-nums text-gray-600">{{ row.actual_q2 }}</td>
-                                <td class="px-4 py-3 text-center text-sm tabular-nums text-gray-600">{{ row.actual_q3 }}</td>
-                                <td class="px-4 py-3 text-center text-sm tabular-nums text-gray-600">{{ row.actual_q4 }}</td>
-                                <td class="px-4 py-3 text-center text-sm font-bold tabular-nums text-gray-900">{{ row.actual_total }}</td>
+                                <td class="px-4 py-3 text-sm font-medium text-ink">{{ row.label }}</td>
+                                <td class="px-4 py-3 text-center text-sm tabular-nums text-body">{% if row.target is not None %}{{ row.target }}{% else %}No target{% endif %}</td>
+                                <td class="px-4 py-3 text-center text-sm tabular-nums text-body">{{ row.actual_q1 }}</td>
+                                <td class="px-4 py-3 text-center text-sm tabular-nums text-body">{{ row.actual_q2 }}</td>
+                                <td class="px-4 py-3 text-center text-sm tabular-nums text-body">{{ row.actual_q3 }}</td>
+                                <td class="px-4 py-3 text-center text-sm tabular-nums text-body">{{ row.actual_q4 }}</td>
+                                <td class="px-4 py-3 text-center text-sm font-bold tabular-nums text-ink">{{ row.actual_total }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
             {% else %}
-                <p class="py-4 text-center text-sm text-gray-500">
+                <p class="py-4 text-center text-sm text-muted">
                     Ask the Admin to set your campus so your campus targets can be shown here.
                 </p>
             {% endif %}
@@ -145,13 +145,13 @@
     </div>
 
     {% if pending_review_count %}
-    <div class="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4 flex items-center justify-between">
+    <div class="mb-6 rounded-xl border border-info-line bg-info-wash p-4 flex items-center justify-between">
         <div>
-            <p class="text-2xl font-bold text-blue-900">{{ pending_review_count }}</p>
-            <p class="text-sm text-blue-700">Proposal{{ pending_review_count|pluralize }} waiting for your review</p>
+            <p class="text-2xl font-bold text-info">{{ pending_review_count }}</p>
+            <p class="text-sm text-info">Proposal{{ pending_review_count|pluralize }} waiting for your review</p>
         </div>
         <a href="#proposals-list"
-            class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 px-4 py-2 rounded-lg hover:bg-blue-50 nx-btn nx-btn--secondary">
+            class="text-xs font-semibold text-info bg-paper border border-info-line px-4 py-2 rounded-lg hover:bg-info-wash nx-btn nx-btn--secondary">
             View All
         </a>
     </div>
@@ -159,10 +159,10 @@
 
     <!-- Department Review Queue -->
     <div class="nx-card mb-8 nx-panel">
-        <div class="dashboard-panel-head border-b border-gray-100 px-6 py-4">
+        <div class="dashboard-panel-head border-b border-line-soft px-6 py-4">
             <div class="min-w-0">
-                <h2 class="text-lg font-semibold text-gray-900">Department Review Queue</h2>
-                <p class="text-sm text-gray-600 mt-1">
+                <h2 class="text-lg font-semibold text-ink">Department Review Queue</h2>
+                <p class="text-sm text-body mt-1">
                     Proposals from your department waiting for review and comments.
                 </p>
             </div>
@@ -171,66 +171,66 @@
 
         <div data-proposal-layout>
         <div data-proposal-panel="table" hidden class="overflow-x-auto">
-            <table data-proposal-table class="min-w-full divide-y divide-gray-100 nx-table">
-                <thead class="bg-gray-50">
+            <table data-proposal-table class="min-w-full divide-y divide-line-soft nx-table">
+                <thead class="bg-surface-1">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Title</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Proponent</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Type</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Scope</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Submitted</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
-                        <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Action</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Title</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Proponent</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Scope</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Submitted</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-semibold text-muted">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 bg-white">
+                <tbody class="divide-y divide-line-soft bg-paper">
                     {% for proposal in review_queue %}
                     <tr>
                         <td class="px-6 py-4">
-                            <p class="font-medium text-gray-900">
+                            <p class="font-medium text-ink">
                                 {{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}
                             </p>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
+                        <td class="px-6 py-4 text-sm text-body">
                             {{ proposal.created_by.profile.full_name|default:proposal.created_by.username }}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            {{ proposal.get_extension_type_display|default:"—" }}
+                        <td class="px-6 py-4 text-sm text-body">
+                            {{ proposal.get_extension_type_display|default:"Not set" }}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            {{ proposal.get_scope_type_display|default:"—" }}
+                        <td class="px-6 py-4 text-sm text-body">
+                            {{ proposal.get_scope_type_display|default:"Not set" }}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
+                        <td class="px-6 py-4 text-sm text-body">
                             {% if proposal.submitted_at %}
                                 {{ proposal.submitted_at|date:"M d, Y h:i A" }}
                             {% else %}
-                                —
+                                Not submitted
                             {% endif %}
                         </td>
                         <td class="px-6 py-4">
                             {% if proposal.proposal_status == "SUBMITTED_FOR_REVIEW" %}
-                                <span class="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-info-wash px-3 py-1 text-xs font-semibold text-info nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "IN_REVIEW" %}
-                                <span class="inline-flex rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-warn-wash px-3 py-1 text-xs font-semibold text-warn nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "REVIEW_SUMMARY_ISSUED" %}
-                                <span class="inline-flex rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-info-wash px-3 py-1 text-xs font-semibold text-info nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "FOR_REVISION" %}
-                                <span class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-err-wash px-3 py-1 text-xs font-semibold text-err nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "APPROVED" %}
-                                <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-ok-wash px-3 py-1 text-xs font-semibold text-ok nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% else %}
-                                <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700 nx-badge">
-                                    {{ proposal.current_status_label|default:proposal.get_proposal_status_display|default:"—" }}
+                                <span class="inline-flex rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-heading nx-badge">
+                                    {{ proposal.current_status_label|default:proposal.get_proposal_status_display|default:"Not set" }}
                                 </span>
                             {% endif %}
                         </td>
@@ -251,7 +251,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">
+                        <td colspan="7" class="px-6 py-8 text-center text-sm text-muted">
                             No proposals waiting for department review.
                         </td>
                     </tr>
@@ -264,31 +264,31 @@
             {% if review_queue %}
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {% for proposal in review_queue %}
-                <article class="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md nx-panel">
+                <article class="group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover: nx-panel">
                     <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary via-secondary to-tertiary"></div>
 
                     <div class="flex flex-1 flex-col p-4">
                         <div class="mb-3 flex items-start justify-between gap-3">
                             <div class="min-w-0 flex-1">
-                                <h3 class="line-clamp-2 text-sm font-bold leading-tight text-gray-900">
+                                <h3 class="line-clamp-2 text-sm font-bold leading-tight text-ink">
                                     {{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}
                                 </h3>
-                                <p class="mt-0.5 text-xs text-gray-500">
-                                    {{ proposal.created_by.profile.full_name|default:proposal.created_by.username }} &middot; {{ proposal.get_scope_type_display|default:"—" }}
+                                <p class="mt-0.5 text-xs text-muted">
+                                    {{ proposal.created_by.profile.full_name|default:proposal.created_by.username }} &middot; {{ proposal.get_scope_type_display|default:"Not set" }}
                                 </p>
                             </div>
 
                             <span class="shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold
                                 {% if proposal.overall_progress < 40 %}
-                                    bg-gray-100 text-gray-700
+                                    bg-surface-2 text-heading
                                 {% elif proposal.overall_progress < 60 %}
-                                    bg-blue-100 text-blue-700
+                                    bg-info-wash text-info
                                 {% elif proposal.overall_progress < 80 %}
-                                    bg-amber-100 text-amber-700
+                                    bg-warn-wash text-warn
                                 {% elif proposal.overall_progress < 100 %}
-                                    bg-emerald-100 text-emerald-700
+                                    bg-ok-wash text-ok
                                 {% else %}
-                                    bg-green-100 text-green-700
+                                    bg-ok-wash text-ok
                                 {% endif %}
                             ">
                                 {{ proposal.current_phase_label|default:"Proposal" }}
@@ -297,22 +297,22 @@
 
                         <div class="flex items-center gap-4">
                             <div class="relative h-[102px] w-[102px] shrink-0">
-                                <canvas id="gaugeChart-review-{{ proposal.id }}" class="h-full w-full"></canvas>
+                                <canvas aria-hidden="true" id="gaugeChart-review-{{ proposal.id }}" class="h-full w-full"></canvas>
                                 <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
                                     <div class="text-center">
-                                        <div id="gaugeText-review-{{ proposal.id }}" class="text-xl font-extrabold leading-none text-gray-900">0%</div>
-                                        <div class="mt-0.5 text-[8px] uppercase tracking-wider text-gray-400">Progress</div>
+                                        <div id="gaugeText-review-{{ proposal.id }}" class="text-xl font-extrabold leading-none text-ink">0%</div>
+                                        <div class="mt-0.5 text-[10px] text-subtle">Progress</div>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="min-w-0 flex-1 space-y-2">
                                 <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Status</p>
-                                    <p class="line-clamp-2 text-xs font-semibold text-gray-900">{{ proposal.current_status_label|default:proposal.get_proposal_status_display|default:"—" }}</p>
+                                    <p class="text-[10px] font-semibold text-subtle">Status</p>
+                                    <p class="line-clamp-2 text-xs font-semibold text-ink">{{ proposal.current_status_label|default:proposal.get_proposal_status_display|default:"Not set" }}</p>
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-gray-500">
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-muted">
                                     <div class="flex items-center gap-1.5">
                                         <span class="h-2 w-2 rounded-full bg-primary"></span>
                                         <span>Proposal</span>
@@ -322,17 +322,17 @@
                                         <span>MOA</span>
                                     </div>
                                     <div class="flex items-center gap-1.5">
-                                        <span class="h-2 w-2 rounded-full bg-yellow-400 border border-yellow-300"></span>
+                                        <span class="h-2 w-2 rounded-full bg-warn border border-warn-line"></span>
                                         <span>Implementation</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                        <div class="mt-auto flex items-center justify-between gap-3 border-t border-line-soft pt-3">
                             <div class="min-w-0">
-                                <p class="text-[10px] uppercase tracking-wide text-gray-400">Submitted</p>
-                                <p class="text-xs text-gray-700">{% if proposal.submitted_at %}{{ proposal.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}</p>
+                                <p class="text-[10px] text-subtle">Submitted</p>
+                                <p class="text-xs text-heading">{% if proposal.submitted_at %}{{ proposal.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}</p>
                             </div>
 
                             <div class="nx-actions nx-actions--end">
@@ -353,8 +353,8 @@
                 {% endfor %}
             </div>
             {% else %}
-            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center nx-panel">
-                <h3 class="text-base font-semibold text-gray-900">No proposals waiting for department review.</h3>
+            <div class="p-8 text-center nx-panel nx-panel--dashed">
+                <h3 class="text-base font-semibold text-ink">No proposals waiting for department review.</h3>
             </div>
             {% endif %}
         </div>
@@ -363,10 +363,10 @@
 
     <!-- Drafts -->
     <div class="nx-card mb-8 nx-panel">
-        <div class="dashboard-panel-head border-b border-gray-100 px-6 py-4">
+        <div class="dashboard-panel-head border-b border-line-soft px-6 py-4">
             <div class="min-w-0">
-                <h2 class="text-lg font-semibold text-gray-900">My Drafts</h2>
-                <p class="text-sm text-gray-600 mt-1">
+                <h2 class="text-lg font-semibold text-ink">My Drafts</h2>
+                <p class="text-sm text-body mt-1">
                     Continue editing proposals that are not yet submitted.
                 </p>
             </div>
@@ -375,35 +375,35 @@
 
         <div data-proposal-layout>
         <div data-proposal-panel="table" hidden class="overflow-x-auto">
-            <table data-proposal-table class="min-w-full divide-y divide-gray-100 nx-table">
-                <thead class="bg-gray-50">
+            <table data-proposal-table class="min-w-full divide-y divide-line-soft nx-table">
+                <thead class="bg-surface-1">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Title</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Type</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Scope</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Last Saved</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Role</th>
-                        <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Action</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Title</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Scope</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Last Saved</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Role</th>
+                        <th class="px-6 py-3 text-right text-xs font-semibold text-muted">Action</th>
                     </tr>
                 </thead>
-                <tbody id="drafts-tbody" class="divide-y divide-gray-100 bg-white">
+                <tbody id="drafts-tbody" class="divide-y divide-line-soft bg-paper">
                     {% for proposal in drafts %}
                     <tr id="draft-row-{{ proposal.id }}">
                         <td class="px-6 py-4">
-                            <p class="font-medium text-gray-900">
+                            <p class="font-medium text-ink">
                                 {{ proposal.title|default:proposal.research_title|default:"Untitled Draft" }}
                             </p>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            {{ proposal.get_extension_type_display|default:"—" }}
+                        <td class="px-6 py-4 text-sm text-body">
+                            {{ proposal.get_extension_type_display|default:"Not set" }}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            {{ proposal.get_scope_type_display|default:"—" }}
+                        <td class="px-6 py-4 text-sm text-body">
+                            {{ proposal.get_scope_type_display|default:"Not set" }}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
+                        <td class="px-6 py-4 text-sm text-body">
                             {{ proposal.last_saved_at|date:"M d, Y h:i A" }}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
+                        <td class="px-6 py-4 text-sm text-body">
                             {% if proposal.created_by == request.user %}
                                 Creator
                             {% else %}
@@ -430,7 +430,7 @@
                     </tr>
                     {% empty %}
                     <tr id="drafts-empty-row">
-                        <td colspan="6" class="px-6 py-8 text-center text-sm text-gray-500">
+                        <td colspan="6" class="px-6 py-8 text-center text-sm text-muted">
                             No drafts yet.
                         </td>
                     </tr>
@@ -443,41 +443,41 @@
             {% if drafts %}
             <div id="draft-cards-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {% for proposal in drafts %}
-                <article id="draft-card-{{ proposal.id }}" class="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md nx-panel">
+                <article id="draft-card-{{ proposal.id }}" class="group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover: nx-panel">
                     <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary via-secondary to-tertiary"></div>
 
                     <div class="flex flex-1 flex-col p-4">
                         <div class="mb-3 flex items-start justify-between gap-3">
                             <div class="min-w-0 flex-1">
-                                <h3 class="line-clamp-2 text-sm font-bold leading-tight text-gray-900">
+                                <h3 class="line-clamp-2 text-sm font-bold leading-tight text-ink">
                                     {{ proposal.title|default:proposal.research_title|default:"Untitled Draft" }}
                                 </h3>
-                                <p class="mt-0.5 text-xs text-gray-500">{{ proposal.get_scope_type_display|default:"—" }}</p>
+                                <p class="mt-0.5 text-xs text-muted">{{ proposal.get_scope_type_display|default:"Not set" }}</p>
                             </div>
 
-                            <span class="shrink-0 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
+                            <span class="shrink-0 inline-flex items-center rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-heading">
                                 Draft
                             </span>
                         </div>
 
                         <div class="flex items-center gap-4">
                             <div class="relative h-[102px] w-[102px] shrink-0">
-                                <canvas id="gaugeChart{{ proposal.id }}" class="h-full w-full"></canvas>
+                                <canvas aria-hidden="true" id="gaugeChart{{ proposal.id }}" class="h-full w-full"></canvas>
                                 <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
                                     <div class="text-center">
-                                        <div id="gaugeText{{ proposal.id }}" class="text-xl font-extrabold leading-none text-gray-900">0%</div>
-                                        <div class="mt-0.5 text-[8px] uppercase tracking-wider text-gray-400">Progress</div>
+                                        <div id="gaugeText{{ proposal.id }}" class="text-xl font-extrabold leading-none text-ink">0%</div>
+                                        <div class="mt-0.5 text-[10px] text-subtle">Progress</div>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="min-w-0 flex-1 space-y-2">
                                 <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Status</p>
-                                    <p class="line-clamp-2 text-xs font-semibold text-gray-900">{{ proposal.current_status_label|default:"—" }}</p>
+                                    <p class="text-[10px] font-semibold text-subtle">Status</p>
+                                    <p class="line-clamp-2 text-xs font-semibold text-ink">{{ proposal.current_status_label|default:"Not set" }}</p>
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-gray-500">
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-muted">
                                     <div class="flex items-center gap-1.5">
                                         <span class="h-2 w-2 rounded-full bg-primary"></span>
                                         <span>Proposal</span>
@@ -487,17 +487,17 @@
                                         <span>MOA</span>
                                     </div>
                                     <div class="flex items-center gap-1.5">
-                                        <span class="h-2 w-2 rounded-full bg-yellow-400 border border-yellow-300"></span>
+                                        <span class="h-2 w-2 rounded-full bg-warn border border-warn-line"></span>
                                         <span>Implementation</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                        <div class="mt-auto flex items-center justify-between gap-3 border-t border-line-soft pt-3">
                             <div class="min-w-0">
-                                <p class="text-[10px] uppercase tracking-wide text-gray-400">Last Saved</p>
-                                <p class="text-xs text-gray-700">{{ proposal.last_saved_at|date:"M d, Y"|default:"—" }}</p>
+                                <p class="text-[10px] text-subtle">Last Saved</p>
+                                <p class="text-xs text-heading">{{ proposal.last_saved_at|date:"M d, Y"|default:"No date" }}</p>
                             </div>
 
                             <div class="nx-actions nx-actions--end">
@@ -520,12 +520,12 @@
                 </article>
                 {% endfor %}
             </div>
-            <div id="draft-cards-empty" class="hidden rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center nx-panel">
-                <h3 class="text-base font-semibold text-gray-900">No drafts yet.</h3>
+            <div id="draft-cards-empty" class="hidden p-8 text-center nx-panel nx-panel--dashed">
+                <h3 class="text-base font-semibold text-ink">No drafts yet.</h3>
             </div>
             {% else %}
-            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center nx-panel">
-                <h3 class="text-base font-semibold text-gray-900">No drafts yet.</h3>
+            <div class="p-8 text-center nx-panel nx-panel--dashed">
+                <h3 class="text-base font-semibold text-ink">No drafts yet.</h3>
             </div>
             {% endif %}
         </div>
@@ -534,10 +534,10 @@
 
     <!-- Submitted -->
     <div class="nx-card nx-panel">
-        <div class="dashboard-panel-head border-b border-gray-100 px-6 py-4">
+        <div class="dashboard-panel-head border-b border-line-soft px-6 py-4">
             <div class="min-w-0">
-                <h2 class="text-lg font-semibold text-gray-900">My Submitted Proposals</h2>
-                <p class="text-sm text-gray-600 mt-1">
+                <h2 class="text-lg font-semibold text-ink">My Submitted Proposals</h2>
+                <p class="text-sm text-body mt-1">
                     Track the current status of your submitted proposals.
                 </p>
             </div>
@@ -546,83 +546,83 @@
 
         <div data-proposal-layout>
         <div data-proposal-panel="table" hidden class="overflow-x-auto">
-            <table data-proposal-table class="min-w-full divide-y divide-gray-100 nx-table">
-                <thead class="bg-gray-50">
+            <table data-proposal-table class="min-w-full divide-y divide-line-soft nx-table">
+                <thead class="bg-surface-1">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Title</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Type</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Scope</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Submitted</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">Role</th>
-                        <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">Action</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Title</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Scope</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Submitted</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Role</th>
+                        <th class="px-6 py-3 text-right text-xs font-semibold text-muted">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 bg-white">
+                <tbody class="divide-y divide-line-soft bg-paper">
                     {% for proposal in submitted_proposals %}
                     <tr>
                         <td class="px-6 py-4">
-                            <p class="font-medium text-gray-900">
+                            <p class="font-medium text-ink">
                                 {{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}
                             </p>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            {{ proposal.get_extension_type_display|default:"—" }}
+                        <td class="px-6 py-4 text-sm text-body">
+                            {{ proposal.get_extension_type_display|default:"Not set" }}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            {{ proposal.get_scope_type_display|default:"—" }}
+                        <td class="px-6 py-4 text-sm text-body">
+                            {{ proposal.get_scope_type_display|default:"Not set" }}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
+                        <td class="px-6 py-4 text-sm text-body">
                             {% if proposal.submitted_at %}
                                 {{ proposal.submitted_at|date:"M d, Y h:i A" }}
                             {% else %}
-                                —
+                                Not submitted
                             {% endif %}
                         </td>
                         <td class="px-6 py-4">
                             {% if proposal.status == "DRAFT" and proposal.proposal_status == "DRAFTING" %}
-                                <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-heading nx-badge">
                                     Draft
                                 </span>
                             {% elif proposal.proposal_status == "SUBMITTED_FOR_REVIEW" %}
-                                <span class="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-info-wash px-3 py-1 text-xs font-semibold text-info nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "IN_REVIEW" %}
-                                <span class="inline-flex rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-warn-wash px-3 py-1 text-xs font-semibold text-warn nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "REVIEW_SUMMARY_ISSUED" %}
-                                <span class="inline-flex rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-info-wash px-3 py-1 text-xs font-semibold text-info nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "FOR_REVISION" %}
-                                <span class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-err-wash px-3 py-1 text-xs font-semibold text-err nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "READY_FOR_PRINTING" %}
-                                <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-warn-wash px-3 py-1 text-xs font-semibold text-warn nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "FOR_SUBMISSION_AND_UPLOAD" %}
-                                <span class="inline-flex rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-warn-wash px-3 py-1 text-xs font-semibold text-warn nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.proposal_status == "APPROVED" %}
-                                <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-ok-wash px-3 py-1 text-xs font-semibold text-ok nx-badge">
                                     {{ proposal.current_status_label|default:proposal.get_proposal_status_display }}
                                 </span>
                             {% elif proposal.status == "COMPLETED" %}
-                                <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700 nx-badge">
+                                <span class="inline-flex rounded-full bg-ok-wash px-3 py-1 text-xs font-semibold text-ok nx-badge">
                                     {{ proposal.current_status_label|default:"Extension Finished" }}
                                 </span>
                             {% else %}
-                                <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700 nx-badge">
-                                    {{ proposal.current_status_label|default:proposal.get_proposal_status_display|default:"—" }}
+                                <span class="inline-flex rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-heading nx-badge">
+                                    {{ proposal.current_status_label|default:proposal.get_proposal_status_display|default:"Not set" }}
                                 </span>
                             {% endif %}
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
+                        <td class="px-6 py-4 text-sm text-body">
                             {% if proposal.created_by == request.user %}
                                 Creator
                             {% else %}
@@ -641,7 +641,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">
+                        <td colspan="7" class="px-6 py-8 text-center text-sm text-muted">
                             No submitted proposals yet.
                         </td>
                     </tr>
@@ -654,29 +654,29 @@
             {% if submitted_proposals %}
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {% for proposal in submitted_proposals %}
-                <article class="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md nx-panel">
+                <article class="group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover: nx-panel">
                     <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary via-secondary to-tertiary"></div>
 
                     <div class="flex flex-1 flex-col p-4">
                         <div class="mb-3 flex items-start justify-between gap-3">
                             <div class="min-w-0 flex-1">
-                                <h3 class="line-clamp-2 text-sm font-bold leading-tight text-gray-900">
+                                <h3 class="line-clamp-2 text-sm font-bold leading-tight text-ink">
                                     {{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}
                                 </h3>
-                                <p class="mt-0.5 text-xs text-gray-500">{{ proposal.get_scope_type_display|default:"—" }}</p>
+                                <p class="mt-0.5 text-xs text-muted">{{ proposal.get_scope_type_display|default:"Not set" }}</p>
                             </div>
 
                             <span class="shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold
                                 {% if proposal.overall_progress < 40 %}
-                                    bg-gray-100 text-gray-700
+                                    bg-surface-2 text-heading
                                 {% elif proposal.overall_progress < 60 %}
-                                    bg-blue-100 text-blue-700
+                                    bg-info-wash text-info
                                 {% elif proposal.overall_progress < 80 %}
-                                    bg-amber-100 text-amber-700
+                                    bg-warn-wash text-warn
                                 {% elif proposal.overall_progress < 100 %}
-                                    bg-emerald-100 text-emerald-700
+                                    bg-ok-wash text-ok
                                 {% else %}
-                                    bg-green-100 text-green-700
+                                    bg-ok-wash text-ok
                                 {% endif %}
                             ">
                                 {{ proposal.current_phase_label|default:"Proposal" }}
@@ -685,22 +685,22 @@
 
                         <div class="flex items-center gap-4">
                             <div class="relative h-[102px] w-[102px] shrink-0">
-                                <canvas id="gaugeChart{{ proposal.id }}" class="h-full w-full"></canvas>
+                                <canvas aria-hidden="true" id="gaugeChart{{ proposal.id }}" class="h-full w-full"></canvas>
                                 <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
                                     <div class="text-center">
-                                        <div id="gaugeText{{ proposal.id }}" class="text-xl font-extrabold leading-none text-gray-900">0%</div>
-                                        <div class="mt-0.5 text-[8px] uppercase tracking-wider text-gray-400">Progress</div>
+                                        <div id="gaugeText{{ proposal.id }}" class="text-xl font-extrabold leading-none text-ink">0%</div>
+                                        <div class="mt-0.5 text-[10px] text-subtle">Progress</div>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="min-w-0 flex-1 space-y-2">
                                 <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Status</p>
-                                    <p class="line-clamp-2 text-xs font-semibold text-gray-900">{{ proposal.current_status_label|default:"—" }}</p>
+                                    <p class="text-[10px] font-semibold text-subtle">Status</p>
+                                    <p class="line-clamp-2 text-xs font-semibold text-ink">{{ proposal.current_status_label|default:"Not set" }}</p>
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-gray-500">
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-muted">
                                     <div class="flex items-center gap-1.5">
                                         <span class="h-2 w-2 rounded-full bg-primary"></span>
                                         <span>Proposal</span>
@@ -710,17 +710,17 @@
                                         <span>MOA</span>
                                     </div>
                                     <div class="flex items-center gap-1.5">
-                                        <span class="h-2 w-2 rounded-full bg-yellow-400 border border-yellow-300"></span>
+                                        <span class="h-2 w-2 rounded-full bg-warn border border-warn-line"></span>
                                         <span>Implementation</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                        <div class="mt-auto flex items-center justify-between gap-3 border-t border-line-soft pt-3">
                             <div class="min-w-0">
-                                <p class="text-[10px] uppercase tracking-wide text-gray-400">Submitted</p>
-                                <p class="text-xs text-gray-700">{% if proposal.submitted_at %}{{ proposal.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}</p>
+                                <p class="text-[10px] text-subtle">Submitted</p>
+                                <p class="text-xs text-heading">{% if proposal.submitted_at %}{{ proposal.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}</p>
                             </div>
 
                             <div class="nx-actions nx-actions--end">
@@ -736,8 +736,8 @@
                 {% endfor %}
             </div>
             {% else %}
-            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center nx-panel">
-                <h3 class="text-base font-semibold text-gray-900">No submitted proposals yet.</h3>
+            <div class="p-8 text-center nx-panel nx-panel--dashed">
+                <h3 class="text-base font-semibold text-ink">No submitted proposals yet.</h3>
             </div>
             {% endif %}
         </div>
@@ -747,21 +747,21 @@
 
 <!-- Delete Draft Modal -->
 <div id="deleteDraftModal" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]" onclick="closeDeleteModal()"></div>
+    <div class="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onclick="closeDeleteModal()"></div>
 
     <div class="relative flex min-h-full items-center justify-center p-4">
-        <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white shadow-2xl overflow-hidden nx-panel">
-            <div class="px-6 py-5 border-b border-gray-100 bg-white">
+        <div class="w-full max-w-md overflow-hidden nx-panel">
+            <div class="px-6 py-5 border-b border-line-soft bg-paper">
                 <div class="flex items-start gap-4">
                     <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-tertiary text-primary">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.485 0l5.58 9.92c.75 1.334-.213 2.981-1.742 2.981H4.42c-1.53 0-2.492-1.647-1.742-2.98l5.58-9.921ZM11 13a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1-6a1 1 0 0 0-1 1v3a1 1 0 1 0 2 0V8a1 1 0 0 0-1-1Z" clip-rule="evenodd"/>
                         </svg>
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <h3 class="text-xl font-semibold text-gray-900">Delete Draft</h3>
-                        <p class="mt-1 text-sm text-gray-500">
+                        <h3 class="text-xl font-semibold text-ink">Delete Draft</h3>
+                        <p class="mt-1 text-sm text-muted">
                             This will permanently remove the draft from your dashboard.
                         </p>
                     </div>
@@ -769,23 +769,23 @@
             </div>
 
             <div class="px-6 py-5">
-                <p class="text-sm leading-7 text-gray-600">
+                <p class="text-sm leading-7 text-body">
                     You are about to delete
-                    <span id="deleteDraftTitle" class="font-semibold text-gray-900"></span>.
+                    <span id="deleteDraftTitle" class="font-semibold text-ink"></span>.
                     This action cannot be undone.
                 </p>
             </div>
 
-            <div class="flex items-center justify-end gap-3 border-t border-gray-100 bg-gray-50 px-6 py-4">
+            <div class="flex items-center justify-end gap-3 border-t border-line-soft bg-surface-1 px-6 py-4">
                 <button type="button"
                         onclick="closeDeleteModal()"
-                        class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
+                        class="inline-flex items-center justify-center rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-medium text-heading transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
                     Cancel
                 </button>
 
                 <button type="button"
                         id="confirmDeleteDraftBtn"
-                        class="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-secondary nx-btn nx-btn--primary">
+                        class="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-ink-inverse transition hover:bg-secondary nx-btn nx-btn--primary">
                     Delete Draft
                 </button>
             </div>
@@ -889,7 +889,7 @@ async function deleteDraft(proposalId, url) {
                 const emptyRow = document.createElement("tr");
                 emptyRow.id = "drafts-empty-row";
                 emptyRow.innerHTML = `
-                    <td colspan="6" class="px-6 py-8 text-center text-sm text-gray-500">
+                    <td colspan="6" class="px-6 py-8 text-center text-sm text-muted">
                         No drafts yet.
                     </td>
                 `;

@@ -11,7 +11,7 @@ class ProponentChoices(forms.ModelMultipleChoiceField):
         profile = getattr(user, "profile", None)
         name = getattr(profile, "full_name", "") or user.get_full_name() or user.username
         campus = getattr(profile, "campus", "")
-        return f"{name} (@{user.username})" + (f" — {campus}" if campus else "")
+        return f"{name} (@{user.username})" + (f", {campus}" if campus else "")
 
 
 class LegacyProposalForm(forms.ModelForm):

@@ -14,20 +14,20 @@ Context: section, data.goals
     {% if data.goals %}
         <div class="home-sdg-grid grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
             {% for goal in data.goals %}
-            <div class="home-sdg-card bg-white p-6 rounded-xl border border-gray-100 hover:border-primary transition duration-300 text-center shadow-sm nx-panel">
+            <div class="home-sdg-card p-6 hover:border-primary transition duration-300 text-center nx-panel">
                 {% if goal.image %}
                     <img src="{{ goal.image.url }}" alt="{{ goal.title }}" class="w-28 mx-auto mb-4">
                 {% else %}
                     <img src="{% static goal.icon_static_path %}" alt="{{ goal.title }}" class="w-28 mx-auto mb-4">
                 {% endif %}
-                <h4 class="font-semibold text-gray-800 text-sm">{{ goal.title }}</h4>
+                <h3 class="font-semibold text-body-strong text-sm">{{ goal.title }}</h3>
                 {% if goal.summary %}
-                    <p class="mt-1 text-xs text-gray-500">{{ goal.summary }}</p>
+                    <p class="mt-1 text-xs text-muted">{{ goal.summary }}</p>
                 {% endif %}
             </div>
             {% endfor %}
         </div>
     {% else %}
-        <p class="py-10 text-center text-sm text-gray-400">No goals are published yet.</p>
+        <p class="py-10 text-center text-sm text-subtle">No goals are published yet.</p>
     {% endif %}
 </div>

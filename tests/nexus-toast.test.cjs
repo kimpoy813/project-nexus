@@ -127,7 +127,7 @@ test('without the module the page shows the plain toast instead of losing it', (
 
     assert.equal(dom.container.children.length, 1);
     assert.deepEqual(texts(dom.container), ['Draft deleted.']);
-    assert.ok(dom.container.children[0].className.includes('bg-green-700'));
+    assert.ok(dom.container.children[0].className.includes('bg-ok-deep'));
 });
 
 test("Django's messages become toasts of the matching type", () => {
@@ -170,7 +170,7 @@ test('the plain toast dismisses itself on the shared timers', () => {
     dom.window.nexusToast('Queued while the module is absent', 'warning');
 
     const toast = dom.container.children[0];
-    assert.ok(toast.className.includes('bg-yellow-600'));
+    assert.ok(toast.className.includes('bg-warn'));
     assert.equal(toast.getAttribute('role'), 'alert');
     assert.ok(dom.timers.length >= 2, 'both reveal and dismiss are scheduled');
 

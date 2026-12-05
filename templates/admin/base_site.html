@@ -30,10 +30,16 @@ copying the whole admin base template.
 
 {% block extrastyle %}
     {{ block.super }}
+    {% comment %}Django's own admin is one of the site's surfaces, so it takes the
+    same tokens as everything else rather than keeping a separate palette. The
+    tokens load before the sheets that read them, and after Django's own
+    `extrastyle` so they can override what it shipped.{% endcomment %}
+    <link href="{% static 'css/tokens.css' %}" rel="stylesheet">
     <link href="{% static 'vendor/fonts.css' %}" rel="stylesheet">
     {% include "partials/_theme.html" %}
     <link href="{% static 'css/nexus-select.css' %}" rel="stylesheet">
     <link href="{% static 'goey/toaster.css' %}" rel="stylesheet">
+    <link href="{% static 'css/nexus-admin.css' %}" rel="stylesheet">
 {% endblock %}
 
 {% block extrabody %}

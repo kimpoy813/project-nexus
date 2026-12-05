@@ -64,7 +64,7 @@ the initial avatar in the same box instead.
                         <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-7" role="group"
                              aria-label="{{ band.label }}">
                             {% for person in band.people %}
-                            <div class="bg-white border border-gray-100 rounded-2xl p-7 text-center hover:border-primary transition duration-300 shadow-sm nx-panel">
+                            <div class="p-7 text-center hover:border-primary transition duration-300 nx-panel">
                                 <span class="nx-photo w-36 h-36 mx-auto mb-5 rounded-full border-4 border-primary text-5xl font-semibold text-primary"{% if not person.photo %} data-state="missing"{% endif %}>
                                     {% if person.photo %}
                                         {% comment %}Empty alt on purpose: the name is the card's own
@@ -75,7 +75,7 @@ the initial avatar in the same box instead.
                                     {% endif %}
                                     <span class="nx-photo__fallback" aria-hidden="true">{{ person.name|first|upper }}</span>
                                 </span>
-                                <h4 class="text-lg font-semibold text-gray-900">{{ person.name }}</h4>
+                                <h4 class="text-lg font-semibold text-ink">{{ person.name }}</h4>
                                 <p class="mt-1.5 text-sm text-primary font-medium leading-snug">{{ person.position }}</p>
                             </div>
                             {% endfor %}
@@ -85,6 +85,6 @@ the initial avatar in the same box instead.
             {% endfor %}
         </div>
     {% else %}
-        <p class="py-10 text-center text-sm text-gray-400">No personnel listed yet.</p>
+        <p class="py-10 text-center text-sm text-subtle">No personnel listed yet.</p>
     {% endif %}
 </div>

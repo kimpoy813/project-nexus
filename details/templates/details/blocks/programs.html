@@ -29,8 +29,8 @@ Context: section, data.programs, data.stats, data.overview, data.filter_options,
     <div id="program-summary" class="scroll-mt-32">
         <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <div class="flex flex-wrap items-baseline gap-2">
-                <h3 class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Summary</h3>
-                <span class="text-xs text-gray-500">recalculates with every filter</span>
+                <h3 class="text-xs font-semibold text-primary">Summary</h3>
+                <span class="text-xs text-muted">recalculates with every filter</span>
             </div>
             <button type="button" x-show="hasActiveFilters()" x-cloak @click="reset()"
                     class="text-xs font-semibold text-primary hover:underline print:hidden">
@@ -39,35 +39,35 @@ Context: section, data.programs, data.stats, data.overview, data.filter_options,
         </div>
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+            <div class="p-4 nx-panel">
                 <p class="text-2xl font-bold text-primary tabular-nums" x-text="shown.toLocaleString()">{{ data.stats.program_count|intcomma }}</p>
-                <p class="mt-1 text-xs font-semibold text-gray-800">Extension Programs</p>
-                <p class="mt-0.5 text-[11px] text-gray-500">of {{ data.stats.program_count|intcomma }} total</p>
+                <p class="mt-1 text-xs font-semibold text-body-strong">Extension Programs</p>
+                <p class="mt-0.5 text-[11px] text-muted">of {{ data.stats.program_count|intcomma }} total</p>
             </div>
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+            <div class="p-4 nx-panel">
                 <p class="text-2xl font-bold text-primary tabular-nums" x-text="shownCampuses.toLocaleString()">{{ data.stats.campus_count|intcomma }}</p>
-                <p class="mt-1 text-xs font-semibold text-gray-800">Campuses Reached</p>
-                <p class="mt-0.5 text-[11px] text-gray-500">of {{ data.stats.total_campuses|intcomma }} ISPSC campuses</p>
+                <p class="mt-1 text-xs font-semibold text-body-strong">Campuses Reached</p>
+                <p class="mt-0.5 text-[11px] text-muted">of {{ data.stats.total_campuses|intcomma }} ISPSC campuses</p>
             </div>
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+            <div class="p-4 nx-panel">
                 <p class="text-2xl font-bold text-primary tabular-nums" x-text="shownBeneficiaries.toLocaleString()">{{ data.stats.beneficiaries|intcomma }}</p>
-                <p class="mt-1 text-xs font-semibold text-gray-800">Beneficiary Participants</p>
-                <p class="mt-0.5 text-[11px] text-gray-500">community members served</p>
+                <p class="mt-1 text-xs font-semibold text-body-strong">Beneficiary Participants</p>
+                <p class="mt-0.5 text-[11px] text-muted">community members served</p>
             </div>
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+            <div class="p-4 nx-panel">
                 <p class="text-2xl font-bold text-primary tabular-nums" x-text="shownStudents.toLocaleString()">{{ data.stats.students|intcomma }}</p>
-                <p class="mt-1 text-xs font-semibold text-gray-800">Student Participants</p>
-                <p class="mt-0.5 text-[11px] text-gray-500">across all programs</p>
+                <p class="mt-1 text-xs font-semibold text-body-strong">Student Participants</p>
+                <p class="mt-0.5 text-[11px] text-muted">across all programs</p>
             </div>
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+            <div class="p-4 nx-panel">
                 <p class="text-2xl font-bold text-primary tabular-nums" x-text="shownFaculty.toLocaleString()">{{ data.stats.faculty|intcomma }}</p>
-                <p class="mt-1 text-xs font-semibold text-gray-800">Faculty Participants</p>
-                <p class="mt-0.5 text-[11px] text-gray-500">faculty involved</p>
+                <p class="mt-1 text-xs font-semibold text-body-strong">Faculty Participants</p>
+                <p class="mt-0.5 text-[11px] text-muted">faculty involved</p>
             </div>
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+            <div class="p-4 nx-panel">
                 <p class="text-2xl font-bold text-primary tabular-nums" x-text="shownResearchStaff.toLocaleString()">{{ data.stats.research_staff|intcomma }}</p>
-                <p class="mt-1 text-xs font-semibold text-gray-800">Research Staff</p>
-                <p class="mt-0.5 text-[11px] text-gray-500">research personnel</p>
+                <p class="mt-1 text-xs font-semibold text-body-strong">Research Staff</p>
+                <p class="mt-0.5 text-[11px] text-muted">research personnel</p>
             </div>
         </div>
     </div>
@@ -81,10 +81,10 @@ Context: section, data.programs, data.stats, data.overview, data.filter_options,
     <!-- Program directory -->
     <div id="program-directory" class="scroll-mt-32 mt-8">
         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <p class="text-sm text-gray-600" aria-live="polite">
-                <strong class="text-base font-bold text-gray-900 tabular-nums" x-text="shown.toLocaleString()">{{ data.stats.program_count|intcomma }}</strong>
+            <p class="text-sm text-body" aria-live="polite">
+                <strong class="text-base font-bold text-ink tabular-nums" x-text="shown.toLocaleString()">{{ data.stats.program_count|intcomma }}</strong>
                 <span x-text="shown === 1 ? 'program' : 'programs'">program{{ data.stats.program_count|pluralize }}</span>
-                <span class="text-gray-400">of {{ data.stats.program_count|intcomma }} total</span>
+                <span class="text-subtle">of {{ data.stats.program_count|intcomma }} total</span>
             </p>
             <a href="#program-summary" class="text-xs font-semibold text-primary hover:underline print:hidden">Back to top</a>
         </div>
@@ -109,69 +109,69 @@ Context: section, data.programs, data.stats, data.overview, data.filter_options,
                              data-beneficiaries="{{ program.beneficiaries }}"
                              data-has-document="{{ program.document_available|yesno:'true,false' }}"
                              data-search="{{ program.title|lower }} {{ program.campus|lower }} {{ program.target_community|lower }} {{ program.objectives|lower }}"
-                             class="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:border-primary/40 nx-panel">
+                             class="flex flex-col overflow-hidden transition hover:border-primary/40 nx-panel">
                         {% if program.cover_image_url %}
                             <img src="{{ program.cover_image_url }}" alt="{{ program.title }}"
                                  class="h-48 w-full object-cover" loading="lazy">
                         {% endif %}
 
                         <div class="flex flex-1 flex-col p-5">
-                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide">
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                                 <span class="rounded-full bg-primary/10 px-2 py-0.5 text-primary">{{ program.year }}</span>
                                 {% if program.campus %}
-                                    <span class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">{{ program.campus }}</span>
+                                    <span class="rounded-full bg-surface-2 px-2 py-0.5 text-heading">{{ program.campus }}</span>
                                 {% endif %}
-                                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">{{ program.extension_type_label }}</span>
-                                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">{{ program.research_basis_label }}</span>
+                                <span class="rounded-full bg-surface-2 px-2 py-0.5 text-body">{{ program.extension_type_label }}</span>
+                                <span class="rounded-full bg-surface-2 px-2 py-0.5 text-body">{{ program.research_basis_label }}</span>
                                 {% if program.led_by_label %}
-                                    <span class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-600">Led by {{ program.led_by_label }}</span>
+                                    <span class="rounded-full bg-surface-2 px-2 py-0.5 text-body">Led by {{ program.led_by_label }}</span>
                                 {% endif %}
                             </div>
 
-                            <h3 class="mt-3 text-lg font-semibold leading-snug text-gray-900">{{ program.title }}</h3>
+                            <h3 class="mt-3 text-lg font-semibold leading-snug text-ink">{{ program.title }}</h3>
 
                             {% if program.source_label %}
-                                <p class="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                                <p class="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-subtle">
                                     {{ program.source_label }}
                                 </p>
                             {% endif %}
 
                             {% if program.target_community %}
-                                <p class="mt-2 text-sm text-gray-600">
-                                    <span class="font-medium text-gray-700">Community:</span> {{ program.target_community }}
+                                <p class="mt-2 text-sm text-body">
+                                    <span class="font-medium text-heading">Community:</span> {{ program.target_community }}
                                 </p>
                             {% endif %}
                             {% if program.duration %}
-                                <p class="mt-1 text-sm text-gray-600">
-                                    <span class="font-medium text-gray-700">Schedule:</span> {{ program.duration }}
+                                <p class="mt-1 text-sm text-body">
+                                    <span class="font-medium text-heading">Schedule:</span> {{ program.duration }}
                                 </p>
                             {% endif %}
 
-                            <dl class="mt-4 grid grid-cols-4 gap-2 rounded-xl bg-gray-50 p-3 text-center">
+                            <dl class="mt-4 grid grid-cols-4 gap-2 rounded-xl bg-surface-1 p-3 text-center">
                                 <div>
-                                    <dt class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Students</dt>
-                                    <dd class="text-sm font-bold text-gray-900 tabular-nums">{% if program.student_participants %}{{ program.student_participants|intcomma }}{% else %}—{% endif %}</dd>
+                                    <dt class="text-[10px] font-semibold text-muted">Students</dt>
+                                    <dd class="text-sm font-bold text-ink tabular-nums">{% if program.student_participants %}{{ program.student_participants|intcomma }}{% else %}Not set{% endif %}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Faculty</dt>
-                                    <dd class="text-sm font-bold text-gray-900 tabular-nums">{% if program.faculty_participants %}{{ program.faculty_participants|intcomma }}{% else %}—{% endif %}</dd>
+                                    <dt class="text-[10px] font-semibold text-muted">Faculty</dt>
+                                    <dd class="text-sm font-bold text-ink tabular-nums">{% if program.faculty_participants %}{{ program.faculty_participants|intcomma }}{% else %}Not set{% endif %}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Research</dt>
-                                    <dd class="text-sm font-bold text-gray-900 tabular-nums">{% if program.research_staff_participants %}{{ program.research_staff_participants|intcomma }}{% else %}—{% endif %}</dd>
+                                    <dt class="text-[10px] font-semibold text-muted">Research</dt>
+                                    <dd class="text-sm font-bold text-ink tabular-nums">{% if program.research_staff_participants %}{{ program.research_staff_participants|intcomma }}{% else %}Not set{% endif %}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Beneficiaries</dt>
-                                    <dd class="text-sm font-bold text-gray-900 tabular-nums">{% if program.beneficiaries %}{{ program.beneficiaries|intcomma }}{% else %}—{% endif %}</dd>
+                                    <dt class="text-[10px] font-semibold text-muted">Beneficiaries</dt>
+                                    <dd class="text-sm font-bold text-ink tabular-nums">{% if program.beneficiaries %}{{ program.beneficiaries|intcomma }}{% else %}Not set{% endif %}</dd>
                                 </div>
                             </dl>
 
                             {% if program.objectives %}
                                 <details class="group mt-4 text-sm">
                                     <summary class="cursor-pointer list-none font-medium text-primary marker:content-none [&::-webkit-details-marker]:hidden">
-                                        Full details <span class="text-gray-400 group-open:hidden">＋</span><span class="hidden text-gray-400 group-open:inline">−</span>
+                                        Full details <span class="text-subtle group-open:hidden">＋</span><span class="hidden text-subtle group-open:inline">−</span>
                                     </summary>
-                                    <div class="mt-2 whitespace-pre-line text-gray-600">{{ program.objectives }}</div>
+                                    <div class="mt-2 whitespace-pre-line text-body">{{ program.objectives }}</div>
                                 </details>
                             {% endif %}
 
@@ -192,23 +192,23 @@ Context: section, data.programs, data.stats, data.overview, data.filter_options,
                 </div>
 
                 <p x-show="shown === 0 && total > 0" x-cloak
-                   class="mt-8 rounded-xl border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500">
+                   class="mt-8 rounded-xl border border-dashed border-line p-10 text-center text-sm text-muted">
                     No programs match these filters. Try resetting them.
                 </p>
             {% else %}
                 {# Empty is a real answer: the directory only ever mirrors the records. #}
-                <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center nx-panel">
-                    <p class="text-base font-semibold text-gray-900">No extension programs are published yet.</p>
-                    <p class="mx-auto mt-2 max-w-xl text-sm text-gray-600">
+                <div class="p-10 text-center nx-panel nx-panel--dashed">
+                    <p class="text-base font-semibold text-ink">No extension programs are published yet.</p>
+                    <p class="mx-auto mt-2 max-w-xl text-sm text-body">
                         This directory is not filled in by hand. A program appears as soon as a
                         proposal is approved, or as soon as the office files a legacy upload for
-                        work that predates the system — so an empty list means the records have
+                        work that predates the system, so an empty list means the records have
                         not been added yet, not that this page is broken.
                     </p>
                     {% if user.is_authenticated and user.profile.role == 'ADMIN' %}
                         <div class="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
                             <a href="{% url 'admin_legacy_proposal_create' %}"
-                               class="inline-flex items-center rounded-lg bg-primary px-4 py-2 font-semibold text-white transition hover:bg-secondary nx-btn nx-btn--primary">
+                               class="inline-flex items-center rounded-lg bg-primary px-4 py-2 font-semibold text-ink-inverse transition hover:bg-secondary nx-btn nx-btn--primary">
                                 Add a legacy upload
                             </a>
                         </div>
@@ -219,9 +219,9 @@ Context: section, data.programs, data.stats, data.overview, data.filter_options,
 
         <!-- Table View (respects Columns picker, Sort, and Filters — even at 0 programs) -->
         <div x-show="viewMode === 'table'" x-cloak
-             class="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm nx-panel">
-            <table class="min-w-full divide-y divide-gray-200 text-left text-xs nx-table">
-                <thead class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wide text-gray-600">
+             class="overflow-x-auto nx-panel">
+            <table class="min-w-full divide-y divide-line-soft text-left text-xs nx-table">
+                <thead class="bg-surface-1 text-[11px] font-semibold text-body">
                     <tr>
                         <th scope="col" x-show="hasColumn('year')" class="nx-th px-4 py-3 text-left">Year</th>
                         <th scope="col" x-show="hasColumn('campus')" class="nx-th px-4 py-3 text-left">Campus</th>
@@ -241,24 +241,24 @@ Context: section, data.programs, data.stats, data.overview, data.filter_options,
                         <th scope="col" x-show="hasColumn('document_url')" class="nx-th px-4 py-3 text-left">Document link</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 bg-white text-gray-700">
+                <tbody class="divide-y divide-line-soft bg-paper text-heading">
                     <template x-for="prog in filteredPrograms" :key="prog.key">
-                        <tr class="align-top hover:bg-gray-50/70">
+                        <tr class="align-top hover:bg-surface-1/70">
                             <td x-show="hasColumn('year')" class="whitespace-nowrap px-4 py-3 font-semibold text-primary tabular-nums" x-text="formatCell(prog, 'year')"></td>
                             <td x-show="hasColumn('campus')" class="whitespace-nowrap px-4 py-3" x-text="formatCell(prog, 'campus')"></td>
-                            <td x-show="hasColumn('title')" class="px-4 py-3 font-semibold text-gray-900" x-text="formatCell(prog, 'title')"></td>
+                            <td x-show="hasColumn('title')" class="px-4 py-3 font-semibold text-ink" x-text="formatCell(prog, 'title')"></td>
                             <td x-show="hasColumn('extension_type_label')" class="whitespace-nowrap px-4 py-3" x-text="formatCell(prog, 'extension_type_label')"></td>
                             <td x-show="hasColumn('research_basis_label')" class="whitespace-nowrap px-4 py-3" x-text="formatCell(prog, 'research_basis_label')"></td>
                             <td x-show="hasColumn('led_by_label')" class="whitespace-nowrap px-4 py-3" x-text="formatCell(prog, 'led_by_label')"></td>
                             <td x-show="hasColumn('target_community')" class="px-4 py-3" x-text="formatCell(prog, 'target_community')"></td>
                             <td x-show="hasColumn('duration')" class="whitespace-nowrap px-4 py-3" x-text="formatCell(prog, 'duration')"></td>
-                            <td x-show="hasColumn('objectives')" class="whitespace-pre-line px-4 py-3 text-gray-600" x-text="formatCell(prog, 'objectives')"></td>
+                            <td x-show="hasColumn('objectives')" class="whitespace-pre-line px-4 py-3 text-body" x-text="formatCell(prog, 'objectives')"></td>
                             <td x-show="hasColumn('research_output')" class="px-4 py-3" x-text="formatCell(prog, 'research_output')"></td>
                             <td x-show="hasColumn('expected_deliverables')" class="px-4 py-3" x-text="formatCell(prog, 'expected_deliverables')"></td>
                             <td x-show="hasColumn('student_participants')" class="whitespace-nowrap px-4 py-3 text-right tabular-nums" x-text="formatCell(prog, 'student_participants')"></td>
                             <td x-show="hasColumn('faculty_participants')" class="whitespace-nowrap px-4 py-3 text-right tabular-nums" x-text="formatCell(prog, 'faculty_participants')"></td>
                             <td x-show="hasColumn('research_staff_participants')" class="whitespace-nowrap px-4 py-3 text-right tabular-nums" x-text="formatCell(prog, 'research_staff_participants')"></td>
-                            <td x-show="hasColumn('beneficiaries')" class="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900 tabular-nums" x-text="formatCell(prog, 'beneficiaries')"></td>
+                            <td x-show="hasColumn('beneficiaries')" class="whitespace-nowrap px-4 py-3 text-right font-semibold text-ink tabular-nums" x-text="formatCell(prog, 'beneficiaries')"></td>
                             <td x-show="hasColumn('document_url')" class="whitespace-nowrap px-4 py-3">
                                 <template x-if="prog.document_url">
                                     <a :href="prog.document_url" target="_blank" rel="noopener noreferrer"
@@ -266,13 +266,13 @@ Context: section, data.programs, data.stats, data.overview, data.filter_options,
                                        x-text="prog.document_label || 'Document'"></a>
                                 </template>
                                 <template x-if="!prog.document_url">
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-subtle">None</span>
                                 </template>
                             </td>
                         </tr>
                     </template>
                     <tr x-show="filteredPrograms.length === 0">
-                        <td :colspan="selectedColumns.length" class="px-6 py-10 text-center text-sm text-gray-500">
+                        <td :colspan="selectedColumns.length" class="px-6 py-10 text-center text-sm text-muted">
                             <span x-show="total === 0">No extension programs are published yet.</span>
                             <span x-show="total > 0">No programs match these filters. Try resetting them.</span>
                         </td>

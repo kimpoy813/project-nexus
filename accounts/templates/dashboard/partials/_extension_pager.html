@@ -8,10 +8,10 @@ is the missing control, and it carries the current filters across pages, so a
 filtered search does not silently reset when the reader goes to page two.
 {% endcomment %}
 {% if page.paginator.num_pages > 1 %}
-<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-    <p class="text-xs text-slate-500">
-        Showing <strong class="text-slate-700">{{ page.start_index }}–{{ page.end_index }}</strong>
-        of <strong class="text-slate-700">{{ page.paginator.count }}</strong> extension record{{ page.paginator.count|pluralize }}
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3">
+    <p class="text-xs text-muted">
+        Showing <strong class="text-heading">{{ page.start_index }} to {{ page.end_index }}</strong>
+        of <strong class="text-heading">{{ page.paginator.count }}</strong> extension record{{ page.paginator.count|pluralize }}
     </p>
     <nav class="flex items-center gap-1" aria-label="Extension records pages">
         {% if page.has_previous %}
@@ -21,7 +21,7 @@ filtered search does not silently reset when the reader goes to page two.
             <span class="nx-btn nx-btn--secondary nx-btn--compact opacity-40" aria-disabled="true">Previous</span>
         {% endif %}
 
-        <span class="px-2 text-xs font-semibold text-slate-600">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        <span class="px-2 text-xs font-semibold text-body">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
 
         {% if page.has_next %}
             <a href="{% querystring request.GET page=page.next_page_number %}"

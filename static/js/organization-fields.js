@@ -9,7 +9,7 @@
   if (!config || !campus || !college || !department || campus.disabled) return;
   const form = campus.closest('form');
   const feedback = document.createElement('div');
-  feedback.className = 'mt-2 text-sm text-gray-600';
+  feedback.className = 'mt-2 text-sm text-body';
   const status = document.createElement('span');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');

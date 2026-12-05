@@ -10,7 +10,7 @@ Context:
   form          the DynamicFormTemplate (a repeater)
   is_edit_mode  False when the proposal is locked / read-only
 {% endcomment %}
-<div class="rounded-2xl border border-gray-200 bg-white shadow-sm p-4 nx-panel"
+<div class="p-4 nx-panel"
      data-repeater
      data-form-id="{{ form.id }}"
      data-row-label="{{ form.row_label }}"
@@ -20,17 +20,17 @@ Context:
 
   <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
     <div>
-      {% if form.show_heading %}<h3 class="text-sm font-black text-gray-900">{{ form.name }}</h3>{% endif %}
-      {% if form.description %}<p class="mt-1 text-xs leading-5 text-gray-600">{{ form.description }}</p>{% endif %}
-      {% if form.instructions %}<p class="mt-2 rounded-xl bg-gray-50 p-3 text-xs leading-5 text-gray-600">{{ form.instructions }}</p>{% endif %}
-      <p class="{% if form.show_heading or form.description or form.instructions %}mt-1 {% endif %}text-xs text-gray-500">
+      {% if form.show_heading %}<h3 class="text-sm font-black text-ink">{{ form.name }}</h3>{% endif %}
+      {% if form.description %}<p class="mt-1 text-xs leading-5 text-body">{{ form.description }}</p>{% endif %}
+      {% if form.instructions %}<p class="mt-2 rounded-xl bg-surface-1 p-3 text-xs leading-5 text-body">{{ form.instructions }}</p>{% endif %}
+      <p class="{% if form.show_heading or form.description or form.instructions %}mt-1 {% endif %}text-xs text-muted">
         Each {{ form.row_label|lower }} fills in the fields below. Add as many rows as you need{% if form.repeater_max_rows %}, up to {{ form.repeater_max_rows }}{% endif %}.
       </p>
     </div>
 
     {% if is_edit_mode %}
     <button type="button" data-repeater-add
-            class="shrink-0 rounded-xl border border-primary px-4 py-2 text-sm font-black text-primary hover:bg-primary hover:text-white transition nx-btn nx-btn--secondary">
+            class="shrink-0 rounded-xl border border-primary px-4 py-2 text-sm font-black text-primary hover:bg-primary hover:text-ink-inverse transition nx-btn nx-btn--secondary">
       + Add {{ form.row_label }}
     </button>
     {% endif %}
@@ -41,36 +41,36 @@ Context:
 
   <div class="mt-4 space-y-3" data-repeater-rows>
     {% for row in form.repeater_rows %}
-    <div class="repeater-row rounded-xl border border-gray-100 bg-gray-50/60 p-4" data-repeater-row>
+    <div class="repeater-row rounded-xl border border-line-soft bg-surface-1/60 p-4" data-repeater-row>
       <div class="flex items-center justify-between gap-3">
-        <p class="text-xs font-black uppercase tracking-wide text-gray-500" data-repeater-row-title>
+        <p class="text-xs font-black text-muted" data-repeater-row-title>
           {{ form.row_label }} {{ row.number }}
         </p>
 
         <div class="flex items-center gap-2" data-repeater-row-actions>
           {% if row.locked %}
-            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600 nx-badge">Creator</span>
+            <span class="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-body nx-badge">Creator</span>
           {% elif is_edit_mode %}
             {# Pending removal is tracked entirely in the browser and flushed to a real `repeater_<id>_remove` input on submit. #}
             <button type="button" data-repeater-remove="{{ row.row_id }}"
-                    class="repeater-remove-btn rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 transition">
+                    class="repeater-remove-btn rounded-lg border border-err-line px-2.5 py-1 text-xs font-bold text-err hover:bg-err-wash transition">
               Remove
             </button>
             <button type="button" data-repeater-undo
-                    class="repeater-undo-btn hidden rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition">
+                    class="repeater-undo-btn hidden rounded-lg border border-ok-line px-2.5 py-1 text-xs font-bold text-ok hover:bg-ok-wash transition">
               Undo
             </button>
             <span data-repeater-removed-badge
-                  class="repeater-removed-badge hidden rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-600 nx-badge">
+                  class="repeater-removed-badge hidden rounded-full bg-err-wash px-2 py-0.5 text-[10px] font-bold text-err nx-badge">
               Removed on save
             </span>
           {% endif %}
 
           {% if is_edit_mode and row.row_id %}
           <button type="button" data-repeater-move-up="{{ row.row_id }}"
-                  title="Move up" class="repeater-move-btn rounded-lg border border-gray-200 px-2 py-1 text-xs font-bold text-gray-600 hover:bg-white transition">&uarr;</button>
+                  title="Move up" class="repeater-move-btn rounded-lg border border-line-soft px-2 py-1 text-xs font-bold text-body hover:bg-paper transition">&uarr;</button>
           <button type="button" data-repeater-move-down="{{ row.row_id }}"
-                  title="Move down" class="repeater-move-btn rounded-lg border border-gray-200 px-2 py-1 text-xs font-bold text-gray-600 hover:bg-white transition">&darr;</button>
+                  title="Move down" class="repeater-move-btn rounded-lg border border-line-soft px-2 py-1 text-xs font-bold text-body hover:bg-paper transition">&darr;</button>
           {% endif %}
         </div>
       </div>
@@ -81,11 +81,11 @@ Context:
         {% for cell in row.cells %}
         <div class="{% if cell.field.field_type == 'TEXTAREA' %}sm:col-span-2{% endif %} repeater-field"
              {% if cell.field.depends_on_key %}data-depends-on="{{ cell.field.depends_on_key }}" data-depends-value="{{ cell.field.depends_on_value }}"{% endif %}>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">
-            {{ cell.field.label }}{% if cell.field.required %} <span class="text-red-600">*</span>{% endif %}
+          <label class="block text-xs font-semibold text-body mb-1">
+            {{ cell.field.label }}{% if cell.field.required %} <span class="text-err">*</span>{% endif %}
           </label>
           {% include "services/wizard/_repeater_cell.html" with cell=cell row=row form=form is_edit_mode=is_edit_mode %}
-          {% if cell.field.help_text %}<p class="mt-1 text-xs text-gray-500">{{ cell.field.help_text }}</p>{% endif %}
+          {% if cell.field.help_text %}<p class="mt-1 text-xs text-muted">{{ cell.field.help_text }}</p>{% endif %}
         </div>
         {% endfor %}
       </div>
@@ -93,20 +93,20 @@ Context:
     {% endfor %}
   </div>
 
-  <p class="mt-3 {% if form.repeater_rows %}hidden{% endif %} text-sm text-gray-500" data-repeater-empty>
+  <p class="mt-3 {% if form.repeater_rows %}hidden{% endif %} text-sm text-muted" data-repeater-empty>
     No {{ form.row_label|lower }} rows yet.
   </p>
 
   {% if is_edit_mode %}
   <template data-repeater-template>
-    <div class="repeater-row rounded-xl border border-gray-100 bg-gray-50/60 p-4" data-repeater-row>
+    <div class="repeater-row rounded-xl border border-line-soft bg-surface-1/60 p-4" data-repeater-row>
       <div class="flex items-center justify-between gap-3">
-        <p class="text-xs font-black uppercase tracking-wide text-gray-500" data-repeater-row-title>
+        <p class="text-xs font-black text-muted" data-repeater-row-title>
           {{ form.row_label }} __NUMBER__
         </p>
         <div class="flex items-center gap-2">
           <button type="button" data-repeater-drop
-                  class="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 transition nx-btn nx-btn--danger">
+                  class="rounded-lg border border-err-line px-2.5 py-1 text-xs font-bold text-err hover:bg-err-wash transition nx-btn nx-btn--danger">
             Remove
           </button>
         </div>
@@ -118,18 +118,18 @@ Context:
         {% for cell in form.repeater_rows.0.cells %}
         <div class="{% if cell.field.field_type == 'TEXTAREA' %}sm:col-span-2{% endif %} repeater-field"
              {% if cell.field.depends_on_key %}data-depends-on="{{ cell.field.depends_on_key }}" data-depends-value="{{ cell.field.depends_on_value }}"{% endif %}>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">
-            {{ cell.field.label }}{% if cell.field.required %} <span class="text-red-600">*</span>{% endif %}
+          <label class="block text-xs font-semibold text-body mb-1">
+            {{ cell.field.label }}{% if cell.field.required %} <span class="text-err">*</span>{% endif %}
           </label>
           {% include "services/wizard/_repeater_cell.html" with cell=cell is_template=True form=form %}
-          {% if cell.field.help_text %}<p class="mt-1 text-xs text-gray-500">{{ cell.field.help_text }}</p>{% endif %}
+          {% if cell.field.help_text %}<p class="mt-1 text-xs text-muted">{{ cell.field.help_text }}</p>{% endif %}
         </div>
         {% endfor %}
       </div>
     </div>
   </template>
 
-  <p class="mt-2 hidden text-xs font-semibold text-gray-500" data-repeater-limit>
+  <p class="mt-2 hidden text-xs font-semibold text-muted" data-repeater-limit>
     The maximum number of {{ form.row_label|lower }} rows has been reached.
   </p>
   {% endif %}

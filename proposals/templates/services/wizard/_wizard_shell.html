@@ -13,12 +13,12 @@
     <!-- MAIN CONTENT: fluid column, takes every spare pixel -->
     <section class="nx-wizard-main space-y-6">
       {% if wizard_step_config and wizard_step_config.instructions %}
-        <div class="rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-blue-900 shadow-sm">
-          <p class="mb-1 text-xs font-black uppercase tracking-[0.18em] text-blue-700">Office Instructions</p>
+        <div class="rounded-2xl border border-info-line bg-info-wash p-5 text-sm leading-6 text-info shadow-sm">
+          <p class="mb-1 text-xs font-black text-info">Office Instructions</p>
           <div class="whitespace-pre-line">{{ wizard_step_config.instructions }}</div>
         </div>
       {% endif %}
-      <div class="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden nx-panel">
+      <div class="overflow-hidden nx-panel">
         {% block wizard_form %}{% endblock %}
       </div>
     </section>
@@ -27,24 +27,24 @@
     {% if proposal.proposal_status == "FOR_REVISION" %}
       <!-- SUMMARY / COMMENTS (PROONENT REVISION VIEW) -->
       <aside class="nx-wizard-rail self-start">
-        <div class="sticky top-24 rounded-2xl border border-gray-200 bg-white shadow-sm p-6 space-y-4 nx-panel">
+        <div class="sticky top-24 p-6 space-y-4 nx-panel">
 
           <div>
-            <h2 class="text-lg font-semibold text-gray-900">Review Summary</h2>
-            <p class="text-sm text-gray-600">Read the official summary and comments.</p>
+            <h2 class="text-lg font-semibold text-ink">Review Summary</h2>
+            <p class="text-sm text-body">Read the official summary and comments.</p>
           </div>
 
           <!-- OFFICIAL SUMMARY -->
           {% if review_summary %}
-            <div class="rounded-xl border border-green-200 bg-green-50 p-4">
-              <p class="text-sm font-semibold text-green-900 mb-2">Official Summary</p>
-              <p class="text-sm text-green-800 whitespace-pre-line">
+            <div class="rounded-xl border border-ok-line bg-ok-wash p-4">
+              <p class="text-sm font-semibold text-ok-deep mb-2">Official Summary</p>
+              <p class="text-sm text-ok-deep whitespace-pre-line">
                 {{ review_summary.summary_text }}
               </p>
             </div>
           {% else %}
-            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
-              <p class="text-sm text-gray-600">No official summary found for this round.</p>
+            <div class="rounded-xl border border-line-soft bg-surface-1 p-4">
+              <p class="text-sm text-body">No official summary found for this round.</p>
             </div>
           {% endif %}
 
@@ -52,27 +52,27 @@
           {% if visible_comments %}
             <div class="space-y-3 max-h-[600px] overflow-y-auto pr-1">
               {% for item in visible_comments %}
-                <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                <div class="rounded-xl border border-line-soft bg-surface-1 p-4">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <p class="text-sm font-semibold text-gray-900">Step {{ item.step_no }}</p>
-                      <p class="text-xs text-gray-500">
+                      <p class="text-sm font-semibold text-ink">Step {{ item.step_no }}</p>
+                      <p class="text-xs text-muted">
                         {{ item.reviewer.profile.full_name|default:item.reviewer.username }}
-                        — {{ item.reviewer_role|title }}
+                        , {{ item.reviewer_role|title }}
                       </p>
                     </div>
-                    <p class="text-xs text-gray-400">
+                    <p class="text-xs text-subtle">
                       {{ item.created_at|date:"M d, Y h:i A" }}
                     </p>
                   </div>
-                  <p class="mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line">
+                  <p class="mt-3 text-sm leading-6 text-heading whitespace-pre-line">
                     {{ item.comment }}
                   </p>
                 </div>
               {% endfor %}
             </div>
           {% else %}
-            <p class="text-sm text-gray-500">No comments available for this step.</p>
+            <p class="text-sm text-muted">No comments available for this step.</p>
           {% endif %}
 
         </div>
@@ -84,12 +84,12 @@
         <div class="sticky top-24 space-y-4">
 
           <!-- COMMENT FORM -->
-          <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden nx-panel">
-            <div class="border-b border-gray-100 px-4 py-3">
-              <h3 class="text-sm font-semibold text-gray-900">
+          <div class="overflow-hidden nx-panel">
+            <div class="border-b border-line-soft px-4 py-3">
+              <h3 class="text-sm font-semibold text-ink">
                 Step {{ step }} Comments
               </h3>
-              <p class="mt-1 text-xs text-gray-500">
+              <p class="mt-1 text-xs text-muted">
                 Reviewer: {{ reviewer_role|default:"Reviewer" }}
               </p>
             </div>
@@ -103,47 +103,47 @@
               <textarea
                 name="comment"
                 rows="5"
-                class="w-full rounded-xl border border-gray-300 px-3 py-3 text-sm text-gray-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                class="w-full rounded-xl border border-line px-3 py-3 text-sm text-heading outline-none focus:border-primary focus:ring-2 focus:ring-primary"
                 placeholder="Write your comment for this step...">{% if existing_step_comment %}{{ existing_step_comment.comment }}{% endif %}</textarea>
 
               <button type="submit"
-                      class="inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-secondary nx-btn nx-btn--primary">
+                      class="inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-ink-inverse transition hover:bg-secondary nx-btn nx-btn--primary">
                 Save Comment
               </button>
             </form>
           </div>
 
           <!-- COMMENT THREAD -->
-          <div class="rounded-2xl border border-gray-200 bg-gray-50 shadow-sm overflow-hidden">
-            <div class="border-b border-gray-200 bg-white px-4 py-3">
-              <h4 class="text-sm font-semibold text-gray-900">Comment Thread</h4>
+          <div class="rounded-2xl border border-line-soft bg-surface-1 shadow-sm overflow-hidden">
+            <div class="border-b border-line-soft bg-paper px-4 py-3">
+              <h4 class="text-sm font-semibold text-ink">Comment Thread</h4>
             </div>
 
             <div class="max-h-[65vh] overflow-y-auto p-3 space-y-3">
               {% if step_comments %}
                 {% for item in step_comments %}
-                  <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+                  <div class="p-4 nx-panel">
                     <div class="flex items-start justify-between gap-3">
                       <div>
-                        <p class="text-sm font-semibold text-gray-900">
+                        <p class="text-sm font-semibold text-ink">
                           {{ item.reviewer.profile.full_name|default:item.reviewer.username }}
                         </p>
-                        <p class="text-xs text-gray-500">
+                        <p class="text-xs text-muted">
                           {{ item.get_reviewer_role_display }}
                         </p>
                       </div>
-                      <p class="text-[11px] text-gray-400 whitespace-nowrap">
+                      <p class="text-[11px] text-subtle whitespace-nowrap">
                         {{ item.created_at|date:"M d, h:i A" }}
                       </p>
                     </div>
-                    <p class="mt-3 text-sm leading-6 text-gray-700 whitespace-pre-line">
+                    <p class="mt-3 text-sm leading-6 text-heading whitespace-pre-line">
                       {{ item.comment }}
                     </p>
                   </div>
                 {% endfor %}
               {% else %}
-                <div class="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center nx-panel">
-                  <p class="text-sm text-gray-500">No comments yet for this step.</p>
+                <div class="p-6 text-center nx-panel nx-panel--dashed">
+                  <p class="text-sm text-muted">No comments yet for this step.</p>
                 </div>
               {% endif %}
             </div>

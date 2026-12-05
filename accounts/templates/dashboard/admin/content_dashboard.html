@@ -1,0 +1,27 @@
+{% extends "dashboard/dashboard_base.html" %}
+{% block title %}Public Content - NExUS{% endblock %}
+
+{% block content %}
+<div class="min-h-screen py-8">
+  <div class="nx-page space-y-6">
+
+    <header class="nx-page-header">
+      <div>
+        <h1 class="nx-page-title">Public content</h1>
+        <p class="nx-page-description">The records the public site is built from, with a count for each section.</p>
+      </div>
+    </header>
+
+    {% include "dashboard/admin/_content_card.html" with title="Personnel" count=personnel_count url_name="personnel_list" description="The people named on the public site, with their portraits, positions and reporting lines." %}
+
+    {% include "dashboard/admin/_content_card.html" with title="Activities" count=activities_count url_name="activities_list" description="Extension activities, each with its own dates, description and photograph." %}
+
+    {% include "dashboard/admin/_content_card.html" with title="Extension processes" count=processes_count url_name="processes_list" description="The processes the office runs, and the steps nested inside each one." %}
+
+    {% include "dashboard/admin/_content_card.html" with title="Targets" count=targets_count url_name="targets_list" description="One annual figure per campus and metric, with accomplishments recorded by quarter." %}
+
+    {% include "dashboard/admin/_content_card.html" with title="Signatories" count=signatories_count url_name="signatories_list" description="The names and positions that sign the office’s documents." %}
+
+  </div>
+</div>
+{% endblock %}

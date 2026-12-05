@@ -11,12 +11,12 @@ Usage: {% include "accounts/_form_errors.html" with form=form %}
 {% endcomment %}
 {% if form.errors %}
 <div role="alert" tabindex="-1" data-nx-error-summary
-     class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+     class="mb-6 rounded-xl border border-err-line bg-err-wash p-4 text-sm text-err-deep">
     <p class="font-semibold">Please correct the following before continuing:</p>
     <ul class="mt-2 list-disc space-y-1 pl-5">
         {% for field in form %}
             {% for error in field.errors %}
-                <li><a href="#{{ field.auto_id }}" class="underline decoration-red-300 hover:decoration-red-600">{{ field.label }}: {{ error }}</a></li>
+                <li><a href="#{{ field.auto_id }}" class="underline decoration-err hover:decoration-err">{{ field.label }}: {{ error }}</a></li>
             {% endfor %}
         {% endfor %}
         {% for error in form.non_field_errors %}

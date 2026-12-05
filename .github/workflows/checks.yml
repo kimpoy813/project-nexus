@@ -22,8 +22,15 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm run lint --prefix frontend
       - run: npm run build --prefix frontend
+      # Nothing else in the build writes tokens.css, so regenerate it here and
+      # let the diff below compare the committed sheet against the ramp. A
+      # hand-edit to that file is not only overwritten eventually, it drops
+      # whatever the generator emits and the loss is silent: --nx-font-sans
+      # went missing once and every font-family that read it fell back to the
+      # browser's default serif.
+      - run: python scripts/build_tokens.py
       - name: Generated assets must match their sources
-        run: git diff --exit-code -- static/goey static/vendor static/css/nexus-utilities.css
+        run: git diff --exit-code -- static/goey static/vendor static/css/nexus-utilities.css static/css/tokens.css
       - run: node --test tests/*.test.cjs
       - run: python manage.py check --settings=conf.settings_test
       - run: python manage.py makemigrations --check --dry-run --settings=conf.settings_test
@@ -55,6 +62,40 @@ jobs:
         run: test -f public/static/goey/toaster.js
       - name: Generated assets must match their sources
         run: git diff --exit-code -- static/goey static/vendor static/css/nexus-utilities.css
+
+  # Hallmark's design checker: a ratchet on rendered pages and hand-written
+  # CSS rather than on templates. See docs/DESIGN_SYSTEM.md.
+  design:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-only-secret-key-not-used-for-deployment
+      DEBUG: 'False'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements.txt
+      # slop_render.py renders through the real settings, where DEBUG=False
+      # means WhiteNoise's manifest storage: every {% static %} lookup reads
+      # staticfiles.json, so the tree has to be collected first, under those
+      # same settings. conf.settings_test swaps in the plain backend instead.
+      - run: python manage.py collectstatic --noinput
+      - name: Design gate
+        run: |
+          set -o pipefail
+          python scripts/slop_gate.py --report 2>&1 | tee design-gate.log
+      - name: Keep the gate output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-gate
+          path: design-gate.log
+          if-no-files-found: warn
 
   # AI-SLOP detection: a ratchet on the recorded baseline rather than a single
   # absolute threshold. See docs/CODE_QUALITY.md.

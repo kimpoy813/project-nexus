@@ -378,7 +378,7 @@ class PersonnelHierarchyTests(TestCase):
     def test_the_options_read_like_the_chart(self):
         choices = supervisor_choices(self.carla)
 
-        self.assertEqual([label for _pk, label in choices], ["Ana Cruz — Director", "Ben Reyes — Program Lead"])
+        self.assertEqual([label for _pk, label in choices], ["Ana Cruz (Director)", "Ben Reyes (Program Lead)"])
 
     # ------------------------------------------------------- losing a supervisor
 

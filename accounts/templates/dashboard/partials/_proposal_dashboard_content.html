@@ -1,42 +1,42 @@
 <div class="space-y-6">
     <div class="flex items-center justify-between">
         <div>
-            <h2 class="text-2xl font-bold text-gray-900">My Proposals</h2>
-            <p class="text-sm text-gray-500">Manage your drafts and submitted extension proposals.</p>
+            <h2 class="text-2xl font-bold text-ink">My Proposals</h2>
+            <p class="text-sm text-muted">Manage your drafts and submitted extension proposals.</p>
         </div>
         <a href="{% url 'proposal_create' %}"
-           class="inline-flex items-center rounded-lg bg-green-700 px-4 py-2 text-white font-medium hover:bg-green-800 nx-btn nx-btn--context"
+           class="inline-flex items-center rounded-lg bg-ok-deep px-4 py-2 text-ink-inverse font-medium hover:bg-ok-deep nx-btn nx-btn--context"
            data-nx-skeleton="wizard">
             + New Proposal
         </a>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div class="rounded-xl bg-white shadow p-5 border nx-panel">
-            <p class="text-sm text-gray-500">Drafts</p>
-            <h3 class="text-3xl font-bold text-gray-900">{{ draft_count }}</h3>
+        <div class="rounded-xl bg-paper shadow p-5 border nx-panel">
+            <p class="text-sm text-muted">Drafts</p>
+            <h3 class="text-3xl font-bold text-ink">{{ draft_count }}</h3>
         </div>
 
-        <div class="rounded-xl bg-white shadow p-5 border nx-panel">
-            <p class="text-sm text-gray-500">Submitted</p>
-            <h3 class="text-3xl font-bold text-gray-900">{{ submitted_count }}</h3>
+        <div class="rounded-xl bg-paper shadow p-5 border nx-panel">
+            <p class="text-sm text-muted">Submitted</p>
+            <h3 class="text-3xl font-bold text-ink">{{ submitted_count }}</h3>
         </div>
 
-        <div class="rounded-xl bg-white shadow p-5 border nx-panel">
-            <p class="text-sm text-gray-500">Under Review</p>
-            <h3 class="text-3xl font-bold text-yellow-600">{{ under_review_count }}</h3>
+        <div class="rounded-xl bg-paper shadow p-5 border nx-panel">
+            <p class="text-sm text-muted">Under Review</p>
+            <h3 class="text-3xl font-bold text-warn">{{ under_review_count }}</h3>
         </div>
 
-        <div class="rounded-xl bg-white shadow p-5 border nx-panel">
-            <p class="text-sm text-gray-500">Approved</p>
-            <h3 class="text-3xl font-bold text-green-600">{{ approved_count }}</h3>
+        <div class="rounded-xl bg-paper shadow p-5 border nx-panel">
+            <p class="text-sm text-muted">Approved</p>
+            <h3 class="text-3xl font-bold text-ok">{{ approved_count }}</h3>
         </div>
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div class="rounded-xl bg-white shadow border nx-panel">
+        <div class="rounded-xl bg-paper shadow border nx-panel">
             <div class="px-5 py-4 border-b">
-                <h3 class="text-lg font-semibold text-gray-900">Draft Proposals</h3>
+                <h3 class="text-lg font-semibold text-ink">Draft Proposals</h3>
             </div>
             <div class="p-5">
                 {% if drafts %}
@@ -44,15 +44,15 @@
                         {% for proposal in drafts %}
                             <div class="border rounded-lg p-4 flex items-center justify-between">
                                 <div>
-                                    <p class="font-semibold text-gray-900">
+                                    <p class="font-semibold text-ink">
                                         {{ proposal.title|default:"Untitled Draft" }}
                                     </p>
-                                    <p class="text-sm text-gray-500">
+                                    <p class="text-sm text-muted">
                                         Last saved: {{ proposal.last_saved_at|date:"M d, Y h:i A" }}
                                     </p>
                                 </div>
                                 <a href="{% url 'proposal_wizard' proposal.id proposal.current_step %}"
-                                   class="text-green-700 font-medium hover:underline"
+                                   class="text-ok font-medium hover:underline"
                                    data-nx-skeleton="wizard">
                                     Continue
                                 </a>
@@ -60,28 +60,28 @@
                         {% endfor %}
                     </div>
                 {% else %}
-                    <p class="text-sm text-gray-500">No draft proposals yet.</p>
+                    <p class="text-sm text-muted">No draft proposals yet.</p>
                 {% endif %}
             </div>
         </div>
 
-        <div class="rounded-xl bg-white shadow border nx-panel">
+        <div class="rounded-xl bg-paper shadow border nx-panel">
             <div class="px-5 py-4 border-b">
-                <h3 class="text-lg font-semibold text-gray-900">Submitted Proposals</h3>
+                <h3 class="text-lg font-semibold text-ink">Submitted Proposals</h3>
             </div>
             <div class="p-5">
                 {% if submitted_proposals %}
                     <div class="space-y-3">
                         {% for proposal in submitted_proposals %}
                             <div class="border rounded-lg p-4">
-                                <p class="font-semibold text-gray-900">
+                                <p class="font-semibold text-ink">
                                     {{ proposal.title|default:"Untitled Proposal" }}
                                 </p>
-                                <p class="text-sm text-gray-500">
+                                <p class="text-sm text-muted">
                                     Status: {{ proposal.get_status_display|default:proposal.status }}
                                 </p>
                                 {% if proposal.submitted_at %}
-                                    <p class="text-sm text-gray-500">
+                                    <p class="text-sm text-muted">
                                         Submitted: {{ proposal.submitted_at|date:"M d, Y h:i A" }}
                                     </p>
                                 {% endif %}
@@ -104,7 +104,7 @@
                         {% endfor %}
                     </div>
                 {% else %}
-                    <p class="text-sm text-gray-500">No submitted proposals yet.</p>
+                    <p class="text-sm text-muted">No submitted proposals yet.</p>
                 {% endif %}
             </div>
         </div>

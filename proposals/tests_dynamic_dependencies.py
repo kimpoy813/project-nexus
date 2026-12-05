@@ -97,7 +97,7 @@ class DynamicFieldDependencyTests(TestCase):
         self.assertFalse(_is_dynamic_step_complete(self.proposal, 3))
         self.assertEqual(
             _proposal_dynamic_requirements_missing(self.proposal),
-            ["Step 3 — External grant number"],
+            ["Step 3: External grant number"],
         )
 
     def test_filled_visible_field_passes(self):
@@ -175,7 +175,7 @@ class DynamicFieldDependencyTests(TestCase):
         answer.value = "Yes"
         answer.save()
         self.assertEqual(_proposal_dynamic_requirements_missing(self.proposal), [
-            "Step 4 — Clearance officer"
+            "Step 4: Clearance officer"
         ])
 
     def test_dependency_on_native_wizard_field(self):
@@ -211,7 +211,7 @@ class DynamicFieldDependencyTests(TestCase):
         self.proposal.save()
         self.assertEqual(
             _proposal_dynamic_requirements_missing(self.proposal),
-            ["Step 3 — Community detail"],
+            ["Step 3: Community detail"],
         )
 
     def test_missing_parent_treated_as_visible(self):

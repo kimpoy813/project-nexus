@@ -155,7 +155,7 @@
                 <label for="id_documentation_photos">Photo documentation <span class="legacy-optional-label">Optional</span></label>
                 <input type="file" id="id_documentation_photos" name="documentation_photos" multiple
                        accept="image/jpeg,image/png,image/webp,image/gif" class="legacy-input">
-                <p class="legacy-help">Photos of the activity in action — the same documentation the terminal report requires (appendix E.13, “photo documentation in action with caption”). They appear on the public Gallery page. JPEG, PNG, WebP, or GIF, up to {{ max_upload_label }} each.</p>
+                <p class="legacy-help">Photos of the activity in action: the same documentation the terminal report requires (appendix E.13, “photo documentation in action with caption”). They appear on the public Gallery page. JPEG, PNG, WebP, or GIF, up to {{ max_upload_label }} each.</p>
                 {{ form.documentation_photos.errors }}
               </div>
               {% include "services/wizard/_legacy_field.html" with field=form.documentation_caption label="Caption for these photos" wide=True %}
@@ -180,7 +180,7 @@
             <dl class="legacy-review-meta"><div><dt>Assigned accounts</dt><dd id="review-accounts">0</dd></div><div><dt>Attached files</dt><dd id="review-files">0</dd></div></dl>
           </div>
           <noscript><p class="legacy-help">Review your stage, assignments, and files before importing. All fields are validated when you submit.</p></noscript>
-          <button type="submit" class="legacy-submit" id="import-submit">Import activity <span aria-hidden="true">→</span></button>
+          <button type="submit" class="legacy-submit" id="import-submit">Import activity</button>
           <p class="legacy-help legacy-submit-note">Creates a record without repeating the proposal wizard.</p>
           <a class="legacy-cancel" href="{% url 'admin_dashboard' %}">Cancel and return</a>
         </div>

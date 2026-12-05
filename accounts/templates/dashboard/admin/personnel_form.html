@@ -4,7 +4,7 @@
 <div class="nx-page py-6">
     <h1 class="text-2xl font-bold mb-6 nx-page-title">{% if person %}Edit{% else %}Add{% endif %} Personnel</h1>
 
-    <form method="POST" enctype="multipart/form-data" class="bg-white border rounded-xl p-6 nx-form-grid">
+    <form method="POST" enctype="multipart/form-data" class="bg-paper border rounded-xl p-6 nx-form-grid">
         {% csrf_token %}
 
         <div>
@@ -34,7 +34,7 @@
                 <option value="{{ value }}"{% if selected_group == value %} selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
-        <p class="text-xs text-gray-500 mt-2">
+        <p class="text-xs text-muted mt-2">
             The heading this person is listed under on the public page, in the order
             Leadership, Chiefs, Coordinators, Staff. New people start in Staff.
         </p>
@@ -48,12 +48,12 @@
         <div>
         <label class="block text-sm font-medium mb-1" for="personnel-supervisor">Reports to</label>
         <select name="supervisor" id="personnel-supervisor" class="w-full border rounded-lg p-2">
-            <option value="">Nobody — top of the chart</option>
+            <option value="">Nobody (top of the chart)</option>
             {% for value, label in supervisor_choices %}
                 <option value="{{ value }}"{% if person.supervisor_id == value %} selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
-        <p class="text-xs text-gray-500 mt-2">
+        <p class="text-xs text-muted mt-2">
             Listed in the order the chart reads. Once anybody reports to anybody, the
             public section draws the chart instead of the grid of photos.
         </p>
@@ -72,24 +72,23 @@
                {% if not person %}required{% endif %}
                data-nx-crop data-nx-crop-ratio="1" data-nx-crop-size="640" data-nx-crop-shape="circle"
                data-nx-crop-label="Crop the personnel photo">
-        <img class="nx-crop-preview" data-nx-crop-preview alt="The photo as it will appear on the site" hidden>
         <p class="nx-crop-status" data-nx-crop-status role="status"></p>
-        <p class="text-xs text-gray-500 mt-2">
+        <p class="text-xs text-muted mt-2">
             Shown as a circle on the home page. Up to {{ max_upload_label }}; larger photos are resized automatically.
         </p>
         {% if person and person.photo %}
-            <p class="text-xs text-gray-500 mt-3 mb-1">Current photo</p>
-            <span class="nx-photo w-16 h-16 rounded-full border border-gray-200 text-sm font-semibold text-primary">
+            <p class="text-xs text-muted mt-3 mb-1">Current photo</p>
+            <span class="nx-photo w-16 h-16 rounded-full border border-line-soft text-sm font-semibold text-primary">
                 <img src="{{ person.photo.url }}" alt="" width="64" height="64"
                      onerror="this.parentNode.setAttribute('data-state','missing')">
                 <span class="nx-photo__fallback" aria-hidden="true">{{ person.name|first|upper }}</span>
             </span>
-            <p class="text-xs text-gray-400 mt-1">{{ person.photo.name }}</p>
+            <p class="text-xs text-subtle mt-1">{{ person.photo.name }}</p>
         {% endif %}
         </div>
 
         <div class="nx-full flex gap-3">
-        <button class="bg-primary text-white px-4 py-2 rounded-lg nx-btn nx-btn--primary" type="submit">Save</button>
+        <button class="bg-primary text-ink-inverse px-4 py-2 rounded-lg nx-btn nx-btn--primary" type="submit">Save</button>
         <a class="px-4 py-2 rounded-lg border nx-btn nx-btn--secondary" href="{% url 'personnel_list' %}">Cancel</a>
         </div>
     </form>

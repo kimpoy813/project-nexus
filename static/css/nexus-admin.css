@@ -1,0 +1,285 @@
+/* Hallmark · the Django admin, on the site's own tokens
+   · surface: tinted · nav: Django's own, retinted · job: the staff tool behind
+   the public record, so it is dense and it is not a marketing page
+
+   Django ships its own admin stylesheet, and it is good at what it does: a dense
+   changelist, a form that fits a lot of fields on one screen. What it ships with
+   is its own blue-grey palette, which sat beside the office's green as a second,
+   unrelated design system on the same domain.
+
+   So this file does not redesign the admin. It retints it — Django's variable
+   names are pointed at the tokens in tokens.css, and the few places where Django
+   hardcodes a colour are overridden. Nothing here changes the admin's layout,
+   its density or its behaviour; a superuser who knows the Django admin still
+   knows this one.
+
+   Loaded last in admin/base_site.html's `extrastyle`, after Django's own sheets,
+   so these values are the ones that win. Scoped to `#container` and the admin's
+   own body classes wherever possible, because this stylesheet is only ever
+   served inside the admin and should not be able to reach the public site. */
+
+body {
+  --nx-admin-row-hover: rgb(var(--nx-brand-rgb) / .05);
+  background: var(--nx-surface-2);
+  color: var(--nx-body);
+  font-family: var(--nx-font-sans);
+}
+
+/* Django's own theme variables, pointed at the office palette. Setting them once
+   here retints every widget that reads them, which is most of the admin. */
+body {
+  --primary: var(--nx-brand);
+  --secondary: var(--nx-heading);
+  --accent: var(--nx-cream);
+  --primary-fg: var(--nx-ink-inverse);
+  --body-fg: var(--nx-body);
+  --body-bg: var(--nx-paper);
+  --body-quiet-color: var(--nx-muted);
+  --body-loud-color: var(--nx-ink);
+  --link-fg: var(--nx-brand);
+  --link-hover-color: var(--nx-brand-raised);
+  --link-selected-fg: var(--nx-brand-pressed);
+  --hairline-color: var(--nx-line);
+  --border-color: var(--nx-line);
+  --darkened-bg: var(--nx-surface-3);
+  --selected-bg: var(--nx-surface-2);
+  --selected-row: var(--nx-surface-2);
+  --button-fg: var(--nx-ink-inverse);
+  --button-bg: var(--nx-brand);
+  --button-hover-bg: var(--nx-brand-raised);
+  --default-button-bg: var(--nx-brand);
+  --default-button-hover-bg: var(--nx-brand-raised);
+  --close-button-bg: var(--nx-surface-3);
+  --close-button-hover-bg: var(--nx-line);
+  --delete-button-bg: var(--nx-err);
+  --delete-button-hover-bg: var(--nx-err-deep);
+  --message-success-bg: var(--nx-ok-wash);
+  --message-warning-bg: var(--nx-warn-wash);
+  --message-error-bg: var(--nx-err-wash);
+  --breadcrumbs-fg: var(--nx-ink-inverse);
+  --breadcrumbs-link-hover: var(--nx-cream);
+  --breadcrumbs-bg: var(--nx-heading);
+}
+
+/* The module headers and the changelist's own chrome: Django's blues to the
+   brand's greens, at the same weights and the same sizes. */
+#header,
+#branding h1,
+.module h2,
+.module caption,
+.inline-group h2,
+#changelist .results,
+div.breadcrumbs {
+  font-family: var(--nx-font-sans);
+}
+
+.module h2,
+.module caption,
+.inline-group h2 {
+  background: var(--nx-heading);
+  color: var(--nx-ink-inverse);
+  font-weight: 650;
+  /* A tracked small-caps header is the reflex label; Django's admin already
+     reads as a heading by being where it is (Hallmark gate 67). */
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+div.breadcrumbs {
+  background: var(--nx-brand);
+  color: var(--nx-ink-inverse);
+}
+
+div.breadcrumbs a {
+  color: var(--nx-ink-inverse);
+}
+
+div.breadcrumbs a:focus,
+div.breadcrumbs a:hover {
+  color: var(--nx-cream);
+}
+
+/* Rows: the hover is a tint of the brand, not a grey that belongs to no palette. */
+#changelist table tbody tr:hover {
+  background: var(--nx-admin-row-hover);
+}
+
+#changelist table tbody tr.selected {
+  background: var(--nx-surface-2);
+}
+
+/* Table headers keep Django's density and lose the tracked caps. */
+#changelist table thead th,
+table thead th {
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 650;
+}
+
+/* Buttons and links: Django's defaults are already close, so only the colours
+   move. The focus ring is an outline that appears instantly, because a ring that
+   fades in is a ring a keyboard user has to wait for (gate 15). */
+.button,
+input[type=submit],
+input[type=button],
+.submit-row input,
+a.button {
+  background: var(--nx-brand);
+  color: var(--nx-ink-inverse);
+  border-radius: var(--nx-control-radius, .75rem);
+}
+
+.button:hover,
+input[type=submit]:hover,
+input[type=button]:hover,
+.submit-row input:hover,
+a.button:hover {
+  background: var(--nx-brand-raised);
+}
+
+.button:active,
+input[type=submit]:active,
+input[type=button]:active,
+.submit-row input:active {
+  background: var(--nx-brand-pressed);
+}
+
+.button.default,
+input[type=submit].default,
+.submit-row input.default {
+  background: var(--nx-brand);
+}
+
+.button.default:hover,
+input[type=submit].default:hover,
+.submit-row input.default:hover {
+  background: var(--nx-brand-raised);
+}
+
+/* The delete path keeps its meaning: red is a warning, not a brand colour. */
+.submit-row a.deletelink,
+.button.cancel,
+input[type=submit].cancel {
+  background: var(--nx-err);
+  color: var(--nx-ink-inverse);
+}
+
+.submit-row a.deletelink:hover,
+.button.cancel:hover,
+input[type=submit].cancel:hover {
+  background: var(--nx-err-deep);
+}
+
+/* Fields: Django draws a 1px border at about 1.5:1, which is under the 3:1 a
+   field's edge needs to be findable by its outline alone (gate 40). The token
+   that clears it is the same one the public forms use. */
+input[type=text],
+input[type=password],
+input[type=email],
+input[type=url],
+input[type=number],
+input[type=tel],
+input[type=date],
+input[type=time],
+textarea,
+select,
+.vTextField,
+.vDateField,
+.vTimeField,
+.vForeignKeyRawIdAdminField {
+  border: 1px solid var(--nx-line-field);
+  border-radius: var(--nx-control-radius, .75rem);
+  background: var(--nx-paper);
+  color: var(--nx-ink);
+  font-family: var(--nx-font-sans);
+}
+
+input:focus,
+textarea:focus,
+select:focus,
+.button:focus,
+input[type=submit]:focus,
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--nx-brand);
+  outline-offset: 2px;
+}
+
+/* Disabled: three channels, so it does not rely on a visitor being able to see a
+   change of opacity to know the control will not respond (gate 39a). */
+input:disabled,
+textarea:disabled,
+select:disabled,
+.button:disabled,
+input[type=submit]:disabled {
+  background: var(--nx-surface-3);
+  color: var(--nx-muted);
+  border-color: var(--nx-line-soft);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* Messages are left to Django's own rules, which read --message-*-bg set above:
+   retinting the variable keeps the wash the office's colour AND keeps the icon
+   Django draws with background-image. A `background` shorthand here would wipe
+   that icon, and a left stripe over a wash is two edges saying one thing. */
+.messagelist li,
+ul.messagelist li {
+  color: var(--nx-ink);
+}
+
+/* The dashboard's own index: app labels as headings, model links in the brand. */
+#content-main .module caption a:link,
+#content-main .module caption a:visited {
+  color: var(--nx-ink-inverse);
+}
+
+#content-main td a:link,
+#content-main td a:visited,
+#recent-actions-module a:link,
+#recent-actions-module a:visited {
+  color: var(--nx-brand);
+}
+
+#content-main td a:focus,
+#content-main td a:hover,
+#recent-actions-module a:focus,
+#recent-actions-module a:hover {
+  color: var(--nx-brand-raised);
+}
+
+/* Numbers in the changelist are read down a column, so they take the tabular
+   set and the column edges stop wobbling (Hallmark F6). */
+#changelist table,
+.results table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A phone: the admin's own responsive rules are left alone; only the ring and
+   the field border are restated, because those are the two that matter when the
+   target is a thumb. */
+@media (max-width: 40rem) {
+  input[type=text],
+  input[type=password],
+  input[type=email],
+  input[type=url],
+  input[type=number],
+  input[type=tel],
+  textarea,
+  select {
+    min-height: var(--nx-control-height, 2.75rem);
+  }
+}
+
+/* Motion the admin does not need: the changelist's fade on a filtered row. A
+   visitor who asked for less motion gets none (gate 27). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
