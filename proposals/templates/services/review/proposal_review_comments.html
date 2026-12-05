@@ -7,13 +7,13 @@
   <div class="p-6 nx-panel">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between nx-page-header">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 nx-page-title">Proposal Summary</h1>
-        <p class="mt-1 text-sm text-gray-600 nx-page-description">
+        <h1 class="text-2xl font-bold text-ink nx-page-title">Proposal Summary</h1>
+        <p class="mt-1 text-sm text-body nx-page-description">
           Review and comment on <span class="font-semibold">{{ proposal.title|default:"Untitled Proposal" }}</span>
         </p>
       </div>
 
-      <div class="text-sm text-gray-500">
+      <div class="text-sm text-muted">
         Review Round {{ review_round.round_no }}
       </div>
     </div>
@@ -22,37 +22,37 @@
   <div class="p-6 nx-panel">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
       <div>
-        <p class="text-gray-500">Proposal Title</p>
-        <p class="font-semibold text-gray-900">{{ proposal.title|default:"Untitled Proposal" }}</p>
+        <p class="text-muted">Proposal Title</p>
+        <p class="font-semibold text-ink">{{ proposal.title|default:"Untitled Proposal" }}</p>
       </div>
       <div>
-        <p class="text-gray-500">Step Number</p>
-        <p class="font-semibold text-gray-900">Step {{ step }}</p>
+        <p class="text-muted">Step Number</p>
+        <p class="font-semibold text-ink">Step {{ step }}</p>
       </div>
       <div>
-        <p class="text-gray-500">Extension Type</p>
-        <p class="font-semibold text-gray-900">{{ proposal.get_extension_type_display|default:"Not set" }}</p>
+        <p class="text-muted">Extension Type</p>
+        <p class="font-semibold text-ink">{{ proposal.get_extension_type_display|default:"Not set" }}</p>
       </div>
       <div>
-        <p class="text-gray-500">Scope</p>
-        <p class="font-semibold text-gray-900">{{ proposal.get_scope_type_display|default:"Not set" }}</p>
+        <p class="text-muted">Scope</p>
+        <p class="font-semibold text-ink">{{ proposal.get_scope_type_display|default:"Not set" }}</p>
       </div>
       <div>
-        <p class="text-gray-500">Status</p>
-        <p class="font-semibold text-gray-900">{{ proposal.get_status_display }}</p>
+        <p class="text-muted">Status</p>
+        <p class="font-semibold text-ink">{{ proposal.get_status_display }}</p>
       </div>
       <div>
-        <p class="text-gray-500">Current Wizard Step</p>
-        <p class="font-semibold text-gray-900">Step {{ proposal.current_step }}</p>
+        <p class="text-muted">Current Wizard Step</p>
+        <p class="font-semibold text-ink">Step {{ proposal.current_step }}</p>
       </div>
     </div>
   </div>
 
   <!-- COMMENT FORM: ONLY WHEN IN_REVIEW AND USER IS A REVIEW ROLE -->
   <div class="nx-panel">
-    <div class="border-b border-gray-100 px-6 py-4">
-      <h2 class="text-lg font-semibold text-gray-900">Your Comment for Step {{ step }}</h2>
-      <p class="text-sm text-gray-600 mt-1">
+    <div class="border-b border-line-soft px-6 py-4">
+      <h2 class="text-lg font-semibold text-ink">Your Comment for Step {{ step }}</h2>
+      <p class="text-sm text-body mt-1">
         Add your official reviewer comment for this section of the proposal.
       </p>
     </div>
@@ -63,12 +63,12 @@
         {% csrf_token %}
 
         <div>
-          <label for="comment" class="block text-sm font-medium text-gray-700 mb-2">Comment</label>
+          <label for="comment" class="block text-sm font-medium text-heading mb-2">Comment</label>
           <textarea
             id="comment"
             name="comment"
             rows="8"
-            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 shadow-sm focus:border-primary focus:ring-primary"
+            class="w-full rounded-xl border border-line px-4 py-3 text-sm text-ink shadow-sm focus:border-primary focus:ring-primary"
             placeholder="Enter your reviewer comments for this step..."
           >{% if existing_comment %}{{ existing_comment.comment }}{% endif %}</textarea>
         </div>
@@ -77,30 +77,30 @@
           <div class="flex gap-2">
             {% if step > 1 %}
               <a href="{% url 'proposal_review_comments' proposal.id step|add:'-1' %}"
-                 class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
+                 class="inline-flex items-center justify-center rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-medium text-heading transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
                 Previous Step
               </a>
             {% endif %}
 
             {% if step < total_steps %}
               <a href="{% url 'proposal_review_comments' proposal.id step|add:'1' %}"
-                 class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
+                 class="inline-flex items-center justify-center rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-medium text-heading transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
                 Next Step
               </a>
             {% endif %}
           </div>
 
           <button type="submit"
-                  class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary">
+                  class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-ink-inverse shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary">
             Save Comment
           </button>
         </div>
       </form>
     {% else %}
       <div class="p-6">
-        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-          <p class="text-sm font-semibold text-amber-800">View-only</p>
-          <p class="mt-1 text-sm text-amber-700">
+        <div class="rounded-xl border border-warn-line bg-warn-wash px-4 py-3">
+          <p class="text-sm font-semibold text-warn-deep">View-only</p>
+          <p class="mt-1 text-sm text-warn">
             Comments can only be added while the proposal is <strong>In Review</strong>.
           </p>
         </div>
@@ -108,13 +108,13 @@
         <div class="mt-4 flex gap-2">
           {% if step > 1 %}
             <a href="{% url 'proposal_review_comments' proposal.id step|add:'-1' %}"
-               class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
+               class="inline-flex items-center justify-center rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-medium text-heading transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
               Previous Step
             </a>
           {% endif %}
           {% if step < total_steps %}
             <a href="{% url 'proposal_review_comments' proposal.id step|add:'1' %}"
-               class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
+               class="inline-flex items-center justify-center rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-medium text-heading transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
               Next Step
             </a>
           {% endif %}
@@ -125,9 +125,9 @@
 
   <!-- ALL COMMENTS -->
   <div class="nx-panel">
-    <div class="border-b border-gray-100 px-6 py-4">
-      <h2 class="text-lg font-semibold text-gray-900">Reviewer Comments for Step {{ step }}</h2>
-      <p class="text-sm text-gray-600 mt-1">
+    <div class="border-b border-line-soft px-6 py-4">
+      <h2 class="text-lg font-semibold text-ink">Reviewer Comments for Step {{ step }}</h2>
+      <p class="text-sm text-body mt-1">
         All recorded comments for this step in the current review round.
       </p>
     </div>
@@ -136,29 +136,29 @@
       {% if all_comments %}
         <div class="space-y-4">
           {% for item in all_comments %}
-            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <div class="rounded-xl border border-line-soft bg-surface-1 p-4">
               <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p class="font-semibold text-gray-900">
+                  <p class="font-semibold text-ink">
                     {{ item.reviewer.profile.full_name|default:item.reviewer.username }}
                   </p>
-                  <p class="text-xs text-gray-500">
+                  <p class="text-xs text-muted">
                     {{ item.reviewer_role|title }}
                   </p>
                 </div>
-                <p class="text-xs text-gray-500">
+                <p class="text-xs text-muted">
                   {{ item.created_at|date:"M d, Y h:i A" }}
                 </p>
               </div>
 
-              <div class="mt-3 text-sm leading-7 text-gray-700 whitespace-pre-line">
+              <div class="mt-3 text-sm leading-7 text-heading whitespace-pre-line">
                 {{ item.comment|default:"No comment provided." }}
               </div>
             </div>
           {% endfor %}
         </div>
       {% else %}
-        <p class="text-sm text-gray-500">No comments yet for this step.</p>
+        <p class="text-sm text-muted">No comments yet for this step.</p>
       {% endif %}
     </div>
   </div>
@@ -166,12 +166,12 @@
   <div class="flex flex-wrap gap-3">
     <!-- Reviewers should never open editable wizard here -->
     <a href="{% url 'proposal_wizard' proposal.id step %}?readonly=1"
-       class="inline-flex items-center justify-center rounded-xl border border-primary px-4 py-2.5 text-sm font-medium text-primary transition hover:bg-primary hover:text-white nx-btn nx-btn--secondary">
+       class="inline-flex items-center justify-center rounded-xl border border-primary px-4 py-2.5 text-sm font-medium text-primary transition hover:bg-primary hover:text-ink-inverse nx-btn nx-btn--secondary">
       View Proposal (Readonly)
     </a>
 
     <a href="{% url 'dashboard_redirect' %}"
-       class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
+       class="inline-flex items-center justify-center rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-medium text-heading transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
       Back to Dashboard
     </a>
   </div>

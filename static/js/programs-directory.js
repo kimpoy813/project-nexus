@@ -379,11 +379,15 @@
                 return this.expandedRankings[board] ? list : list.slice(0, 7);
             },
             rankBadgeClass: function (rank) {
-                if (rank === 1) return "bg-amber-100 text-amber-800 ring-1 ring-amber-300";
-                if (rank === 2) return "bg-slate-200 text-slate-800 ring-1 ring-slate-300";
-                if (rank === 3) return "bg-orange-100 text-orange-800 ring-1 ring-orange-300";
-                if (rank) return "bg-gray-100 text-gray-700";
-                return "bg-gray-50 text-gray-400";
+                // The same podium the server renders in _program_rankings.html:
+                // gold for first, then two neutral steps that lighten as the
+                // rank falls. Amber for first and orange for third would both
+                // land on `warn`, and the medals would look alike.
+                if (rank === 1) return "bg-warn-wash text-warn-deep ring-1 ring-warn-line";
+                if (rank === 2) return "bg-surface-3 text-body-strong ring-1 ring-line";
+                if (rank === 3) return "bg-surface-2 text-body ring-1 ring-line-soft";
+                if (rank) return "bg-surface-1 text-muted";
+                return "bg-surface-1 text-subtle";
             },
             recomputeRankings: function () {
                 var m = this.rankMetric;

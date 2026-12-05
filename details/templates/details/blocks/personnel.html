@@ -75,7 +75,7 @@ the initial avatar in the same box instead.
                                     {% endif %}
                                     <span class="nx-photo__fallback" aria-hidden="true">{{ person.name|first|upper }}</span>
                                 </span>
-                                <h4 class="text-lg font-semibold text-gray-900">{{ person.name }}</h4>
+                                <h4 class="text-lg font-semibold text-ink">{{ person.name }}</h4>
                                 <p class="mt-1.5 text-sm text-primary font-medium leading-snug">{{ person.position }}</p>
                             </div>
                             {% endfor %}
@@ -85,6 +85,6 @@ the initial avatar in the same box instead.
             {% endfor %}
         </div>
     {% else %}
-        <p class="py-10 text-center text-sm text-gray-400">No personnel listed yet.</p>
+        <p class="py-10 text-center text-sm text-subtle">No personnel listed yet.</p>
     {% endif %}
 </div>

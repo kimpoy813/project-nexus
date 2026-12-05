@@ -57,7 +57,7 @@
     <link href="{% static 'css/nexus-select.css' %}" rel="stylesheet">
 </head>
 
-<body data-nx-page-kind="{{ nx_skeleton_variant }}" class="bg-gray-50 text-gray-800 font-sans {% block body_class %}{% endblock %}">
+<body data-nx-page-kind="{{ nx_skeleton_variant }}" class="bg-surface-1 text-body-strong font-sans {% block body_class %}{% endblock %}">
     {% comment %}
         One shared action icon set for every table/card toolbar in the app.
         Kept at the top of the body so any page (including pages rendered from
@@ -643,7 +643,7 @@
                                 </svg>
 
                                 {% if nav_notif_count %}
-                                    <span class="absolute -top-1 -right-1 min-w-[19px] h-[19px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black leading-[19px] text-center shadow-sm">
+                                    <span class="absolute -top-1 -right-1 min-w-[19px] h-[19px] px-1 rounded-full bg-err text-ink-inverse text-[10px] font-black leading-[19px] text-center shadow-sm">
                                         {{ nav_notif_count }}
                                     </span>
                                 {% endif %}
@@ -653,33 +653,33 @@
                                  x-cloak
                                  x-transition.origin.top.right
                                  class="nexus-dropdown absolute right-0 mt-3 w-80 max-w-[calc(100vw-1.5rem)] rounded-3xl overflow-hidden z-50">
-                                <div class="px-5 py-4 border-b border-gray-100 bg-gradient-to-br from-primary/5 to-accent/20">
-                                    <p class="text-sm font-black text-gray-900">Notifications</p>
-                                    <p class="text-xs text-gray-500">Updates that need your attention.</p>
+                                <div class="px-5 py-4 border-b border-line-soft bg-gradient-to-br from-primary/5 to-accent/20">
+                                    <p class="text-sm font-black text-ink">Notifications</p>
+                                    <p class="text-xs text-muted">Updates that need your attention.</p>
                                 </div>
 
                                 <div class="py-2">
                                     {% if nav_notif_count %}
                                         <a href="{% url 'dashboard_redirect' %}?focus=attention"
-                                           class="flex items-start gap-3 px-5 py-4 hover:bg-gray-50 transition"
+                                           class="flex items-start gap-3 px-5 py-4 hover:bg-surface-1 transition"
                                            data-nx-skeleton="dashboard">
-                                            <span class="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-red-50 text-red-700">
+                                            <span class="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-err-wash text-err">
                                                 <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                                     <path d="M10 2a6 6 0 00-6 6v2.586l-.707.707A1 1 0 004 13h12a1 1 0 00.707-1.707L16 10.586V8a6 6 0 00-6-6z"/>
                                                     <path d="M10 18a3 3 0 01-2.995-2.824L7 15h6a3 3 0 01-3 3z"/>
                                                 </svg>
                                             </span>
                                             <div class="min-w-0">
-                                                <p class="text-sm font-bold text-gray-900">
+                                                <p class="text-sm font-bold text-ink">
                                                     {{ nav_notif_count }} item{{ nav_notif_count|pluralize }} need attention
                                                 </p>
-                                                <p class="text-xs leading-5 text-gray-500">
+                                                <p class="text-xs leading-5 text-muted">
                                                     Reviews, revisions, uploaded files, or workflow tasks are waiting.
                                                 </p>
                                             </div>
                                         </a>
                                     {% else %}
-                                        <div class="px-5 py-5 text-sm text-gray-600">
+                                        <div class="px-5 py-5 text-sm text-body">
                                             No new notifications.
                                         </div>
                                     {% endif %}
@@ -697,7 +697,7 @@
                                     :aria-expanded="open.toString()" aria-controls="profile-menu"
                                     class="flex items-center gap-2 rounded-full border border-primary/10 bg-primary/5 py-1.5 pl-1.5 pr-3 text-sm font-bold text-primary transition hover:bg-primary/10 focus:outline-none focus:ring-4 focus:ring-primary/10"
                                     aria-label="Open profile menu">
-                                <span class="grid h-9 w-9 place-items-center rounded-full bg-primary text-white text-sm font-black shadow-sm">
+                                <span class="grid h-9 w-9 place-items-center rounded-full bg-primary text-ink-inverse text-sm font-black shadow-sm">
                                     {{ request.user.username|first|upper }}
                                 </span>
                                 <span class="max-w-[8rem] truncate">{{ request.user.profile.full_name|default:request.user.username }}</span>
@@ -708,20 +708,20 @@
                                  x-cloak
                                  x-transition.origin.top.right
                                  class="nexus-dropdown absolute right-0 mt-3 w-60 max-w-[calc(100vw-1.5rem)] rounded-3xl overflow-hidden z-50">
-                                <div class="px-4 py-4 border-b border-gray-100">
-                                    <p class="truncate text-sm font-black text-gray-900">{{ request.user.profile.full_name|default:request.user.username }}</p>
+                                <div class="px-4 py-4 border-b border-line-soft">
+                                    <p class="truncate text-sm font-black text-ink">{{ request.user.profile.full_name|default:request.user.username }}</p>
                                     <p class="text-xs font-semibold text-primary">{{ request.user.profile.get_role_display|default:request.user.profile.role }}</p>
                                 </div>
-                                <a href="{% url 'profile_view' %}" class="block px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50" data-nx-skeleton="record">View Profile</a>
-                                <a href="{% url 'profile_edit' %}" class="block px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 border-t border-gray-100" data-nx-skeleton="form">Edit Profile</a>
-                                <a href="{% url 'change_password' %}" class="block px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 border-t border-gray-100" data-nx-skeleton="auth">Change Password</a>
+                                <a href="{% url 'profile_view' %}" class="block px-4 py-3 text-sm font-semibold text-heading hover:bg-surface-1" data-nx-skeleton="record">View Profile</a>
+                                <a href="{% url 'profile_edit' %}" class="block px-4 py-3 text-sm font-semibold text-heading hover:bg-surface-1 border-t border-line-soft" data-nx-skeleton="form">Edit Profile</a>
+                                <a href="{% url 'change_password' %}" class="block px-4 py-3 text-sm font-semibold text-heading hover:bg-surface-1 border-t border-line-soft" data-nx-skeleton="auth">Change Password</a>
                                 {% if can_view_accomplishment %}
-                                <a href="{% url 'accomplishment_reports_list' %}" class="block px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 border-t border-gray-100" data-nx-skeleton="list">Accomplishment Reports</a>
+                                <a href="{% url 'accomplishment_reports_list' %}" class="block px-4 py-3 text-sm font-semibold text-heading hover:bg-surface-1 border-t border-line-soft" data-nx-skeleton="list">Accomplishment Reports</a>
                                 {% endif %}
                                 {% if can_view_report_requests %}
-                                <a href="{% url 'accomplishment_requests_list' %}" class="block px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 border-t border-gray-100" data-nx-skeleton="list">Quarterly Report Requests</a>
+                                <a href="{% url 'accomplishment_requests_list' %}" class="block px-4 py-3 text-sm font-semibold text-heading hover:bg-surface-1 border-t border-line-soft" data-nx-skeleton="list">Quarterly Report Requests</a>
                                 {% endif %}
-                                <form method="post" action="{% url 'logout' %}" data-nx-skeleton="auth">{% csrf_token %}<button type="submit" class="w-full text-left block px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 border-t border-gray-100">Sign out</button></form>
+                                <form method="post" action="{% url 'logout' %}" data-nx-skeleton="auth">{% csrf_token %}<button type="submit" class="w-full text-left block px-4 py-3 text-sm font-bold text-err hover:bg-err-wash border-t border-line-soft">Sign out</button></form>
                             </div>
                         </div>
                     </div>
@@ -759,11 +759,11 @@
                 {% if user.is_authenticated %}
                     <a href="{% url 'dashboard_redirect' %}"
                        class="nexus-menu-link is-strong w-full" data-nx-skeleton="dashboard">Dashboard</a>
-                    <div class="my-2 border-t border-gray-100"></div>
+                    <div class="my-2 border-t border-line-soft"></div>
                     <a href="{% url 'profile_view' %}" class="nexus-menu-link w-full" data-nx-skeleton="record">Profile</a>
                     {% if can_view_accomplishment %}<a href="{% url 'accomplishment_reports_list' %}" class="nexus-menu-link w-full" data-nx-skeleton="list">Accomplishment Reports</a>{% endif %}
                     {% if can_view_report_requests %}<a href="{% url 'accomplishment_requests_list' %}" class="nexus-menu-link w-full" data-nx-skeleton="list">Quarterly Report Requests</a>{% endif %}
-                    <form method="post" action="{% url 'logout' %}" data-nx-skeleton="auth">{% csrf_token %}<button type="submit" class="w-full text-left nexus-menu-link w-full text-red-600">Sign out</button></form>
+                    <form method="post" action="{% url 'logout' %}" data-nx-skeleton="auth">{% csrf_token %}<button type="submit" class="w-full text-left nexus-menu-link w-full text-err">Sign out</button></form>
                 {% else %}
                     <a href="{% url 'login' %}" class="nexus-btn-primary mt-2 flex w-full justify-center rounded-2xl px-4 py-3 text-sm font-black" data-nx-skeleton="auth">Sign in</a>
                 {% endif %}
@@ -775,10 +775,10 @@
     <div class="pt-24 -mb-16">
         <div class="nx-page">
             <div class="rounded-2xl border px-5 py-4 shadow-sm
-                {% if site_control.announcement_tone == 'DANGER' %}border-red-200 bg-red-50 text-red-900
-                {% elif site_control.announcement_tone == 'WARNING' %}border-amber-200 bg-amber-50 text-amber-900
-                {% elif site_control.announcement_tone == 'SUCCESS' %}border-green-200 bg-green-50 text-green-900
-                {% else %}border-blue-200 bg-blue-50 text-blue-900{% endif %}">
+                {% if site_control.announcement_tone == 'DANGER' %}border-err-line bg-err-wash text-err-deep
+                {% elif site_control.announcement_tone == 'WARNING' %}border-warn-line bg-warn-wash text-warn-deep
+                {% elif site_control.announcement_tone == 'SUCCESS' %}border-ok-line bg-ok-wash text-ok-deep
+                {% else %}border-info-line bg-info-wash text-info{% endif %}">
                 <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         {% if site_control.announcement_title %}
@@ -802,46 +802,46 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="nexus-footer text-gray-300 pt-16 pb-10 mt-24">
+    <footer class="nexus-footer text-ink-inverse pt-16 pb-10 mt-24">
         <div class="nx-bar grid gap-12 md:grid-cols-3">
             <div>
                 <div class="flex items-center gap-3 mb-4">
                     <img src="{% static 'images/nexus-logo-128.png' %}"
                          alt="NExUS logo"
-                         class="h-12 w-12 object-contain rounded-xl bg-white p-1.5 shadow-sm">
-                    <p class="text-xl font-black text-white">{{ site_control.site_name|default:"NExUS" }}</p>
+                         class="h-12 w-12 object-contain rounded-xl bg-paper p-1.5 shadow-sm">
+                    <p class="text-xl font-black text-ink-inverse">{{ site_control.site_name|default:"NExUS" }}</p>
                 </div>
-                <p class="text-sm leading-relaxed text-white/90">
+                <p class="text-sm leading-relaxed text-ink-inverse/90">
                     {{ site_control.tagline|default:"Networked Extension Unified System for monitoring and managing institutional extension initiatives aligned with sustainable development goals." }}
                 </p>
             </div>
 
             <div>
-                <h2 class="text-white font-bold mb-4">Important Links</h2>
-                <ul class="space-y-2 text-sm text-white/90">
-                    <li><a href="{% url 'details_page' %}" class="hover:text-white transition" data-nx-skeleton="marketing">Home</a></li>
-                    <li><a href="{% url 'services_home' %}" class="hover:text-white transition" data-nx-skeleton="marketing">Services</a></li>
-                    <li><a href="{% url 'programs_page' %}" class="hover:text-white transition" data-nx-skeleton="marketing">Programs</a></li>
-                    <li><a href="{% url 'gallery_page' %}" class="hover:text-white transition" data-nx-skeleton="marketing">Gallery</a></li>
+                <h2 class="text-ink-inverse font-bold mb-4">Important Links</h2>
+                <ul class="space-y-2 text-sm text-ink-inverse/90">
+                    <li><a href="{% url 'details_page' %}" class="hover:text-ink-inverse transition" data-nx-skeleton="marketing">Home</a></li>
+                    <li><a href="{% url 'services_home' %}" class="hover:text-ink-inverse transition" data-nx-skeleton="marketing">Services</a></li>
+                    <li><a href="{% url 'programs_page' %}" class="hover:text-ink-inverse transition" data-nx-skeleton="marketing">Programs</a></li>
+                    <li><a href="{% url 'gallery_page' %}" class="hover:text-ink-inverse transition" data-nx-skeleton="marketing">Gallery</a></li>
                     {% if user.is_authenticated %}
-                        <li><a href="{% url 'dashboard_redirect' %}" class="hover:text-white transition" data-nx-skeleton="dashboard">Dashboard</a></li>
+                        <li><a href="{% url 'dashboard_redirect' %}" class="hover:text-ink-inverse transition" data-nx-skeleton="dashboard">Dashboard</a></li>
                     {% else %}
-                        <li><a href="{% url 'login' %}" class="hover:text-white transition" data-nx-skeleton="auth">Sign in</a></li>
+                        <li><a href="{% url 'login' %}" class="hover:text-ink-inverse transition" data-nx-skeleton="auth">Sign in</a></li>
                     {% endif %}
                 </ul>
             </div>
 
             <div>
-                <h2 class="text-white font-bold mb-4">Contact</h2>
-                <ul class="space-y-2 text-sm text-white/90">
-                    {% if site_control.contact_email %}<li><a href="mailto:{{ site_control.contact_email }}" class="hover:text-white transition">{{ site_control.contact_email }}</a></li>{% endif %}
-                    {% if site_control.facebook_url %}<li><a href="{{ site_control.facebook_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Facebook Page</a></li>{% endif %}
+                <h2 class="text-ink-inverse font-bold mb-4">Contact</h2>
+                <ul class="space-y-2 text-sm text-ink-inverse/90">
+                    {% if site_control.contact_email %}<li><a href="mailto:{{ site_control.contact_email }}" class="hover:text-ink-inverse transition">{{ site_control.contact_email }}</a></li>{% endif %}
+                    {% if site_control.facebook_url %}<li><a href="{{ site_control.facebook_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-ink-inverse transition">Facebook Page</a></li>{% endif %}
                     {% if not site_control.contact_email and not site_control.facebook_url %}<li>Contact information has not been published.</li>{% endif %}
                 </ul>
             </div>
         </div>
 
-        <div class="border-t border-white/20 mt-12 pt-6 text-center text-sm text-white/80">
+        <div class="border-t border-ink-inverse/20 mt-12 pt-6 text-center text-sm text-ink-inverse/80">
             © {% now "Y" %} {{ site_control.short_name|default:"NExUS" }}
         </div>
     </footer>
@@ -857,9 +857,9 @@
     {{ session_config|json_script:"nexus-session-config" }}
     <div id="nexus-session-csrf" hidden>{% csrf_token %}</div>
     <div id="idle-warning" hidden role="status" aria-live="polite"
-         class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-amber-700 text-white px-6 py-4 rounded-2xl shadow-xl flex items-center gap-4 max-w-sm w-[calc(100%-2rem)]">
+         class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-warn-deep text-ink-inverse px-6 py-4 rounded-2xl shadow-xl flex items-center gap-4 max-w-sm w-[calc(100%-2rem)]">
         <p class="text-sm flex-1">Your session expires in <span id="idle-countdown"></span> seconds. Unsaved changes may be lost.</p>
-        <button type="button" id="idle-stay" class="text-xs font-bold bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg">Stay logged in</button>
+        <button type="button" id="idle-stay" class="text-xs font-bold bg-paper/20 hover:bg-paper/30 px-3 py-1.5 rounded-lg">Stay logged in</button>
     </div>
     <script src="{% static 'js/nexus-session.js' %}" defer></script>
     {% endif %}

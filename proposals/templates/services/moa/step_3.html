@@ -2,14 +2,14 @@
 {% block content %}
 <div class="nx-page py-8">
   <div class="flex flex-col gap-2 mb-6">
-    <p class="text-sm text-slate-500">MOA Wizard</p>
-    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 nx-page-title">{{ proposal.title|default:"MOA Draft" }}</h1>
-    <p class="text-sm text-slate-600 nx-page-description">Step {{ step }} of {{ total_steps }}: Scope and Terms</p>
+    <p class="text-sm text-muted">MOA Wizard</p>
+    <h1 class="text-2xl sm:text-3xl font-bold text-ink nx-page-title">{{ proposal.title|default:"MOA Draft" }}</h1>
+    <p class="text-sm text-body nx-page-description">Step {{ step }} of {{ total_steps }}: Scope and Terms</p>
   </div>
 
   <div class="mb-6">
-    <div class="w-full rounded-full bg-slate-200 h-3 overflow-hidden">
-      <div class="h-3 rounded-full bg-emerald-600" style="width: {{ progress }}%"></div>
+    <div class="w-full rounded-full bg-surface-3 h-3 overflow-hidden">
+      <div class="h-3 rounded-full bg-ok" style="width: {{ progress }}%"></div>
     </div>
   </div>
 
@@ -18,10 +18,10 @@
       {% for s in wizard_steps %}
         <a href="{% url 'proposal_moa_step' proposal.id s.no %}"
            class="group flex flex-col rounded-2xl border px-4 py-3 text-left transition
-             {% if s.state == 'current' %}border-emerald-600 bg-emerald-50 text-emerald-900{% elif s.state == 'completed' %}border-slate-200 bg-slate-50 text-slate-700{% else %}border-transparent bg-white text-slate-500 hover:border-slate-200 hover:bg-slate-50{% endif %}">
+             {% if s.state == 'current' %}border-ok bg-ok-wash text-ok-deep{% elif s.state == 'completed' %}border-line-soft bg-surface-1 text-heading{% else %}border-transparent bg-paper text-muted hover:border-line-soft hover:bg-surface-1{% endif %}">
           <p class="text-[11px] font-semibold">Step {{ s.no }}</p>
           <p class="mt-2 text-sm font-semibold">{{ s.title }}</p>
-          <p class="mt-1 text-xs leading-5 text-slate-500">{{ s.desc }}</p>
+          <p class="mt-1 text-xs leading-5 text-muted">{{ s.desc }}</p>
         </a>
       {% endfor %}
     </div>
@@ -30,17 +30,17 @@
   <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
     <aside class="lg:col-span-1 space-y-4">
       <div class="p-5 nx-panel">
-        <h2 class="text-base font-semibold text-slate-900">What to place here</h2>
-        <div class="mt-3 space-y-3 text-sm text-slate-600">
+        <h2 class="text-base font-semibold text-ink">What to place here</h2>
+        <div class="mt-3 space-y-3 text-sm text-body">
           {% for item in step_help %}
-            <div class="rounded-xl bg-slate-50 px-4 py-3">{{ item }}</div>
+            <div class="rounded-xl bg-surface-1 px-4 py-3">{{ item }}</div>
           {% endfor %}
         </div>
       </div>
 
-      <div class="rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
-        <h3 class="text-sm font-semibold text-emerald-900">Be specific</h3>
-        <p class="mt-2 text-sm text-emerald-800">
+      <div class="rounded-2xl border border-ok-line bg-ok-wash p-5">
+        <h3 class="text-sm font-semibold text-ok-deep">Be specific</h3>
+        <p class="mt-2 text-sm text-ok-deep">
           This is where the contract becomes operational. Write clear responsibilities and concrete deliverables.
         </p>
       </div>
@@ -51,37 +51,37 @@
         {% csrf_token %}
 
         {% if form.non_field_errors %}
-          <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <div class="rounded-2xl border border-err-line bg-err-wash p-4 text-sm text-err">
             {{ form.non_field_errors }}
           </div>
         {% endif %}
 
         <div>
-          <label class="block text-sm font-medium text-slate-700">{{ form.obligations.label }}</label>
+          <label class="block text-sm font-medium text-heading">{{ form.obligations.label }}</label>
           {{ form.obligations }}
-          {% if form.obligations.errors %}<p class="mt-1 text-sm text-red-600">{{ form.obligations.errors|striptags }}</p>{% endif %}
-          {% if form.obligations.help_text %}<p class="mt-1 text-xs text-slate-500">{{ form.obligations.help_text }}</p>{% endif %}
+          {% if form.obligations.errors %}<p class="mt-1 text-sm text-err">{{ form.obligations.errors|striptags }}</p>{% endif %}
+          {% if form.obligations.help_text %}<p class="mt-1 text-xs text-muted">{{ form.obligations.help_text }}</p>{% endif %}
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700">{{ form.deliverables.label }}</label>
+          <label class="block text-sm font-medium text-heading">{{ form.deliverables.label }}</label>
           {{ form.deliverables }}
-          {% if form.deliverables.errors %}<p class="mt-1 text-sm text-red-600">{{ form.deliverables.errors|striptags }}</p>{% endif %}
-          {% if form.deliverables.help_text %}<p class="mt-1 text-xs text-slate-500">{{ form.deliverables.help_text }}</p>{% endif %}
+          {% if form.deliverables.errors %}<p class="mt-1 text-sm text-err">{{ form.deliverables.errors|striptags }}</p>{% endif %}
+          {% if form.deliverables.help_text %}<p class="mt-1 text-xs text-muted">{{ form.deliverables.help_text }}</p>{% endif %}
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700">{{ form.confidentiality.label }}</label>
+          <label class="block text-sm font-medium text-heading">{{ form.confidentiality.label }}</label>
           {{ form.confidentiality }}
-          {% if form.confidentiality.errors %}<p class="mt-1 text-sm text-red-600">{{ form.confidentiality.errors|striptags }}</p>{% endif %}
-          {% if form.confidentiality.help_text %}<p class="mt-1 text-xs text-slate-500">{{ form.confidentiality.help_text }}</p>{% endif %}
+          {% if form.confidentiality.errors %}<p class="mt-1 text-sm text-err">{{ form.confidentiality.errors|striptags }}</p>{% endif %}
+          {% if form.confidentiality.help_text %}<p class="mt-1 text-xs text-muted">{{ form.confidentiality.help_text }}</p>{% endif %}
         </div>
 
-        <div class="flex items-center justify-between pt-4 border-t border-slate-200">
-          <a href="{% url 'proposal_moa_step' proposal.id 2 %}" class="inline-flex items-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 nx-btn nx-btn--secondary">
+        <div class="flex items-center justify-between pt-4 border-t border-line-soft">
+          <a href="{% url 'proposal_moa_step' proposal.id 2 %}" class="inline-flex items-center rounded-2xl border border-line px-5 py-3 text-sm font-medium text-heading hover:bg-surface-1 nx-btn nx-btn--secondary">
             Back
           </a>
-          <button type="submit" class="inline-flex items-center rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 nx-btn nx-btn--context">
+          <button type="submit" class="inline-flex items-center rounded-2xl bg-ok px-5 py-3 text-sm font-semibold text-ink-inverse shadow-sm hover:bg-ok-deep nx-btn nx-btn--context">
             Save and continue
           </button>
         </div>

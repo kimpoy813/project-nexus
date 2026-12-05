@@ -22,18 +22,18 @@ Context: section, data.filter_options, data.columns, data.stats
             <div class="flex flex-wrap items-center gap-2">
                 <h3 class="text-xs font-semibold text-primary">Filters</h3>
                 <span class="rounded-full px-2.5 py-0.5 text-xs font-medium"
-                      :class="hasActiveFilters() ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-500'"
+                      :class="hasActiveFilters() ? 'bg-primary/10 text-primary' : 'bg-surface-2 text-muted'"
                       x-text="hasActiveFilters() ? (activeFilterCount() + ' active') : 'no filters applied'">no filters applied</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <!-- Cards / Table toggle -->
-                <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5" role="group" aria-label="Directory view mode">
+                <div class="inline-flex rounded-lg border border-line-soft bg-surface-1 p-0.5" role="group" aria-label="Directory view mode">
                     <button type="button"
                             @click="viewMode = 'cards'"
                             :aria-pressed="(viewMode === 'cards').toString()"
                             class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
-                            :class="viewMode === 'cards' ? 'bg-white text-primary shadow-sm' : 'text-gray-600 hover:text-gray-900'">
+                            :class="viewMode === 'cards' ? 'bg-paper text-primary shadow-sm' : 'text-body hover:text-ink'">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h3a2 2 0 012 2v3a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm9 0a2 2 0 012-2h3a2 2 0 012 2v3a2 2 0 01-2 2h-3a2 2 0 01-2-2V6zM4 15a2 2 0 012-2h3a2 2 0 012 2v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3zm9 0a2 2 0 012-2h3a2 2 0 012 2v3a2 2 0 01-2 2h-3a2 2 0 01-2-2v-3z" />
                         </svg>
@@ -43,7 +43,7 @@ Context: section, data.filter_options, data.columns, data.stats
                             @click="viewMode = 'table'"
                             :aria-pressed="(viewMode === 'table').toString()"
                             class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition"
-                            :class="viewMode === 'table' ? 'bg-white text-primary shadow-sm' : 'text-gray-600 hover:text-gray-900'">
+                            :class="viewMode === 'table' ? 'bg-paper text-primary shadow-sm' : 'text-body hover:text-ink'">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M9 4v16m-4 0h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
@@ -52,21 +52,21 @@ Context: section, data.filter_options, data.columns, data.stats
                 </div>
 
                 <button type="button" @click="printReport()"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 nx-btn nx-btn--secondary nx-btn--compact">
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-heading transition hover:bg-surface-1 nx-btn nx-btn--secondary nx-btn--compact">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12 0h12v2H6v-2z" />
                     </svg>
                     Print / PDF
                 </button>
                 <button type="button" @click="downloadCsv()"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 nx-btn nx-btn--secondary nx-btn--compact">
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-heading transition hover:bg-surface-1 nx-btn nx-btn--secondary nx-btn--compact">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
                     </svg>
                     CSV
                 </button>
                 <button type="button" @click="reset()"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 nx-btn nx-btn--secondary nx-btn--compact">
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-heading transition hover:bg-surface-1 nx-btn nx-btn--secondary nx-btn--compact">
                     Reset
                 </button>
             </div>
@@ -76,7 +76,7 @@ Context: section, data.filter_options, data.columns, data.stats
         <div class="mt-4">
             <label for="program-search-{{ section.id|default:'preview' }}" class="sr-only">Search extension programs</label>
             <div class="relative flex items-center">
-                <svg xmlns="http://www.w3.org/2000/svg" class="pointer-events-none absolute left-3.5 h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" class="pointer-events-none absolute left-3.5 h-4 w-4 text-subtle" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 <input id="program-search-{{ section.id|default:'preview' }}"
@@ -86,20 +86,20 @@ Context: section, data.filter_options, data.columns, data.stats
                        x-model="query"
                        @input.debounce.150ms="apply()"
                        placeholder="Search programs…"
-                       class="nx-filter-search w-full rounded-xl border border-gray-300 bg-white py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                       class="nx-filter-search w-full rounded-xl border border-line bg-paper py-2.5 text-sm text-ink placeholder:text-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 <button type="button"
                         x-show="query.length > 0"
                         x-cloak
                         @click="query = ''; apply()"
                         aria-label="Clear search"
-                        class="absolute right-2.5 rounded-md p-1 text-xs font-semibold text-gray-400 transition hover:bg-gray-100 hover:text-gray-700">✕</button>
+                        class="absolute right-2.5 rounded-md p-1 text-xs font-semibold text-subtle transition hover:bg-surface-2 hover:text-heading">✕</button>
             </div>
         </div>
 
         <!-- Filter by: 5 multi-select facet dropdowns -->
-        <div class="mt-4 border-t border-gray-100 pt-4">
+        <div class="mt-4 border-t border-line-soft pt-4">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="mr-1 text-xs font-semibold text-gray-500">Filter by</span>
+                <span class="mr-1 text-xs font-semibold text-muted">Filter by</span>
 
                 <!-- 1. Campuses -->
                 <div class="relative"
@@ -110,14 +110,14 @@ Context: section, data.filter_options, data.columns, data.stats
                             @click="toggleMenu('campuses', $event)"
                             :aria-expanded="(openMenu === 'campuses').toString()"
                             class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition"
-                            :class="facetCount('campuses') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                            :class="facetCount('campuses') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-line bg-paper text-heading hover:bg-surface-1'">
                         <span x-text="facetButtonLabel('campuses', 'Campuses')">Campuses: All</span>
                         <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
-                              :class="facetCount('campuses') > 0 ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500'"
+                              :class="facetCount('campuses') > 0 ? 'bg-primary text-ink-inverse' : 'bg-surface-2 text-muted'"
                               x-text="facetCount('campuses')">0</span>
                         <svg xmlns="http://www.w3.org/2000/svg"
                              class="h-3.5 w-3.5 transition-transform duration-150"
-                             :class="openMenu === 'campuses' ? 'rotate-180 text-primary' : 'text-gray-400'"
+                             :class="openMenu === 'campuses' ? 'rotate-180 text-primary' : 'text-subtle'"
                              fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -126,23 +126,23 @@ Context: section, data.filter_options, data.columns, data.stats
                     <div x-show="openMenu === 'campuses'" x-cloak
                          x-transition.opacity.duration.120ms
                          :class="menuAlign === 'right' ? 'right-0' : 'left-0'"
-                         class="absolute top-full z-40 mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
-                        <div class="mb-2 flex items-center justify-between border-b border-gray-100 pb-2 text-xs">
+                         class="absolute top-full z-40 mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line-soft bg-paper p-3 shadow-lg">
+                        <div class="mb-2 flex items-center justify-between border-b border-line-soft pb-2 text-xs">
                             <button type="button" @click="selectAllFacet('campuses')" class="font-semibold text-primary hover:underline">Select all</button>
-                            <button type="button" @click="clearFacet('campuses')" class="font-medium text-gray-500 hover:text-gray-800 hover:underline">Clear</button>
+                            <button type="button" @click="clearFacet('campuses')" class="font-medium text-muted hover:text-body-strong hover:underline">Clear</button>
                         </div>
                         <ul class="max-h-60 space-y-1 overflow-y-auto">
                             {% for option in data.filter_options.campuses %}
                             <li>
-                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-gray-50">
-                                    <span class="flex items-center gap-2 text-gray-700">
+                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-surface-1">
+                                    <span class="flex items-center gap-2 text-heading">
                                         <input type="checkbox"
                                                :checked="isSelected('campuses', '{{ option.key|escapejs }}')"
                                                @change="toggleFilter('campuses', '{{ option.key|escapejs }}')"
-                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-gray-300 text-primary focus:ring-primary/30">
+                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-line text-primary focus:ring-primary/30">
                                         <span>{{ option.label }}</span>
                                     </span>
-                                    <span class="tabular-nums text-gray-400" x-text="campusStat('{{ option.key|escapejs }}').count">{{ option.count }}</span>
+                                    <span class="tabular-nums text-subtle" x-text="campusStat('{{ option.key|escapejs }}').count">{{ option.count }}</span>
                                 </label>
                             </li>
                             {% endfor %}
@@ -159,14 +159,14 @@ Context: section, data.filter_options, data.columns, data.stats
                             @click="toggleMenu('years', $event)"
                             :aria-expanded="(openMenu === 'years').toString()"
                             class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition"
-                            :class="facetCount('years') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                            :class="facetCount('years') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-line bg-paper text-heading hover:bg-surface-1'">
                         <span x-text="facetButtonLabel('years', 'Years')">Years: All</span>
                         <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
-                              :class="facetCount('years') > 0 ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500'"
+                              :class="facetCount('years') > 0 ? 'bg-primary text-ink-inverse' : 'bg-surface-2 text-muted'"
                               x-text="facetCount('years')">0</span>
                         <svg xmlns="http://www.w3.org/2000/svg"
                              class="h-3.5 w-3.5 transition-transform duration-150"
-                             :class="openMenu === 'years' ? 'rotate-180 text-primary' : 'text-gray-400'"
+                             :class="openMenu === 'years' ? 'rotate-180 text-primary' : 'text-subtle'"
                              fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -175,23 +175,23 @@ Context: section, data.filter_options, data.columns, data.stats
                     <div x-show="openMenu === 'years'" x-cloak
                          x-transition.opacity.duration.120ms
                          :class="menuAlign === 'right' ? 'right-0' : 'left-0'"
-                         class="absolute top-full z-40 mt-2 w-56 max-w-[calc(100vw-2.5rem)] rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
-                        <div class="mb-2 flex items-center justify-between border-b border-gray-100 pb-2 text-xs">
+                         class="absolute top-full z-40 mt-2 w-56 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line-soft bg-paper p-3 shadow-lg">
+                        <div class="mb-2 flex items-center justify-between border-b border-line-soft pb-2 text-xs">
                             <button type="button" @click="selectAllFacet('years')" class="font-semibold text-primary hover:underline">Select all</button>
-                            <button type="button" @click="clearFacet('years')" class="font-medium text-gray-500 hover:text-gray-800 hover:underline">Clear</button>
+                            <button type="button" @click="clearFacet('years')" class="font-medium text-muted hover:text-body-strong hover:underline">Clear</button>
                         </div>
                         <ul class="max-h-60 space-y-1 overflow-y-auto">
                             {% for option in data.filter_options.years %}
                             <li>
-                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-gray-50">
-                                    <span class="flex items-center gap-2 text-gray-700">
+                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-surface-1">
+                                    <span class="flex items-center gap-2 text-heading">
                                         <input type="checkbox"
                                                :checked="isSelected('years', '{{ option.value|escapejs }}')"
                                                @change="toggleFilter('years', '{{ option.value|escapejs }}')"
-                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-gray-300 text-primary focus:ring-primary/30">
+                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-line text-primary focus:ring-primary/30">
                                         <span>{{ option.label }}</span>
                                     </span>
-                                    <span class="tabular-nums text-gray-400" x-text="yearStat('{{ option.value|escapejs }}').count">{{ option.count }}</span>
+                                    <span class="tabular-nums text-subtle" x-text="yearStat('{{ option.value|escapejs }}').count">{{ option.count }}</span>
                                 </label>
                             </li>
                             {% endfor %}
@@ -208,14 +208,14 @@ Context: section, data.filter_options, data.columns, data.stats
                             @click="toggleMenu('types', $event)"
                             :aria-expanded="(openMenu === 'types').toString()"
                             class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition"
-                            :class="facetCount('types') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                            :class="facetCount('types') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-line bg-paper text-heading hover:bg-surface-1'">
                         <span x-text="facetButtonLabel('types', 'Extension types')">Extension types: All</span>
                         <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
-                              :class="facetCount('types') > 0 ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500'"
+                              :class="facetCount('types') > 0 ? 'bg-primary text-ink-inverse' : 'bg-surface-2 text-muted'"
                               x-text="facetCount('types')">0</span>
                         <svg xmlns="http://www.w3.org/2000/svg"
                              class="h-3.5 w-3.5 transition-transform duration-150"
-                             :class="openMenu === 'types' ? 'rotate-180 text-primary' : 'text-gray-400'"
+                             :class="openMenu === 'types' ? 'rotate-180 text-primary' : 'text-subtle'"
                              fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -224,23 +224,23 @@ Context: section, data.filter_options, data.columns, data.stats
                     <div x-show="openMenu === 'types'" x-cloak
                          x-transition.opacity.duration.120ms
                          :class="menuAlign === 'right' ? 'right-0' : 'left-0'"
-                         class="absolute top-full z-40 mt-2 w-60 max-w-[calc(100vw-2.5rem)] rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
-                        <div class="mb-2 flex items-center justify-between border-b border-gray-100 pb-2 text-xs">
+                         class="absolute top-full z-40 mt-2 w-60 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line-soft bg-paper p-3 shadow-lg">
+                        <div class="mb-2 flex items-center justify-between border-b border-line-soft pb-2 text-xs">
                             <button type="button" @click="selectAllFacet('types')" class="font-semibold text-primary hover:underline">Select all</button>
-                            <button type="button" @click="clearFacet('types')" class="font-medium text-gray-500 hover:text-gray-800 hover:underline">Clear</button>
+                            <button type="button" @click="clearFacet('types')" class="font-medium text-muted hover:text-body-strong hover:underline">Clear</button>
                         </div>
                         <ul class="space-y-1">
                             {% for option in data.filter_options.extension_types %}
                             <li>
-                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-gray-50">
-                                    <span class="flex items-center gap-2 text-gray-700">
+                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-surface-1">
+                                    <span class="flex items-center gap-2 text-heading">
                                         <input type="checkbox"
                                                :checked="isSelected('types', '{{ option.value|escapejs }}')"
                                                @change="toggleFilter('types', '{{ option.value|escapejs }}')"
-                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-gray-300 text-primary focus:ring-primary/30">
+                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-line text-primary focus:ring-primary/30">
                                         <span>{{ option.short_label }}</span>
                                     </span>
-                                    <span class="tabular-nums text-gray-400" x-text="donutStat('extensionTypes', '{{ option.value|escapejs }}').count">{{ option.count }}</span>
+                                    <span class="tabular-nums text-subtle" x-text="donutStat('extensionTypes', '{{ option.value|escapejs }}').count">{{ option.count }}</span>
                                 </label>
                             </li>
                             {% endfor %}
@@ -257,14 +257,14 @@ Context: section, data.filter_options, data.columns, data.stats
                             @click="toggleMenu('bases', $event)"
                             :aria-expanded="(openMenu === 'bases').toString()"
                             class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition"
-                            :class="facetCount('bases') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                            :class="facetCount('bases') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-line bg-paper text-heading hover:bg-surface-1'">
                         <span x-text="facetButtonLabel('bases', 'Research bases')">Research bases: All</span>
                         <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
-                              :class="facetCount('bases') > 0 ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500'"
+                              :class="facetCount('bases') > 0 ? 'bg-primary text-ink-inverse' : 'bg-surface-2 text-muted'"
                               x-text="facetCount('bases')">0</span>
                         <svg xmlns="http://www.w3.org/2000/svg"
                              class="h-3.5 w-3.5 transition-transform duration-150"
-                             :class="openMenu === 'bases' ? 'rotate-180 text-primary' : 'text-gray-400'"
+                             :class="openMenu === 'bases' ? 'rotate-180 text-primary' : 'text-subtle'"
                              fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -273,23 +273,23 @@ Context: section, data.filter_options, data.columns, data.stats
                     <div x-show="openMenu === 'bases'" x-cloak
                          x-transition.opacity.duration.120ms
                          :class="menuAlign === 'right' ? 'right-0' : 'left-0'"
-                         class="absolute top-full z-40 mt-2 w-60 max-w-[calc(100vw-2.5rem)] rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
-                        <div class="mb-2 flex items-center justify-between border-b border-gray-100 pb-2 text-xs">
+                         class="absolute top-full z-40 mt-2 w-60 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line-soft bg-paper p-3 shadow-lg">
+                        <div class="mb-2 flex items-center justify-between border-b border-line-soft pb-2 text-xs">
                             <button type="button" @click="selectAllFacet('bases')" class="font-semibold text-primary hover:underline">Select all</button>
-                            <button type="button" @click="clearFacet('bases')" class="font-medium text-gray-500 hover:text-gray-800 hover:underline">Clear</button>
+                            <button type="button" @click="clearFacet('bases')" class="font-medium text-muted hover:text-body-strong hover:underline">Clear</button>
                         </div>
                         <ul class="space-y-1">
                             {% for option in data.filter_options.research_bases %}
                             <li>
-                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-gray-50">
-                                    <span class="flex items-center gap-2 text-gray-700">
+                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-surface-1">
+                                    <span class="flex items-center gap-2 text-heading">
                                         <input type="checkbox"
                                                :checked="isSelected('bases', '{{ option.value|escapejs }}')"
                                                @change="toggleFilter('bases', '{{ option.value|escapejs }}')"
-                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-gray-300 text-primary focus:ring-primary/30">
+                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-line text-primary focus:ring-primary/30">
                                         <span>{{ option.short_label }}</span>
                                     </span>
-                                    <span class="tabular-nums text-gray-400" x-text="donutStat('researchBases', '{{ option.value|escapejs }}').count">{{ option.count }}</span>
+                                    <span class="tabular-nums text-subtle" x-text="donutStat('researchBases', '{{ option.value|escapejs }}').count">{{ option.count }}</span>
                                 </label>
                             </li>
                             {% endfor %}
@@ -306,14 +306,14 @@ Context: section, data.filter_options, data.columns, data.stats
                             @click="toggleMenu('proponents', $event)"
                             :aria-expanded="(openMenu === 'proponents').toString()"
                             class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition"
-                            :class="facetCount('proponents') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                            :class="facetCount('proponents') > 0 ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-line bg-paper text-heading hover:bg-surface-1'">
                         <span x-text="facetButtonLabel('proponents', 'Proponents')">Proponents: All</span>
                         <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
-                              :class="facetCount('proponents') > 0 ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500'"
+                              :class="facetCount('proponents') > 0 ? 'bg-primary text-ink-inverse' : 'bg-surface-2 text-muted'"
                               x-text="facetCount('proponents')">0</span>
                         <svg xmlns="http://www.w3.org/2000/svg"
                              class="h-3.5 w-3.5 transition-transform duration-150"
-                             :class="openMenu === 'proponents' ? 'rotate-180 text-primary' : 'text-gray-400'"
+                             :class="openMenu === 'proponents' ? 'rotate-180 text-primary' : 'text-subtle'"
                              fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -322,23 +322,23 @@ Context: section, data.filter_options, data.columns, data.stats
                     <div x-show="openMenu === 'proponents'" x-cloak
                          x-transition.opacity.duration.120ms
                          :class="menuAlign === 'right' ? 'right-0' : 'left-0'"
-                         class="absolute top-full z-40 mt-2 w-56 max-w-[calc(100vw-2.5rem)] rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
-                        <div class="mb-2 flex items-center justify-between border-b border-gray-100 pb-2 text-xs">
+                         class="absolute top-full z-40 mt-2 w-56 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line-soft bg-paper p-3 shadow-lg">
+                        <div class="mb-2 flex items-center justify-between border-b border-line-soft pb-2 text-xs">
                             <button type="button" @click="selectAllFacet('proponents')" class="font-semibold text-primary hover:underline">Select all</button>
-                            <button type="button" @click="clearFacet('proponents')" class="font-medium text-gray-500 hover:text-gray-800 hover:underline">Clear</button>
+                            <button type="button" @click="clearFacet('proponents')" class="font-medium text-muted hover:text-body-strong hover:underline">Clear</button>
                         </div>
                         <ul class="space-y-1">
                             {% for option in data.filter_options.proponents %}
                             <li>
-                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-gray-50">
-                                    <span class="flex items-center gap-2 text-gray-700">
+                                <label class="flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-surface-1">
+                                    <span class="flex items-center gap-2 text-heading">
                                         <input type="checkbox"
                                                :checked="isSelected('proponents', '{{ option.value|escapejs }}')"
                                                @change="toggleFilter('proponents', '{{ option.value|escapejs }}')"
-                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-gray-300 text-primary focus:ring-primary/30">
+                                               class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-line text-primary focus:ring-primary/30">
                                         <span>{{ option.short_label }}</span>
                                     </span>
-                                    <span class="tabular-nums text-gray-400" x-text="donutStat('proponents', '{{ option.value|escapejs }}').count">{{ option.count }}</span>
+                                    <span class="tabular-nums text-subtle" x-text="donutStat('proponents', '{{ option.value|escapejs }}').count">{{ option.count }}</span>
                                 </label>
                             </li>
                             {% endfor %}
@@ -349,8 +349,8 @@ Context: section, data.filter_options, data.columns, data.stats
         </div>
 
         <!-- Refine: Columns picker + Documents filter + Sort selector -->
-        <div class="mt-4 flex flex-wrap items-center gap-2.5 border-t border-gray-100 pt-4">
-            <span class="mr-1 text-xs font-semibold text-gray-500">Refine</span>
+        <div class="mt-4 flex flex-wrap items-center gap-2.5 border-t border-line-soft pt-4">
+            <span class="mr-1 text-xs font-semibold text-muted">Refine</span>
 
             <!-- Columns popover -->
             <div class="relative"
@@ -360,13 +360,13 @@ Context: section, data.filter_options, data.columns, data.stats
                         id="program-columns-{{ section.id|default:'preview' }}"
                         @click="toggleMenu('columns', $event)"
                         :aria-expanded="(openMenu === 'columns').toString()"
-                        class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+                        class="inline-flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-medium text-heading transition hover:bg-surface-1">
                     <span x-text="columnSummaryLabel()">Columns: Default</span>
-                    <span class="rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-gray-600"
+                    <span class="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-body"
                           x-text="selectedColumns.length">11</span>
                     <svg xmlns="http://www.w3.org/2000/svg"
                          class="h-3.5 w-3.5 transition-transform duration-150"
-                         :class="openMenu === 'columns' ? 'rotate-180 text-primary' : 'text-gray-400'"
+                         :class="openMenu === 'columns' ? 'rotate-180 text-primary' : 'text-subtle'"
                          fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -375,27 +375,27 @@ Context: section, data.filter_options, data.columns, data.stats
                 <div x-show="openMenu === 'columns'" x-cloak
                      x-transition.opacity.duration.120ms
                      :class="menuAlign === 'right' ? 'right-0' : 'left-0'"
-                     class="absolute top-full z-40 mt-2 w-80 max-w-[calc(100vw-2.5rem)] rounded-xl border border-gray-200 bg-white p-4 shadow-lg">
+                     class="absolute top-full z-40 mt-2 w-80 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line-soft bg-paper p-4 shadow-lg">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button type="button" @click="setColumnPreset('minimal')"
-                                class="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Minimal</button>
+                                class="rounded-md border border-line-soft px-2.5 py-1 text-xs font-semibold text-heading hover:bg-surface-1">Minimal</button>
                         <button type="button" @click="setColumnPreset('default')"
-                                class="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Default</button>
+                                class="rounded-md border border-line-soft px-2.5 py-1 text-xs font-semibold text-heading hover:bg-surface-1">Default</button>
                         <button type="button" @click="setColumnPreset('all')"
-                                class="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">All {{ data.columns|length }}</button>
+                                class="rounded-md border border-line-soft px-2.5 py-1 text-xs font-semibold text-heading hover:bg-surface-1">All {{ data.columns|length }}</button>
                     </div>
-                    <p class="mt-2 text-[11px] leading-relaxed text-gray-500">
+                    <p class="mt-2 text-[11px] leading-relaxed text-muted">
                         Selected fields appear in the Table view, the Print/PDF report, and the CSV export. At least one field is required.
                     </p>
-                    <ul class="mt-3 grid max-h-64 grid-cols-1 gap-1 overflow-y-auto border-t border-gray-100 pt-2">
+                    <ul class="mt-3 grid max-h-64 grid-cols-1 gap-1 overflow-y-auto border-t border-line-soft pt-2">
                         {% for col in data.columns %}
                         <li>
-                            <label class="flex cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1 text-xs text-gray-700 hover:bg-gray-50">
+                            <label class="flex cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-1 text-xs text-heading hover:bg-surface-1">
                                 <input type="checkbox"
                                        :checked="hasColumn('{{ col.key|escapejs }}')"
                                        :disabled="hasColumn('{{ col.key|escapejs }}') && selectedColumns.length <= 1"
                                        @change="toggleColumn('{{ col.key|escapejs }}')"
-                                       class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-gray-300 text-primary focus:ring-primary/30">
+                                       class="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-line text-primary focus:ring-primary/30">
                                 <span>{{ col.label }}</span>
                             </label>
                         </li>
@@ -413,11 +413,11 @@ Context: section, data.filter_options, data.columns, data.stats
                         @click="toggleMenu('documents', $event)"
                         :aria-expanded="(openMenu === 'documents').toString()"
                         class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition"
-                        :class="documents !== '' ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                        :class="documents !== '' ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-line bg-paper text-heading hover:bg-surface-1'">
                     <span x-text="documentsLabel()">Documents: all</span>
                     <svg xmlns="http://www.w3.org/2000/svg"
                          class="h-3.5 w-3.5 transition-transform duration-150"
-                         :class="openMenu === 'documents' ? 'rotate-180 text-primary' : 'text-gray-400'"
+                         :class="openMenu === 'documents' ? 'rotate-180 text-primary' : 'text-subtle'"
                          fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -426,12 +426,12 @@ Context: section, data.filter_options, data.columns, data.stats
                 <div x-show="openMenu === 'documents'" x-cloak
                      x-transition.opacity.duration.120ms
                      :class="menuAlign === 'right' ? 'right-0' : 'left-0'"
-                     class="absolute top-full z-40 mt-2 w-52 max-w-[calc(100vw-2.5rem)] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg"
+                     class="absolute top-full z-40 mt-2 w-52 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line-soft bg-paper p-1.5 shadow-lg"
                      role="menu" aria-label="Filter by linked document">
                     <button type="button" role="menuitemradio" :aria-checked="(documents === '').toString()"
                             @click="setDocuments('')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="documents === '' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="documents === '' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>Documents: all</span>
                         <svg x-show="documents === ''" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -440,7 +440,7 @@ Context: section, data.filter_options, data.columns, data.stats
                     <button type="button" role="menuitemradio" :aria-checked="(documents === 'with').toString()"
                             @click="setDocuments('with')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="documents === 'with' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="documents === 'with' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>With linked document</span>
                         <svg x-show="documents === 'with'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -449,7 +449,7 @@ Context: section, data.filter_options, data.columns, data.stats
                     <button type="button" role="menuitemradio" :aria-checked="(documents === 'without').toString()"
                             @click="setDocuments('without')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="documents === 'without' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="documents === 'without' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>No document</span>
                         <svg x-show="documents === 'without'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -467,11 +467,11 @@ Context: section, data.filter_options, data.columns, data.stats
                         @click="toggleMenu('sort', $event)"
                         :aria-expanded="(openMenu === 'sort').toString()"
                         class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition"
-                        :class="sort !== 'newest' ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'">
+                        :class="sort !== 'newest' ? 'border-primary/40 bg-primary/5 text-primary font-semibold' : 'border-line bg-paper text-heading hover:bg-surface-1'">
                     <span x-text="sortLabel()">Sort: newest first</span>
                     <svg xmlns="http://www.w3.org/2000/svg"
                          class="h-3.5 w-3.5 transition-transform duration-150"
-                         :class="openMenu === 'sort' ? 'rotate-180 text-primary' : 'text-gray-400'"
+                         :class="openMenu === 'sort' ? 'rotate-180 text-primary' : 'text-subtle'"
                          fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -480,12 +480,12 @@ Context: section, data.filter_options, data.columns, data.stats
                 <div x-show="openMenu === 'sort'" x-cloak
                      x-transition.opacity.duration.120ms
                      :class="menuAlign === 'right' ? 'right-0' : 'left-0'"
-                     class="absolute top-full z-40 mt-2 w-56 max-w-[calc(100vw-2.5rem)] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg"
+                     class="absolute top-full z-40 mt-2 w-56 max-w-[calc(100vw-2.5rem)] rounded-xl border border-line-soft bg-paper p-1.5 shadow-lg"
                      role="menu" aria-label="Sort programs">
                     <button type="button" role="menuitemradio" :aria-checked="(sort === 'newest').toString()"
                             @click="setSort('newest')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="sort === 'newest' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="sort === 'newest' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>Sort: newest first</span>
                         <svg x-show="sort === 'newest'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -494,7 +494,7 @@ Context: section, data.filter_options, data.columns, data.stats
                     <button type="button" role="menuitemradio" :aria-checked="(sort === 'oldest').toString()"
                             @click="setSort('oldest')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="sort === 'oldest' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="sort === 'oldest' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>Sort: oldest first</span>
                         <svg x-show="sort === 'oldest'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -503,7 +503,7 @@ Context: section, data.filter_options, data.columns, data.stats
                     <button type="button" role="menuitemradio" :aria-checked="(sort === 'title').toString()"
                             @click="setSort('title')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="sort === 'title' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="sort === 'title' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>Sort: title A to Z</span>
                         <svg x-show="sort === 'title'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -512,7 +512,7 @@ Context: section, data.filter_options, data.columns, data.stats
                     <button type="button" role="menuitemradio" :aria-checked="(sort === 'beneficiaries').toString()"
                             @click="setSort('beneficiaries')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="sort === 'beneficiaries' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="sort === 'beneficiaries' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>Sort: most beneficiaries</span>
                         <svg x-show="sort === 'beneficiaries'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -521,7 +521,7 @@ Context: section, data.filter_options, data.columns, data.stats
                     <button type="button" role="menuitemradio" :aria-checked="(sort === 'students').toString()"
                             @click="setSort('students')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="sort === 'students' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="sort === 'students' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>Sort: most students</span>
                         <svg x-show="sort === 'students'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -530,7 +530,7 @@ Context: section, data.filter_options, data.columns, data.stats
                     <button type="button" role="menuitemradio" :aria-checked="(sort === 'campus').toString()"
                             @click="setSort('campus')"
                             class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
-                            :class="sort === 'campus' ? 'bg-primary/5 font-semibold text-primary' : 'text-gray-700 hover:bg-gray-50'">
+                            :class="sort === 'campus' ? 'bg-primary/5 font-semibold text-primary' : 'text-heading hover:bg-surface-1'">
                         <span>Sort: campus A to Z</span>
                         <svg x-show="sort === 'campus'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
@@ -541,7 +541,7 @@ Context: section, data.filter_options, data.columns, data.stats
         </div>
 
         <!-- Active filter chips -->
-        <div x-show="hasActiveFilters()" x-cloak class="mt-4 flex flex-wrap items-center gap-1.5 border-t border-gray-100 pt-3">
+        <div x-show="hasActiveFilters()" x-cloak class="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line-soft pt-3">
             <template x-for="chip in activeFilterChips()" :key="chip.id">
                 <button type="button"
                         @click="removeChip(chip)"
@@ -550,7 +550,7 @@ Context: section, data.filter_options, data.columns, data.stats
                     <span aria-hidden="true" class="font-bold">×</span>
                 </button>
             </template>
-            <button type="button" @click="reset()" class="ml-1 text-xs font-semibold text-gray-500 hover:text-gray-900 hover:underline">
+            <button type="button" @click="reset()" class="ml-1 text-xs font-semibold text-muted hover:text-ink hover:underline">
                 Clear all
             </button>
         </div>

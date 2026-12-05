@@ -7,11 +7,11 @@
 
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between nx-page-header">
         <div>
-            <a href="{% url 'page_content_edit' 'home' %}" class="text-xs font-medium text-slate-500 hover:text-primary">
+            <a href="{% url 'page_content_edit' 'home' %}" class="text-xs font-medium text-muted hover:text-primary">
                 ← Back to Home page editor
             </a>
             <h1 class="mt-1 text-xl font-semibold text-primary nx-page-title">Extension Thrust Cards</h1>
-            <p class="mt-0.5 text-sm text-slate-500 nx-page-description">
+            <p class="mt-0.5 text-sm text-muted nx-page-description">
                 Cards displayed in the Extension Thrust section on the Home page.
             </p>
         </div>
@@ -22,15 +22,15 @@
     </div>
 
     <div class="hs-card mb-6 nx-panel">
-        <p id="thrust-order-status" class="pc-status border-b border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+        <p id="thrust-order-status" class="pc-status border-b border-line-soft px-4 py-2.5 text-xs text-muted">
             Drag a card by its handle to reorder. The order applies to every page that publishes the Thrust block.
         </p>
-        <ul class="divide-y divide-slate-100"
+        <ul class="divide-y divide-line-soft"
             data-sortable="source"
             data-reorder-url="{% url 'content_source_reorder' 'THRUST' %}"
             data-status-id="thrust-order-status">
             {% for thrust in thrusts %}
-            <li class="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between {% if not thrust.is_visible %}bg-slate-50/60{% endif %}"
+            <li class="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between {% if not thrust.is_visible %}bg-surface-1/60{% endif %}"
                 data-item-id="{{ thrust.id }}">
                 <div class="flex min-w-0 gap-3">
                     <div class="flex items-center gap-3 pt-0.5">
@@ -39,14 +39,14 @@
                                 <path d="M7 5a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2zM7 11a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2zM7 17a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2z" />
                             </svg>
                         </button>
-                        <span class="js-position text-xs font-semibold text-slate-400">{{ forloop.counter }}</span>
+                        <span class="js-position text-xs font-semibold text-subtle">{{ forloop.counter }}</span>
                     </div>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="text-sm font-semibold {{ thrust.color_class }}">{{ thrust.title }}</span>
                             {% if not thrust.is_visible %}<span class="hs-pill hs-pill--warn nx-badge">Hidden</span>{% endif %}
                         </div>
-                        <p class="mt-1 text-xs text-slate-500">{{ thrust.description|default:"No description." }}</p>
+                        <p class="mt-1 text-xs text-muted">{{ thrust.description|default:"No description." }}</p>
                     </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
@@ -59,7 +59,7 @@
             </li>
             {% empty %}
             <li class="p-10 text-center">
-                <p class="text-sm text-slate-500">No thrust cards yet.</p>
+                <p class="text-sm text-muted">No thrust cards yet.</p>
                 <a href="{% url 'home_thrust_create' %}" class="mt-4 inline-flex hs-btn hs-btn--primary nx-btn nx-btn--primary">Add the first thrust</a>
             </li>
             {% endfor %}

@@ -17,6 +17,11 @@ const font = ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI'
 
 module.exports = {
   content: ['../templates/**/*.html', '../accounts/templates/**/*.html', '../details/templates/**/*.html', '../proposals/templates/**/*.html', '../static/js/*.js', '../accounts/forms.py', '../proposals/*forms.py'],
+  // The thrust-card accent is chosen in the admin and stored in a database row,
+  // so no content scan can ever see the class it resolves to. These are the
+  // seven `details.models.HomeThrust.COLOR_CHOICES` offers; keep the two lists
+  // together, or a card renders with no accent at all.
+  safelist: ['text-brand', 'text-ok', 'text-info', 'text-warn', 'text-err', 'text-maroon', 'text-muted'],
   theme: { extend: {
     colors: {
       // --- the neutral ramp, in the brand's own hue ---

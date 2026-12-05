@@ -11,24 +11,24 @@ Context: section, data.profile
 <div class="mt-10 space-y-6">
     <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="p-5 nx-panel">
-            <dt class="text-xs font-semibold text-gray-400">Developed by</dt>
-            <dd class="mt-1 text-lg font-semibold text-gray-900">{{ data.profile.developer.name }}</dd>
-            <dd class="mt-1 text-sm text-gray-600">{{ data.profile.developer.role }}</dd>
+            <dt class="text-xs font-semibold text-subtle">Developed by</dt>
+            <dd class="mt-1 text-lg font-semibold text-ink">{{ data.profile.developer.name }}</dd>
+            <dd class="mt-1 text-sm text-body">{{ data.profile.developer.role }}</dd>
         </div>
 
         <div class="p-5 nx-panel">
-            <dt class="text-xs font-semibold text-gray-400">Built for</dt>
-            <dd class="mt-1 text-lg font-semibold text-gray-900">{{ data.profile.office }}</dd>
-            <dd class="mt-1 text-sm text-gray-600">{{ data.profile.institution }}</dd>
+            <dt class="text-xs font-semibold text-subtle">Built for</dt>
+            <dd class="mt-1 text-lg font-semibold text-ink">{{ data.profile.office }}</dd>
+            <dd class="mt-1 text-sm text-body">{{ data.profile.institution }}</dd>
         </div>
 
         <div class="p-5 nx-panel sm:col-span-2">
-            <dt class="text-xs font-semibold text-gray-400">Built with</dt>
+            <dt class="text-xs font-semibold text-subtle">Built with</dt>
             <dd class="mt-2">
-                <ul class="grid gap-x-6 gap-y-1 text-sm text-gray-600 sm:grid-cols-2">
+                <ul class="grid gap-x-6 gap-y-1 text-sm text-body sm:grid-cols-2">
                     {% for item in data.profile.stack %}
                     <li>
-                        <span class="font-medium text-gray-800">{{ item.label }}:</span> {{ item.value }}
+                        <span class="font-medium text-body-strong">{{ item.label }}:</span> {{ item.value }}
                     </li>
                     {% endfor %}
                 </ul>
@@ -42,22 +42,22 @@ Context: section, data.profile
             {% for phase in data.profile.workflow_phases %}
             <article class="p-6 text-center nx-panel">
                 {% include "services/_progress_ring.html" with ring_percent=phase.weight_percent ring_tone=phase.key ring_size="md" ring_label=phase.ring_label %}
-                <p class="mt-4 text-xs font-semibold text-gray-400">
+                <p class="mt-4 text-xs font-semibold text-subtle">
                     Phase {{ forloop.counter|stringformat:"02d" }}
                 </p>
-                <h3 class="mt-1 text-base font-semibold text-gray-900">{{ phase.label }}</h3>
-                <p class="mt-1 text-xs text-gray-500">{{ phase.statuses|length }} tracked stages</p>
+                <h3 class="mt-1 text-base font-semibold text-ink">{{ phase.label }}</h3>
+                <p class="mt-1 text-xs text-muted">{{ phase.statuses|length }} tracked stages</p>
             </article>
             {% endfor %}
         </div>
-        <p class="mt-4 text-center text-xs text-gray-500">
+        <p class="mt-4 text-center text-xs text-muted">
             Overall progress combines the three phases ({{ data.profile.workflow_weight_total }}% total) and feeds approved work directly into Programs and Gallery.
         </p>
     </div>
     {% endif %}
 
     {% if data.profile.contact_email %}
-    <p class="mt-4 text-center text-sm text-gray-600">
+    <p class="mt-4 text-center text-sm text-body">
         Questions about the system or how to get an account?
         <a href="mailto:{{ data.profile.contact_email }}"
            class="font-semibold text-primary hover:underline">{{ data.profile.contact_email }}</a>

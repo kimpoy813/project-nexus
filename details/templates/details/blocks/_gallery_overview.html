@@ -13,7 +13,7 @@ Context: section, data.overview, data.stats
 <div id="gallery-overview" class="scroll-mt-32 mt-8 space-y-4">
     <div class="flex flex-wrap items-baseline gap-2">
         <h3 class="text-xs font-semibold text-primary">Visual overview</h3>
-        <span class="text-xs text-gray-500">click any bar, segment, or campus to filter; the charts follow your filters</span>
+        <span class="text-xs text-muted">click any bar, segment, or campus to filter; the charts follow your filters</span>
     </div>
 
     <div class="grid gap-4 lg:grid-cols-12">
@@ -23,8 +23,8 @@ Context: section, data.overview, data.stats
                  aria-labelledby="gallery-by-year-{{ section.id|default:'preview' }}">
             <div class="flex items-baseline justify-between gap-2">
                 <div>
-                    <h4 id="gallery-by-year-{{ section.id|default:'preview' }}" class="text-sm font-semibold text-gray-900">Photos per year</h4>
-                    <p class="mt-0.5 text-xs text-gray-500">Across school years {{ data.overview.year_range_label }} · click a year to filter.</p>
+                    <h4 id="gallery-by-year-{{ section.id|default:'preview' }}" class="text-sm font-semibold text-ink">Photos per year</h4>
+                    <p class="mt-0.5 text-xs text-muted">Across school years {{ data.overview.year_range_label }} · click a year to filter.</p>
                 </div>
                 <button type="button" x-show="facetCount('years') > 0" x-cloak @click="clearFacet('years')"
                         class="text-xs font-semibold text-primary hover:underline">
@@ -41,18 +41,18 @@ Context: section, data.overview, data.stats
                                 :aria-pressed="isSelected('years', '{{ option.value|escapejs }}').toString()"
                                 title="{{ option.label }}: {{ option.count }} photo{{ option.count|pluralize }}"
                                 class="group flex h-full w-full flex-col items-center justify-end gap-1.5 rounded-lg px-0.5 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                                :class="isSelected('years', '{{ option.value|escapejs }}') ? 'bg-primary/5 ring-1 ring-primary/30' : 'hover:bg-gray-50'">
+                                :class="isSelected('years', '{{ option.value|escapejs }}') ? 'bg-primary/5 ring-1 ring-primary/30' : 'hover:bg-surface-1'">
                             <span class="text-[11px] font-semibold tabular-nums leading-none"
-                                  :class="yearStat('{{ option.value|escapejs }}').count > 0 ? 'text-primary' : 'text-gray-400'"
+                                  :class="yearStat('{{ option.value|escapejs }}').count > 0 ? 'text-primary' : 'text-subtle'"
                                   x-text="yearStat('{{ option.value|escapejs }}').count">{{ option.count }}</span>
-                            <span class="flex h-28 w-full max-w-[1.75rem] items-end overflow-hidden rounded-t-md bg-gray-100">
+                            <span class="flex h-28 w-full max-w-[1.75rem] items-end overflow-hidden rounded-t-md bg-surface-2">
                                 <span class="block h-full w-full origin-bottom transition-transform duration-300"
-                                      :class="yearStat('{{ option.value|escapejs }}').count > 0 ? (isSelected('years', '{{ option.value|escapejs }}') ? 'bg-primary' : 'bg-primary/80 group-hover:bg-primary') : 'bg-gray-200'"
+                                      :class="yearStat('{{ option.value|escapejs }}').count > 0 ? (isSelected('years', '{{ option.value|escapejs }}') ? 'bg-primary' : 'bg-primary/80 group-hover:bg-primary') : 'bg-surface-3'"
                                       style="transform: scaleY({% if option.bar_percent %}calc({{ option.bar_percent }} / 100){% else %}0.027{% endif %})"
                                       :style="yearStat('{{ option.value|escapejs }}').bar_percent > 0 ? ('transform: scaleY(' + yearStat('{{ option.value|escapejs }}').bar_percent / 100 + ')') : 'transform: scaleY(0.027)'"></span>
                             </span>
                             <span class="text-[11px] tabular-nums leading-none"
-                                  :class="isSelected('years', '{{ option.value|escapejs }}') ? 'font-bold text-primary' : 'text-gray-500'">’{{ option.short_label }}</span>
+                                  :class="isSelected('years', '{{ option.value|escapejs }}') ? 'font-bold text-primary' : 'text-muted'">’{{ option.short_label }}</span>
                         </button>
                     </li>
                     {% endfor %}
@@ -65,8 +65,8 @@ Context: section, data.overview, data.stats
                  aria-labelledby="gallery-by-campus-{{ section.id|default:'preview' }}">
             <div class="flex items-baseline justify-between gap-2">
                 <div>
-                    <h4 id="gallery-by-campus-{{ section.id|default:'preview' }}" class="text-sm font-semibold text-gray-900">Photos by campus</h4>
-                    <p class="mt-0.5 text-xs text-gray-500">Share of the current selection · click a row to filter.</p>
+                    <h4 id="gallery-by-campus-{{ section.id|default:'preview' }}" class="text-sm font-semibold text-ink">Photos by campus</h4>
+                    <p class="mt-0.5 text-xs text-muted">Share of the current selection · click a row to filter.</p>
                 </div>
                 <button type="button" x-show="facetCount('campuses') > 0" x-cloak @click="clearFacet('campuses')"
                         class="text-xs font-semibold text-primary hover:underline">
@@ -81,16 +81,16 @@ Context: section, data.overview, data.stats
                             @click="toggleFilter('campuses', '{{ option.key|escapejs }}')"
                             :aria-pressed="isSelected('campuses', '{{ option.key|escapejs }}').toString()"
                             class="flex w-full items-center gap-3 rounded-lg px-2 py-1 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                            :class="isSelected('campuses', '{{ option.key|escapejs }}') ? 'bg-primary/5 ring-1 ring-primary/30' : 'hover:bg-gray-50'">
-                        <span class="w-28 shrink-0 truncate text-xs font-medium text-gray-700" title="{{ option.label }}">{{ option.label }}</span>
-                        <span class="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
+                            :class="isSelected('campuses', '{{ option.key|escapejs }}') ? 'bg-primary/5 ring-1 ring-primary/30' : 'hover:bg-surface-1'">
+                        <span class="w-28 shrink-0 truncate text-xs font-medium text-heading" title="{{ option.label }}">{{ option.label }}</span>
+                        <span class="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
                             <span class="block h-full rounded-full bg-primary/80"
                                   style="width: {{ option.percent }}%"
                                   :style="'width: ' + campusStat('{{ option.key|escapejs }}').percent + '%'"></span>
                         </span>
-                        <span class="w-16 shrink-0 text-right text-xs tabular-nums text-gray-600">
-                            <strong class="font-semibold text-gray-900" x-text="campusStat('{{ option.key|escapejs }}').count">{{ option.count }}</strong>
-                            <span class="text-gray-400" x-text="campusStat('{{ option.key|escapejs }}').percent + '%'">{{ option.percent }}%</span>
+                        <span class="w-16 shrink-0 text-right text-xs tabular-nums text-body">
+                            <strong class="font-semibold text-ink" x-text="campusStat('{{ option.key|escapejs }}').count">{{ option.count }}</strong>
+                            <span class="text-subtle" x-text="campusStat('{{ option.key|escapejs }}').percent + '%'">{{ option.percent }}%</span>
                         </span>
                     </button>
                 </li>
@@ -103,8 +103,8 @@ Context: section, data.overview, data.stats
                  aria-labelledby="gallery-by-source-{{ section.id|default:'preview' }}">
             <div class="flex items-baseline justify-between gap-2">
                 <div>
-                    <h4 id="gallery-by-source-{{ section.id|default:'preview' }}" class="text-sm font-semibold text-gray-900">By source</h4>
-                    <p class="mt-0.5 text-xs text-gray-500">Click a segment or row to filter.</p>
+                    <h4 id="gallery-by-source-{{ section.id|default:'preview' }}" class="text-sm font-semibold text-ink">By source</h4>
+                    <p class="mt-0.5 text-xs text-muted">Click a segment or row to filter.</p>
                 </div>
                 <button type="button" x-show="facetCount('sources') > 0" x-cloak @click="clearFacet('sources')"
                         class="text-xs font-semibold text-primary hover:underline">
@@ -132,8 +132,8 @@ Context: section, data.overview, data.stats
                         {% endfor %}
                     </svg>
                     <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                        <span class="text-base font-bold leading-none text-gray-900 tabular-nums" x-text="shown.toLocaleString()">{{ data.stats.photo_count|intcomma }}</span>
-                        <span class="mt-0.5 text-[10px] font-medium text-gray-500">photos</span>
+                        <span class="text-base font-bold leading-none text-ink tabular-nums" x-text="shown.toLocaleString()">{{ data.stats.photo_count|intcomma }}</span>
+                        <span class="mt-0.5 text-[10px] font-medium text-muted">photos</span>
                     </div>
                 </div>
 
@@ -144,14 +144,14 @@ Context: section, data.overview, data.stats
                                 @click="toggleFilter('sources', '{{ seg.value|escapejs }}')"
                                 :aria-pressed="isSelected('sources', '{{ seg.value|escapejs }}').toString()"
                                 class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                                :class="isSelected('sources', '{{ seg.value|escapejs }}') ? 'bg-primary/5 ring-1 ring-primary/30 font-semibold' : 'hover:bg-gray-50'">
+                                :class="isSelected('sources', '{{ seg.value|escapejs }}') ? 'bg-primary/5 ring-1 ring-primary/30 font-semibold' : 'hover:bg-surface-1'">
                             <span class="flex min-w-0 items-center gap-2">
                                 <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: {{ seg.color }}"></span>
-                                <span class="truncate text-gray-700">{{ seg.short_label }}</span>
+                                <span class="truncate text-heading">{{ seg.short_label }}</span>
                             </span>
-                            <span class="shrink-0 tabular-nums text-gray-600">
-                                <strong class="font-semibold text-gray-900" x-text="sourceStat('{{ seg.value|escapejs }}').count">{{ seg.count }}</strong>
-                                <span class="text-gray-400" x-text="sourceStat('{{ seg.value|escapejs }}').percent + '%'">{{ seg.percent }}%</span>
+                            <span class="shrink-0 tabular-nums text-body">
+                                <strong class="font-semibold text-ink" x-text="sourceStat('{{ seg.value|escapejs }}').count">{{ seg.count }}</strong>
+                                <span class="text-subtle" x-text="sourceStat('{{ seg.value|escapejs }}').percent + '%'">{{ seg.percent }}%</span>
                             </span>
                         </button>
                     </li>

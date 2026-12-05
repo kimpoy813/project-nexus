@@ -3,9 +3,9 @@
 {% block content %}
 <div class="nx-page py-8">
     <div class="overflow-hidden nx-panel">
-        <div class="border-b border-gray-100 px-6 py-4">
-            <h1 class="text-xl font-bold text-gray-900 nx-page-title">Edit Profile</h1>
-            <p class="mt-1 text-sm text-gray-600 nx-page-description">
+        <div class="border-b border-line-soft px-6 py-4">
+            <h1 class="text-xl font-bold text-ink nx-page-title">Edit Profile</h1>
+            <p class="mt-1 text-sm text-body nx-page-description">
                 Update your personal and organizational details.
             </p>
         </div>
@@ -14,7 +14,7 @@
             {% csrf_token %}
 
             {% if form.non_field_errors %}
-                <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <div class="rounded-xl border border-err-line bg-err-wash px-4 py-3 text-sm text-err">
                     {% for error in form.non_field_errors %}
                         <div>{{ error }}</div>
                     {% endfor %}
@@ -22,60 +22,60 @@
             {% endif %}
 
             <div>
-                <label for="{{ form.full_name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="{{ form.full_name.id_for_label }}" class="block text-sm font-medium text-heading mb-2">
                     Full Name
                 </label>
                 {{ form.full_name }}
                 {% if form.full_name.errors %}
-                    <p class="mt-1 text-sm text-red-600">{{ form.full_name.errors.0 }}</p>
+                    <p class="mt-1 text-sm text-err">{{ form.full_name.errors.0 }}</p>
                 {% endif %}
             </div>
 
             <div class="nx-form-grid">
                 <div>
-                    <label for="{{ form.campus.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="{{ form.campus.id_for_label }}" class="block text-sm font-medium text-heading mb-2">
                         Campus
                     </label>
                     {{ form.campus }}
                     {% if form.campus.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.campus.errors.0 }}</p>
+                        <p class="mt-1 text-sm text-err">{{ form.campus.errors.0 }}</p>
                     {% endif %}
                 </div>
 
                 <div>
-                    <label for="{{ form.college.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="{{ form.college.id_for_label }}" class="block text-sm font-medium text-heading mb-2">
                         College
                     </label>
                     {{ form.college }}
                     {% if form.college.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.college.errors.0 }}</p>
+                        <p class="mt-1 text-sm text-err">{{ form.college.errors.0 }}</p>
                     {% endif %}
-                    <p class="mt-1 text-xs text-gray-500">Optional</p>
+                    <p class="mt-1 text-xs text-muted">Optional</p>
                 </div>
 
                 <div>
-                    <label for="{{ form.department.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="{{ form.department.id_for_label }}" class="block text-sm font-medium text-heading mb-2">
                         Department
                     </label>
                     {{ form.department }}
                     {% if form.department.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.department.errors.0 }}</p>
+                        <p class="mt-1 text-sm text-err">{{ form.department.errors.0 }}</p>
                     {% endif %}
-                    <p class="mt-1 text-xs text-gray-500">Optional</p>
+                    <p class="mt-1 text-xs text-muted">Optional</p>
                 </div>
             </div>
 
             <div class="flex gap-3 pt-2">
                 <button
                     type="submit"
-                    class="inline-flex items-center rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-secondary nx-btn nx-btn--primary"
+                    class="inline-flex items-center rounded-xl bg-primary px-4 py-2 text-sm font-medium text-ink-inverse transition hover:bg-secondary nx-btn nx-btn--primary"
                 >
                     Save Changes
                 </button>
 
                 <a
                     href="{% url 'profile_view' %}"
-                    class="inline-flex items-center rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 nx-btn nx-btn--secondary"
+                    class="inline-flex items-center rounded-xl border border-line px-4 py-2 text-sm font-medium text-heading transition hover:bg-surface-1 nx-btn nx-btn--secondary"
                     data-nx-skeleton="record"
                 >
                     Cancel

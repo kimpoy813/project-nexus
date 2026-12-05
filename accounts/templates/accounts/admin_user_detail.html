@@ -3,70 +3,70 @@
 {% block content %}
 <div class="nx-page py-8">
     <div class="overflow-hidden mb-6 nx-panel">
-        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex flex-col gap-3 md:flex-row md:items-center md:justify-between nx-page-header">
+        <div class="px-6 py-4 border-b border-line-soft bg-surface-1 flex flex-col gap-3 md:flex-row md:items-center md:justify-between nx-page-header">
             <div>
-                <h1 class="text-xl font-semibold text-gray-900 nx-page-title">User Details</h1>
-                <p class="mt-1 text-sm text-gray-600 nx-page-description">Account, profile, and related proposal information.</p>
+                <h1 class="text-xl font-semibold text-ink nx-page-title">User Details</h1>
+                <p class="mt-1 text-sm text-body nx-page-description">Account, profile, and related proposal information.</p>
             </div>
 
             <a href="{% url 'admin_edit_user' view_user.id %}"
-               class="inline-flex items-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-secondary nx-btn nx-btn--primary">
+               class="inline-flex items-center rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-ink-inverse hover:bg-secondary nx-btn nx-btn--primary">
                 Edit User
             </a>
         </div>
 
         <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-                <h2 class="text-sm font-semibold text-gray-500 mb-3">Account</h2>
+                <h2 class="text-sm font-semibold text-muted mb-3">Account</h2>
                 <div class="space-y-2 text-sm">
-                    <p><span class="font-medium text-gray-700">Username:</span> {{ view_user.username }}</p>
-                    <p><span class="font-medium text-gray-700">Email:</span> {{ view_user.email|default:"Not set" }}</p>
-                    <p><span class="font-medium text-gray-700">Active:</span> {{ view_user.is_active|yesno:"Yes,No" }}</p>
-                    <p><span class="font-medium text-gray-700">Joined:</span> {{ view_user.date_joined|date:"M d, Y h:i A" }}</p>
-                    <p><span class="font-medium text-gray-700">Last Login:</span> {{ view_user.last_login|date:"M d, Y h:i A"|default:"No date" }}</p>
+                    <p><span class="font-medium text-heading">Username:</span> {{ view_user.username }}</p>
+                    <p><span class="font-medium text-heading">Email:</span> {{ view_user.email|default:"Not set" }}</p>
+                    <p><span class="font-medium text-heading">Active:</span> {{ view_user.is_active|yesno:"Yes,No" }}</p>
+                    <p><span class="font-medium text-heading">Joined:</span> {{ view_user.date_joined|date:"M d, Y h:i A" }}</p>
+                    <p><span class="font-medium text-heading">Last Login:</span> {{ view_user.last_login|date:"M d, Y h:i A"|default:"No date" }}</p>
                 </div>
             </div>
 
             <div>
-                <h2 class="text-sm font-semibold text-gray-500 mb-3">Profile</h2>
+                <h2 class="text-sm font-semibold text-muted mb-3">Profile</h2>
                 <div class="space-y-2 text-sm">
-                    <p><span class="font-medium text-gray-700">Full Name:</span> {{ view_profile.full_name|default:"Not set" }}</p>
-                    <p><span class="font-medium text-gray-700">Role:</span> {{ view_profile.get_role_display|default:"Not set" }}</p>
-                    <p><span class="font-medium text-gray-700">Campus:</span> {{ view_profile.campus|default:"Not set" }}</p>
-                    <p><span class="font-medium text-gray-700">College:</span> {{ view_profile.college|default:"Not set" }}</p>
-                    <p><span class="font-medium text-gray-700">Department:</span> {{ view_profile.department|default:"Not set" }}</p>
-                    <p><span class="font-medium text-gray-700">Email Verified:</span> {{ view_profile.email_verified|yesno:"Yes,No" }}</p>
+                    <p><span class="font-medium text-heading">Full Name:</span> {{ view_profile.full_name|default:"Not set" }}</p>
+                    <p><span class="font-medium text-heading">Role:</span> {{ view_profile.get_role_display|default:"Not set" }}</p>
+                    <p><span class="font-medium text-heading">Campus:</span> {{ view_profile.campus|default:"Not set" }}</p>
+                    <p><span class="font-medium text-heading">College:</span> {{ view_profile.college|default:"Not set" }}</p>
+                    <p><span class="font-medium text-heading">Department:</span> {{ view_profile.department|default:"Not set" }}</p>
+                    <p><span class="font-medium text-heading">Email Verified:</span> {{ view_profile.email_verified|yesno:"Yes,No" }}</p>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="overflow-hidden nx-panel">
-        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
-            <h2 class="text-lg font-semibold text-gray-900">Related Proposals</h2>
+        <div class="px-6 py-4 border-b border-line-soft bg-surface-1">
+            <h2 class="text-lg font-semibold text-ink">Related Proposals</h2>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 nx-table">
-                <thead class="bg-gray-50">
+            <table class="min-w-full divide-y divide-line-soft nx-table">
+                <thead class="bg-surface-1">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Title</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Campus</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Updated</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Title</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Campus</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-muted">Updated</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
+                <tbody class="bg-paper divide-y divide-line-soft">
                     {% for proposal in related_proposals %}
                     <tr>
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ proposal.title|default:"Untitled Proposal" }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-700">{{ proposal.get_status_display|default:proposal.status }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-700">{{ proposal.campus|default:"Not set" }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-700">{{ proposal.last_saved_at|date:"M d, Y h:i A"|default:"No date" }}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-ink">{{ proposal.title|default:"Untitled Proposal" }}</td>
+                        <td class="px-6 py-4 text-sm text-heading">{{ proposal.get_status_display|default:proposal.status }}</td>
+                        <td class="px-6 py-4 text-sm text-heading">{{ proposal.campus|default:"Not set" }}</td>
+                        <td class="px-6 py-4 text-sm text-heading">{{ proposal.last_saved_at|date:"M d, Y h:i A"|default:"No date" }}</td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4" class="px-6 py-8 text-center text-gray-500">
+                        <td colspan="4" class="px-6 py-8 text-center text-muted">
                             No related proposals found.
                         </td>
                     </tr>

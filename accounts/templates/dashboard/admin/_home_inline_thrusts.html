@@ -15,17 +15,17 @@ Context:
 {% endcomment %}
 {% with eid=thrust_editor_id|default:"main" %}
 <div class="home-thrust-inline" id="home-inline-thrusts-{{ eid }}">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-slate-200 bg-white/70">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-line-soft bg-paper/70">
         <div class="min-w-0">
-            <p class="text-xs font-semibold text-slate-800">Extension Thrust cards <span class="pc-pill pc-pill--muted nx-badge">{{ home_thrusts|length }}</span></p>
-            <p id="thrust-order-status-{{ eid }}" class="pc-status mt-0.5 text-[0.7rem] text-slate-500">Drag a card by its handle to reorder. Changes show on the public page immediately.</p>
+            <p class="text-xs font-semibold text-body-strong">Extension Thrust cards <span class="pc-pill pc-pill--muted nx-badge">{{ home_thrusts|length }}</span></p>
+            <p id="thrust-order-status-{{ eid }}" class="pc-status mt-0.5 text-[0.7rem] text-muted">Drag a card by its handle to reorder. Changes show on the public page immediately.</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
             <button type="button" onclick="document.getElementById('add-thrust-form-{{ eid }}').classList.toggle('hidden')" class="pc-btn pc-btn--primary nx-btn nx-btn--primary nx-btn--compact">+ Add Thrust</button>
         </div>
     </div>
 
-    <div id="add-thrust-form-{{ eid }}" class="hidden border-b border-slate-100 bg-slate-50/60 p-4">
+    <div id="add-thrust-form-{{ eid }}" class="hidden border-b border-line-soft bg-surface-1/60 p-4">
         <form method="POST" action="{% url 'home_inline_thrust_create' %}" class="space-y-4">
             {% csrf_token %}
             {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
@@ -49,9 +49,9 @@ Context:
                 <div class="flex items-center gap-3 pt-6">
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" name="is_visible" checked class="sr-only peer">
-                        <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-primary peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-5 after:w-5 after:transition-transform"></div>
+                        <div class="w-11 h-6 bg-surface-3 rounded-full peer peer-checked:bg-primary peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border after:rounded-full after:h-5 after:w-5 after:transition-transform"></div>
                     </label>
-                    <span class="text-sm font-medium text-slate-700">Visible on Home</span>
+                    <span class="text-sm font-medium text-heading">Visible on Home</span>
                 </div>
             </div>
             <div class="flex justify-end gap-2">
@@ -61,12 +61,12 @@ Context:
         </form>
     </div>
 
-    <ul class="divide-y divide-slate-100 bg-white"
+    <ul class="divide-y divide-line-soft bg-paper"
         data-sortable="source"
         data-reorder-url="{% url 'content_source_reorder' 'THRUST' %}"
         data-status-id="thrust-order-status-{{ eid }}">
         {% for thrust in home_thrusts %}
-        <li class="p-4 {% if not thrust.is_visible %}bg-slate-50/60{% endif %}" data-item-id="{{ thrust.id }}">
+        <li class="p-4 {% if not thrust.is_visible %}bg-surface-1/60{% endif %}" data-item-id="{{ thrust.id }}">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div class="flex min-w-0 gap-3">
                     <div class="flex items-center gap-3 pt-0.5">
@@ -75,7 +75,7 @@ Context:
                                 <path d="M7 5a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2zM7 11a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2zM7 17a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2z" />
                             </svg>
                         </button>
-                        <span class="js-position text-xs font-semibold text-slate-400">{{ forloop.counter }}</span>
+                        <span class="js-position text-xs font-semibold text-subtle">{{ forloop.counter }}</span>
                     </div>
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
@@ -83,7 +83,7 @@ Context:
                             {% if not thrust.is_visible %}<span class="pc-pill pc-pill--warn nx-badge">Hidden</span>{% endif %}
                             <span class="pc-pill pc-pill--muted nx-badge">{{ thrust.get_color_class_display|default:thrust.color_class }}</span>
                         </div>
-                        <p class="mt-1 text-xs text-slate-500">{{ thrust.description|default:"No description." }}</p>
+                        <p class="mt-1 text-xs text-muted">{{ thrust.description|default:"No description." }}</p>
                     </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
@@ -95,7 +95,7 @@ Context:
                     </form>
                 </div>
             </div>
-            <div id="edit-thrust-{{ thrust.id }}-{{ eid }}" class="hidden mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div id="edit-thrust-{{ thrust.id }}-{{ eid }}" class="hidden mt-4 rounded-xl border border-line-soft bg-surface-1/70 p-4">
                 <form method="POST" action="{% url 'home_inline_thrust_update' thrust.id %}" class="space-y-4">
                     {% csrf_token %}
                     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
@@ -119,9 +119,9 @@ Context:
                         <div class="flex items-center gap-3 pt-6">
                             <label class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" name="is_visible" {% if thrust.is_visible %}checked{% endif %} class="sr-only peer">
-                                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-primary peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-5 after:w-5 after:transition-transform"></div>
+                                <div class="w-11 h-6 bg-surface-3 rounded-full peer peer-checked:bg-primary peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border after:rounded-full after:h-5 after:w-5 after:transition-transform"></div>
                             </label>
-                            <span class="text-sm font-medium text-slate-700">Visible</span>
+                            <span class="text-sm font-medium text-heading">Visible</span>
                         </div>
                     </div>
                     <div class="flex justify-end gap-2">
@@ -133,7 +133,7 @@ Context:
         </li>
         {% empty %}
         <li class="p-8 text-center">
-            <p class="text-sm text-slate-500">No thrust cards yet. Add one above and it will appear in the Home “Extension Thrust” grid.</p>
+            <p class="text-sm text-muted">No thrust cards yet. Add one above and it will appear in the Home “Extension Thrust” grid.</p>
         </li>
         {% endfor %}
     </ul>

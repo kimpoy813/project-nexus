@@ -18,15 +18,15 @@ alt text where the face belongs.
 {% endcomment %}
 {% with eid=editor_id|default:"main" %}
 <div class="home-personnel-inline" id="home-inline-personnel-{{ eid }}">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-slate-200 bg-white/70">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-line-soft bg-paper/70">
         <div class="min-w-0">
-            <p class="text-xs font-semibold text-slate-800">Personnel <span class="pc-pill pc-pill--muted nx-badge">{{ home_personnel|length }}</span></p>
-            <p class="mt-0.5 text-[0.7rem] text-slate-500">Listed by group, then in chart order. Set who reports to whom and the public section draws the organizational chart inside that group.</p>
+            <p class="text-xs font-semibold text-body-strong">Personnel <span class="pc-pill pc-pill--muted nx-badge">{{ home_personnel|length }}</span></p>
+            <p class="mt-0.5 text-[0.7rem] text-muted">Listed by group, then in chart order. Set who reports to whom and the public section draws the organizational chart inside that group.</p>
         </div>
         <button type="button" onclick="document.getElementById('add-personnel-form-{{ eid }}').classList.toggle('hidden')" class="pc-btn pc-btn--primary shrink-0 nx-btn nx-btn--primary nx-btn--compact">+ Add Person</button>
     </div>
 
-    <div id="add-personnel-form-{{ eid }}" class="hidden border-b border-slate-100 bg-slate-50/60 p-4">
+    <div id="add-personnel-form-{{ eid }}" class="hidden border-b border-line-soft bg-surface-1/60 p-4">
         <form method="POST" action="{% url 'home_inline_personnel_create' %}" enctype="multipart/form-data" class="space-y-4">
             {% csrf_token %}
             {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
@@ -76,12 +76,12 @@ alt text where the face belongs.
         </form>
     </div>
 
-    <ul class="divide-y divide-slate-100 bg-white">
+    <ul class="divide-y divide-line-soft bg-paper">
         {% for band in home_personnel_bands %}
         {% comment %}The group heading: the same separator the public section
         draws, in the same place, so this list predicts the page.{% endcomment %}
         <li class="px-4 py-2 bg-primary/5 text-xs font-bold text-primary">
-            {{ band.label }} <span class="font-medium normal-case tracking-normal text-slate-500">· {{ band.rows|length }}</span>
+            {{ band.label }} <span class="font-medium normal-case tracking-normal text-muted">· {{ band.rows|length }}</span>
         </li>
         {% for row in band.rows %}
         <li class="p-4">
@@ -90,7 +90,7 @@ alt text where the face belongs.
                     {% comment %}Indented by depth, so the branch this person is on
                     is visible without opening the editor.{% endcomment %}
                     <span class="nx-tree-indent" style="--nx-depth: {{ row.depth }}" aria-hidden="true"></span>
-                    <span class="nx-photo h-10 w-10 shrink-0 rounded-full border border-slate-200 text-sm font-semibold text-primary"{% if not row.person.photo %} data-state="missing"{% endif %}>
+                    <span class="nx-photo h-10 w-10 shrink-0 rounded-full border border-line-soft text-sm font-semibold text-primary"{% if not row.person.photo %} data-state="missing"{% endif %}>
                         {% if row.person.photo %}
                             <img src="{{ row.person.photo.url }}" alt="" width="40" height="40" loading="lazy"
                                  onerror="this.parentNode.setAttribute('data-state','missing')">
@@ -98,9 +98,9 @@ alt text where the face belongs.
                         <span class="nx-photo__fallback" aria-hidden="true">{{ row.person.name|first|upper }}</span>
                     </span>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold text-slate-900 truncate">{{ row.person.name }}</p>
-                        <p class="text-xs text-slate-500 truncate">{{ row.person.position }}{% if row.person.email %} · {{ row.person.email }}{% endif %}</p>
-                        <p class="text-[0.7rem] text-slate-400 truncate">
+                        <p class="text-sm font-semibold text-ink truncate">{{ row.person.name }}</p>
+                        <p class="text-xs text-muted truncate">{{ row.person.position }}{% if row.person.email %} · {{ row.person.email }}{% endif %}</p>
+                        <p class="text-[0.7rem] text-subtle truncate">
                             {% if row.supervisor %}Reports to {{ row.supervisor.name }}{% else %}Top of the chart{% endif %}
                         </p>
                     </div>
@@ -138,7 +138,7 @@ alt text where the face belongs.
                     </form>
                 </div>
             </div>
-            <div id="edit-person-{{ row.person.id }}-{{ eid }}" class="hidden mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div id="edit-person-{{ row.person.id }}-{{ eid }}" class="hidden mt-4 rounded-xl border border-line-soft bg-surface-1/70 p-4">
                 <form method="POST" action="{% url 'home_inline_personnel_update' row.person.id %}" enctype="multipart/form-data" class="space-y-4">
                     {% csrf_token %}
                     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
@@ -156,13 +156,13 @@ alt text where the face belongs.
                             <input type="email" name="email" value="{{ row.person.email|default:'' }}" id="personnel-email-{{ row.person.id }}-{{ eid }}" class="pc-input">
                         </div>
                         <div data-nx-crop-field>
-                            <label class="pc-label" for="personnel-photo-{{ row.person.id }}-{{ eid }}">Photo <span class="text-slate-400">(leave empty to keep current)</span></label>
+                            <label class="pc-label" for="personnel-photo-{{ row.person.id }}-{{ eid }}">Photo <span class="text-subtle">(leave empty to keep current)</span></label>
                             <input type="file" name="photo" accept="image/*" class="pc-input"
                                    id="personnel-photo-{{ row.person.id }}-{{ eid }}"
                                    data-nx-crop data-nx-crop-ratio="1" data-nx-crop-size="640" data-nx-crop-shape="circle"
                                    data-nx-crop-label="Crop the personnel photo">
                             <p class="nx-crop-status" data-nx-crop-status role="status"></p>
-                            {% if row.person.photo %}<p class="mt-1 text-xs text-slate-400">Current: {{ row.person.photo.name }}</p>{% endif %}
+                            {% if row.person.photo %}<p class="mt-1 text-xs text-subtle">Current: {{ row.person.photo.name }}</p>{% endif %}
                         </div>
                         {% comment %}This person's own options: they and everybody
                         below them are left out, so the choice that would close a
@@ -183,7 +183,7 @@ alt text where the face belongs.
                                     <option value="{{ value }}"{% if row.person.supervisor_id == value %} selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
                             </select>
-                            <p class="mt-1 text-[0.7rem] text-slate-400">
+                            <p class="mt-1 text-[0.7rem] text-subtle">
                                 {% if row.reports_count %}
                                     {{ row.reports_count }} {% if row.reports_count == 1 %}person reports{% else %}people report{% endif %} to {{ row.person.name }}; moving them keeps their branch with them.
                                 {% else %}
@@ -201,7 +201,7 @@ alt text where the face belongs.
         </li>
         {% endfor %}
         {% empty %}
-        <li class="p-8 text-center text-sm text-slate-500">No personnel yet. Add the team that appears in this section.</li>
+        <li class="p-8 text-center text-sm text-muted">No personnel yet. Add the team that appears in this section.</li>
         {% endfor %}
     </ul>
 </div>

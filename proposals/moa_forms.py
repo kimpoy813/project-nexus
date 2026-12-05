@@ -6,7 +6,7 @@ class MOASubmissionForm(forms.Form):
         label="Name of Partner Agency",
         max_length=255,
         widget=forms.TextInput(attrs={
-            "class": "w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none placeholder-gray-400",
+            "class": "w-full rounded-xl border border-line-soft bg-surface-1 px-4 py-2.5 text-sm text-body-strong focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none placeholder-subtle",
             "placeholder": "e.g. Department of Science and Technology – Region I",
         }),
     )
@@ -14,7 +14,7 @@ class MOASubmissionForm(forms.Form):
     partner_address = forms.CharField(
         label="Address",
         widget=forms.Textarea(attrs={
-            "class": "w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none placeholder-gray-400 resize-none",
+            "class": "w-full rounded-xl border border-line-soft bg-surface-1 px-4 py-2.5 text-sm text-body-strong focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none placeholder-subtle resize-none",
             "rows": 3,
             "placeholder": "Full address of the partner agency",
         }),
@@ -25,7 +25,7 @@ class MOASubmissionForm(forms.Form):
         min_value=2000,
         max_value=2100,
         widget=forms.NumberInput(attrs={
-            "class": "w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none",
+            "class": "w-full rounded-xl border border-line-soft bg-surface-1 px-4 py-2.5 text-sm text-body-strong focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none",
             "placeholder": "e.g. 2025",
         }),
     )
@@ -36,7 +36,7 @@ class MOASubmissionForm(forms.Form):
         max_value=20,
         initial=3,
         widget=forms.NumberInput(attrs={
-            "class": "w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none",
+            "class": "w-full rounded-xl border border-line-soft bg-surface-1 px-4 py-2.5 text-sm text-body-strong focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none",
             "placeholder": "e.g. 3",
         }),
     )

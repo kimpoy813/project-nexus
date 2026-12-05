@@ -933,7 +933,7 @@ class InlineBandTests(BandedOfficeMixin, TestCase):
         # The row's own name line: a row also names the person it reports to and
         # everybody in the supervisor dropdown, so matching the name alone would
         # find Rose inside Bea's row and prove nothing.
-        name = 'class="text-sm font-semibold text-slate-900 truncate">'
+        name = 'class="text-sm font-semibold text-ink truncate">'
 
         self.assertIn(name + "Bea Salazar</p>", chiefs)
         self.assertNotIn(name + "Rose Detran</p>", chiefs,

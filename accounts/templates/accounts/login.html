@@ -14,10 +14,10 @@
         <div class="nx-auth__form nx-panel">
 
             <!-- Header -->
-            <div class="bg-primary text-white rounded-t-2xl px-8 py-6 text-center">
+            <div class="bg-primary text-ink-inverse rounded-t-2xl px-8 py-6 text-center">
                 <img src="{% static 'images/nexus-logo-128.png' %}"
                      alt="NExUS logo"
-                     class="h-16 w-16 object-contain mx-auto mb-3 rounded-2xl bg-white p-2 shadow">
+                     class="h-16 w-16 object-contain mx-auto mb-3 rounded-2xl bg-paper p-2 shadow">
                 {% comment %}The side panel already says "Sign in to
                 continue"; repeating it here was two headings for one
                 sentence.{% endcomment %}
@@ -44,7 +44,7 @@
                     <input type="hidden" name="next" value="{% firstof request.POST.next request.GET.next "" %}">
 
                     <div>
-                        <label for="login-username" class="block text-sm font-medium text-gray-700 mb-2">
+                        <label for="login-username" class="block text-sm font-medium text-heading mb-2">
                             Username/Email
                         </label>
                         <input id="login-username" name="username" autocomplete="username"
@@ -54,7 +54,7 @@
                     </div>
 
                     <div>
-                        <label for="login-password" class="block text-sm font-medium text-gray-700 mb-2">
+                        <label for="login-password" class="block text-sm font-medium text-heading mb-2">
                             Password
                         </label>
                         <input id="login-password" type="password" name="password"
@@ -72,20 +72,20 @@
                     </div>
 
                     <button type="submit" data-nx-busy-label="Signing in…"
-                        class="w-full bg-primary text-white py-3 rounded-lg hover:bg-secondary transition font-semibold nx-btn nx-btn--primary">
+                        class="w-full bg-primary text-ink-inverse py-3 rounded-lg hover:bg-secondary transition font-semibold nx-btn nx-btn--primary">
                         Sign in
                     </button>
                 </form>
 
                 {% if not site_control or site_control.registration_enabled %}
-                <p class="text-center mt-6 text-sm text-gray-600">
+                <p class="text-center mt-6 text-sm text-body">
                     Don’t have an account?
                     <a href="{% url 'register' %}" class="text-primary font-semibold hover:text-secondary transition" data-nx-skeleton="auth">
                         Register
                     </a>
                 </p>
                 {% else %}
-                <p class="text-center mt-6 text-sm text-amber-700 rounded-xl bg-amber-50 px-4 py-3 border border-amber-200">
+                <p class="text-center mt-6 text-sm text-warn rounded-xl bg-warn-wash px-4 py-3 border border-warn-line">
                     Public registration is currently closed by the system administrator.
                 </p>
                 {% endif %}

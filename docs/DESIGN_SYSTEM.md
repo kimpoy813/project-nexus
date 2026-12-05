@@ -13,6 +13,26 @@ invent buttons, cards, typography and colors.
   prints what the file should contain without touching it, and CI fails if the
   committed CSS has drifted from it. Never edit `tokens.css` by hand, and never
   copy one of its hex values into a stylesheet.
+- Utility classes: `frontend/tailwind.config.cjs` extends the theme with the
+  ramp's names, and those are the only colour utilities a template may use —
+  `paper`, `surface`/`-1`/`-2`/`-3`, `line`/`-soft`/`-strong`/`-field`, `ink`
+  and `ink-inverse`, `heading`, `body` and `body-strong`, `muted`, `subtle`,
+  `brand`, `maroon`, `cream`, `gold`, and `ok`/`err`/`warn`/`info` with `-deep`,
+  `-wash` and `-line`. Tailwind's own `gray`, `slate`, `red` and the rest of its
+  swatch still resolve, because the theme is extended rather than replaced, but
+  using one puts a hue on screen that nobody chose and that no contrast contract
+  covers. Rebuild the sheet after changing markup:
+  `npm run build --prefix frontend`.
+- A colour that is **stored** rather than written in a file is invisible to
+  Tailwind's content scan and has to be safelisted in that config. The one case
+  today is the thrust-card accent, `details.models.HomeThrust.COLOR_CHOICES`,
+  which an editor picks and a database row keeps; `UtilityGenerationTests` checks
+  the two lists against each other and against the built sheet.
+- The page ground belongs to `body`: `static/css/nexus-ui.css` paints it from the
+  ramp (`surface-1` at the edges, `--nexus-bg` in the middle, with the logo's
+  cream and brand tints in the top corners). A page wrapper should not paint over
+  it with a flat fill — that hides the ground and, if the fill is the same token
+  the panels use, takes away the step that tells a card from the page.
 - Runtime brand colors: `templates/partials/_theme.html` and `accounts/ui.py`.
   `--nx-brand`, `--nx-maroon` and `--nx-cream` read the admin-editable
   `SiteConfiguration` values and fall back to the ramp, so a token stays a token.
@@ -84,6 +104,21 @@ utility-pattern overrides such as “every white rounded box is a card,” or st
 bare `.bg-primary` as a button: those also hit progress bars and decorative UI.
 Do not duplicate palette hex values in a new editor stylesheet.
 
+Status used to be painted in as many hues as there were statuses: a proposal in
+legal review was yellow, one awaiting revision orange, one in review purple, one
+submitted blue, one approved green. Four meanings carry all of them now — `ok`,
+`err`, `warn`, `info` — because a badge states its status in words as well, which
+the badge contract has always required, so the hue was never the signal and
+fifteen of them were never a vocabulary. Where two statuses do land on the same
+colour, the label is what tells them apart.
+
+Ranking is the one place a third colour earns its keep, and it is a ramp rather
+than three unrelated hues: first takes the gold `warn` wash, second and third step
+down through `surface-3` and `surface-2` with the text weight falling to match.
+The server renders it in `details/templates/details/blocks/_program_rankings.html`
+and Alpine renders the same podium in `static/js/programs-directory.js`; the two
+have to agree, because a board can be drawn by either.
+
 ## The design gate
 
 `scripts/slop_gate.py` runs Hallmark's checker (`scripts/vendor/sloplint.mjs`,
@@ -115,10 +150,19 @@ belongs in this document instead. For the generated ramp the stamp lives in
 regenerating the sheet cannot lose the answer.
 
 What is left prints as a **WARN** and does not block: a check this codebase has
-looked at and kept. That list is short on purpose and is only meant to shrink —
-the navbar's blur, a button's hover lift, a blockquote's stripe, and the stock
-Tailwind palette classes still being migrated to the semantic names in
-`frontend/tailwind.config.cjs`.
+looked at and kept. That list is short on purpose and is only meant to shrink,
+and it is down to three things — the navbar's blur and the four modal scrims
+behind it, a button's hover lift, and a blockquote's stripe.
+
+The stock Tailwind palette is no longer on it. Every colour utility in a
+template, in `static/js`, and in the Python widget attributes now names a token,
+so a page cannot pick up a hue nobody chose: `text-muted` rather than
+`text-gray-500`, `bg-surface-2` rather than `bg-gray-100`, `border-line-soft`
+rather than `border-gray-200`, `text-err` rather than `text-red-600`. The
+vocabulary is the ramp in `static/css/tokens.css`, and
+`accounts/tests/test_design_system.py` (`UtilityGenerationTests`) fails if a
+class the sources use was never generated, which is how a colour goes missing
+without anything raising.
 
 ```bash
 pip install -r requirements.txt          # the render walks real views

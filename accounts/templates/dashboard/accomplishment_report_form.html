@@ -4,8 +4,8 @@
 <div class="nx-page py-8">
   <div class="mb-6">
     <p class="text-xs font-black text-primary/70">Quarterly Report</p>
-    <h1 class="mt-1 text-3xl font-black tracking-tight text-gray-900 nx-page-title">Submit Accomplishment Report</h1>
-    <p class="mt-2 text-sm text-gray-600 nx-page-description">
+    <h1 class="mt-1 text-3xl font-black tracking-tight text-ink nx-page-title">Submit Accomplishment Report</h1>
+    <p class="mt-2 text-sm text-body nx-page-description">
       {% if report_request %}
         Answering the request for <span class="font-bold">{{ report_request.period_label }} &middot; {{ report_request.campus }}</span>.
       {% else %}
@@ -15,21 +15,21 @@
   </div>
 
   {% if report_request %}
-    <div class="mb-6 rounded-3xl border border-blue-200 bg-blue-50 p-5">
-      <p class="text-sm font-black text-blue-900">The Extension Office asked {{ report_request.campus }} for this report</p>
-      <ul class="mt-2 space-y-1 text-sm text-blue-800">
+    <div class="mb-6 rounded-3xl border border-info-line bg-info-wash p-5">
+      <p class="text-sm font-black text-info">The Extension Office asked {{ report_request.campus }} for this report</p>
+      <ul class="mt-2 space-y-1 text-sm text-info">
         <li><span class="font-bold">Period:</span> {{ report_request.period_label }}</li>
         {% if report_request.due_date %}
-          <li><span class="font-bold">Due:</span> {{ report_request.due_date|date:"M d, Y" }}{% if report_request.is_overdue %} <span class="font-black text-red-700">(overdue)</span>{% endif %}</li>
+          <li><span class="font-bold">Due:</span> {{ report_request.due_date|date:"M d, Y" }}{% if report_request.is_overdue %} <span class="font-black text-err">(overdue)</span>{% endif %}</li>
         {% endif %}
         {% if report_request.instructions %}<li><span class="font-bold">Instructions:</span> {{ report_request.instructions }}</li>{% endif %}
         <li>The report file is required, and the counts below are recorded for that quarter.</li>
       </ul>
     </div>
   {% elif pending_requests %}
-    <div class="mb-6 rounded-3xl border border-amber-300 bg-amber-50 p-5">
-      <p class="text-sm font-black text-amber-900">{{ pending_requests|length }} request{{ pending_requests|length|pluralize }} awaiting your campus</p>
-      <ul class="mt-2 space-y-1 text-sm text-amber-800">
+    <div class="mb-6 rounded-3xl border border-warn-line bg-warn-wash p-5">
+      <p class="text-sm font-black text-warn-deep">{{ pending_requests|length }} request{{ pending_requests|length|pluralize }} awaiting your campus</p>
+      <ul class="mt-2 space-y-1 text-sm text-warn-deep">
         {% for request in pending_requests %}
           <li>
             <a href="{% url 'accomplishment_report_create' %}?request={{ request.pk }}" class="font-bold underline">
@@ -39,7 +39,7 @@
           </li>
         {% endfor %}
       </ul>
-      <p class="mt-2 text-xs text-amber-700">Opening one fills in the period and campus for you.</p>
+      <p class="mt-2 text-xs text-warn">Opening one fills in the period and campus for you.</p>
     </div>
   {% endif %}
 
@@ -48,16 +48,16 @@
     {% if report_request %}<input type="hidden" name="request" value="{{ report_request.pk }}">{% endif %}
 
     <div>
-      <label class="block text-sm font-bold text-gray-700 mb-1" for="field-title">Report Title</label>
+      <label class="block text-sm font-bold text-heading mb-1" for="field-title">Report Title</label>
       <input id="field-title" type="text" name="title" required value="{{ values.title }}"
-             class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+             class="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      <div><label class="block text-sm font-bold text-gray-700 mb-1" for="field-year">Year</label><input id="field-year" type="number" name="year" value="{{ current_year }}" class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"></div>
+      <div><label class="block text-sm font-bold text-heading mb-1" for="field-year">Year</label><input id="field-year" type="number" name="year" value="{{ current_year }}" class="w-full rounded-xl border border-line px-4 py-2.5 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"></div>
       <div>
-        <label class="block text-sm font-bold text-gray-700 mb-1" for="field-quarter">Quarter</label>
-        <select id="field-quarter" name="quarter" required class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+        <label class="block text-sm font-bold text-heading mb-1" for="field-quarter">Quarter</label>
+        <select id="field-quarter" name="quarter" required class="w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
           <option value="">Select quarter</option>
           {% for value,label in quarter_choices %}<option value="{{ value }}" {% if value == selected_quarter %}selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
@@ -68,16 +68,16 @@
       {# Campus Coordinators file for their own campus only, so there is no #}
       {# scope to pick and no need to restate it above the form. #}
       {% if not filing_campus %}
-        <div class="rounded-2xl border border-red-200 bg-red-50 px-5 py-4">
-          <p class="text-sm font-bold text-red-800">Your account has no campus assigned yet.</p>
-          <p class="mt-1 text-sm text-red-700">Ask the Admin to set your campus before filing a report.</p>
+        <div class="rounded-2xl border border-err-line bg-err-wash px-5 py-4">
+          <p class="text-sm font-bold text-err-deep">Your account has no campus assigned yet.</p>
+          <p class="mt-1 text-sm text-err">Ask the Admin to set your campus before filing a report.</p>
         </div>
       {% endif %}
     {% else %}
     <div class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-4">
       <div>
-        <label for="id_campus" class="block text-sm font-bold text-gray-700 mb-1">Campus</label>
-        <select name="campus" id="id_campus" class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm bg-white">
+        <label for="id_campus" class="block text-sm font-bold text-heading mb-1">Campus</label>
+        <select name="campus" id="id_campus" class="w-full rounded-xl border border-line px-4 py-2.5 text-sm bg-paper">
           <option value="">Select campus</option>
           {% for c in campus_choices %}
             <option value="{{ c }}" {% if selected_campus == c %}selected{% endif %}>{{ c }}</option>
@@ -85,23 +85,23 @@
         </select>
       </div>
       <div>
-        <label for="id_college" class="block text-sm font-bold text-gray-700 mb-1">College</label>
-        <select name="college" id="id_college" class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm bg-white">
+        <label for="id_college" class="block text-sm font-bold text-heading mb-1">College</label>
+        <select name="college" id="id_college" class="w-full rounded-xl border border-line px-4 py-2.5 text-sm bg-paper">
           <option value="">Select college (optional)</option>
         </select>
       </div>
       <div>
-        <label for="id_department" class="block text-sm font-bold text-gray-700 mb-1">Department</label>
-        <select name="department" id="id_department" class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm bg-white">
+        <label for="id_department" class="block text-sm font-bold text-heading mb-1">Department</label>
+        <select name="department" id="id_department" class="w-full rounded-xl border border-line px-4 py-2.5 text-sm bg-paper">
           <option value="">Select department (optional)</option>
         </select>
       </div>
     </div>
     {% endif %}
 
-    <div class="rounded-2xl border {% if is_resubmission %}border-gray-200 bg-white{% else %}border-primary/20 bg-primary/5{% endif %} p-5">
-      <p class="text-sm font-black text-gray-900">This Quarter’s Accomplishments</p>
-      <p class="mt-1 text-xs text-gray-600">
+    <div class="rounded-2xl border {% if is_resubmission %}border-line-soft bg-paper{% else %}border-primary/20 bg-primary/5{% endif %} p-5">
+      <p class="text-sm font-black text-ink">This Quarter’s Accomplishments</p>
+      <p class="mt-1 text-xs text-body">
         {% if is_campus_coordinator %}
           Enter each figure once. The activities, beneficiaries and partners you report are also recorded as this quarter’s Programs, Participants and Partners accomplishments on your campus target tracker.
         {% else %}
@@ -110,35 +110,35 @@
       </p>
       <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label class="block text-sm font-bold text-gray-700 mb-1" for="field-activities-count">Activities Count</label>
+          <label class="block text-sm font-bold text-heading mb-1" for="field-activities-count">Activities Count</label>
           <input id="field-activities-count" type="number" min="0" inputmode="numeric" name="activities_count"
                  value="{{ values.activities_count }}" placeholder="0"
-                 class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+                 class="w-full rounded-xl border border-line px-4 py-2.5 text-sm tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
         </div>
         <div>
-          <label class="block text-sm font-bold text-gray-700 mb-1" for="field-beneficiaries-count">Beneficiaries Count</label>
+          <label class="block text-sm font-bold text-heading mb-1" for="field-beneficiaries-count">Beneficiaries Count</label>
           <input id="field-beneficiaries-count" type="number" min="0" inputmode="numeric" name="beneficiaries_count"
                  value="{{ values.beneficiaries_count }}" placeholder="0"
-                 class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+                 class="w-full rounded-xl border border-line px-4 py-2.5 text-sm tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
         </div>
         <div>
-          <label class="block text-sm font-bold text-gray-700 mb-1" for="field-partners-count">Partners Count</label>
+          <label class="block text-sm font-bold text-heading mb-1" for="field-partners-count">Partners Count</label>
           <input id="field-partners-count" type="number" min="0" inputmode="numeric" name="partners_count"
                  value="{{ values.partners_count }}" placeholder="0"
-                 class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+                 class="w-full rounded-xl border border-line px-4 py-2.5 text-sm tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
         </div>
       </div>
     </div>
 
-    <div><label class="block text-sm font-bold text-gray-700 mb-1" for="field-narrative">Narrative / Highlights</label><textarea id="field-narrative" name="narrative" rows="5" class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm">{{ values.narrative }}</textarea></div>
+    <div><label class="block text-sm font-bold text-heading mb-1" for="field-narrative">Narrative / Highlights</label><textarea id="field-narrative" name="narrative" rows="5" class="w-full rounded-xl border border-line px-4 py-2.5 text-sm">{{ values.narrative }}</textarea></div>
 
     <div>
-      <label class="block text-sm font-bold text-gray-700 mb-1" for="field-attachment">
-        Attachment {% if report_request %}<span class="text-red-500">*</span>{% endif %}
+      <label class="block text-sm font-bold text-heading mb-1" for="field-attachment">
+        Attachment {% if report_request %}<span class="text-err">*</span>{% endif %}
       </label>
       <input id="field-attachment" type="file" name="attachment" {% if report_request %}required{% endif %}
-             class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm">
-      <p class="mt-1 text-xs text-gray-500">
+             class="w-full rounded-xl border border-line px-4 py-2.5 text-sm">
+      <p class="mt-1 text-xs text-muted">
         {% if report_request %}
           Upload the quarterly report (PDF, DOCX or XLSX). The Director and Staff review it here.
         {% else %}
@@ -147,9 +147,9 @@
       </p>
     </div>
 
-    <div class="flex justify-end gap-2 border-t border-gray-100 pt-5">
-      <a href="{% url 'accomplishment_reports_list' %}" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 nx-btn nx-btn--secondary">Cancel</a>
-      <button type="submit" class="rounded-xl bg-primary px-5 py-2 text-sm font-black text-white hover:bg-secondary nx-btn nx-btn--primary">Submit Report</button>
+    <div class="flex justify-end gap-2 border-t border-line-soft pt-5">
+      <a href="{% url 'accomplishment_reports_list' %}" class="rounded-xl border border-line-soft bg-paper px-4 py-2 text-sm font-bold text-heading hover:bg-surface-1 nx-btn nx-btn--secondary">Cancel</a>
+      <button type="submit" class="rounded-xl bg-primary px-5 py-2 text-sm font-black text-ink-inverse hover:bg-secondary nx-btn nx-btn--primary">Submit Report</button>
     </div>
   </form>
 </div>

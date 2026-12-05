@@ -5,7 +5,7 @@
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between nx-page-header">
         <div>
             <h1 class="text-2xl font-bold nx-page-title">Gallery</h1>
-            <p class="mt-1 text-sm text-gray-600 nx-page-description">
+            <p class="mt-1 text-sm text-body nx-page-description">
                 Every photo here is the documentation filed with an activity: proponents
                 submit theirs with the terminal report, and legacy uploads carry theirs
                 from the import. Nothing is uploaded on this page; hide a photo to keep
@@ -17,15 +17,15 @@
 
     <div class="mb-6 grid gap-3 sm:grid-cols-3">
         <div class="p-4 nx-panel">
-            <p class="text-xs text-gray-500">Photos</p>
+            <p class="text-xs text-muted">Photos</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ photo_count }}</p>
         </div>
         <div class="p-4 nx-panel">
-            <p class="text-xs text-gray-500">Activities documented</p>
+            <p class="text-xs text-muted">Activities documented</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ proposal_count }}</p>
         </div>
         <div class="p-4 nx-panel">
-            <p class="text-xs text-gray-500">Hidden from the public page</p>
+            <p class="text-xs text-muted">Hidden from the public page</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ hidden_count }}</p>
         </div>
     </div>
@@ -38,19 +38,19 @@
                     <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:photo.proposal.display_title }}"
                          class="h-36 w-full object-cover" loading="lazy">
                     {% if not photo.is_visible %}
-                        <span class="absolute inset-0 grid place-items-center bg-black/50 text-[11px] font-bold text-white">
+                        <span class="absolute inset-0 grid place-items-center bg-ink/50 text-[11px] font-bold text-ink-inverse">
                             Hidden from gallery
                         </span>
                     {% endif %}
                 </div>
                 <div class="p-3">
-                    <p class="text-xs font-semibold text-gray-900">
+                    <p class="text-xs font-semibold text-ink">
                         {{ photo.caption|default:"No caption yet" }}
                     </p>
-                    <p class="mt-0.5 truncate text-[11px] text-gray-500" title="{{ photo.proposal.display_title }}">
+                    <p class="mt-0.5 truncate text-[11px] text-muted" title="{{ photo.proposal.display_title }}">
                         {{ photo.proposal.display_title }}
                     </p>
-                    <p class="mt-0.5 text-[11px] text-gray-500">
+                    <p class="mt-0.5 text-[11px] text-muted">
                         {{ photo.proposal.campus|default:"No campus" }}
                         · {% if photo.proposal.is_legacy %}Legacy upload{% else %}Terminal report{% endif %}
                         · {{ photo.uploaded_at|date:"M d, Y" }}
@@ -78,7 +78,7 @@
         </div>
     {% else %}
         <div class="p-8 text-center nx-panel nx-panel--dashed">
-            <p class="text-sm text-gray-500">
+            <p class="text-sm text-muted">
                 No documentation photos yet. Proponents add them with the terminal report in the
                 Implementation Tracker, and legacy uploads carry theirs from the import.
             </p>

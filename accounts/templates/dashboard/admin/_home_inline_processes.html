@@ -9,15 +9,15 @@ Shift+Tab. Context: home_processes, editor_id, next_url
 {% endcomment %}
 {% with eid=editor_id|default:"main"|stringformat:"s" %}
 <div class="home-processes-inline" id="home-inline-processes-{{ eid }}">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-slate-200 bg-white/70">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-b border-line-soft bg-paper/70">
         <div class="min-w-0">
-            <p class="text-xs font-semibold text-slate-800">Processes <span class="pc-pill pc-pill--muted nx-badge">{{ home_processes|length }}</span></p>
-            <p id="process-order-status-{{ eid }}" class="pc-status mt-0.5 text-[0.7rem] text-slate-500">Drag a process by its handle to reorder. Changes show on the public page immediately.</p>
+            <p class="text-xs font-semibold text-body-strong">Processes <span class="pc-pill pc-pill--muted nx-badge">{{ home_processes|length }}</span></p>
+            <p id="process-order-status-{{ eid }}" class="pc-status mt-0.5 text-[0.7rem] text-muted">Drag a process by its handle to reorder. Changes show on the public page immediately.</p>
         </div>
         <button type="button" onclick="document.getElementById('add-process-form-{{ eid }}').classList.toggle('hidden')" class="pc-btn pc-btn--primary shrink-0 nx-btn nx-btn--primary nx-btn--compact">+ Add Process</button>
     </div>
 
-    <div id="add-process-form-{{ eid }}" class="hidden border-b border-slate-100 bg-slate-50/60 p-4">
+    <div id="add-process-form-{{ eid }}" class="hidden border-b border-line-soft bg-surface-1/60 p-4">
         <form method="POST" action="{% url 'home_inline_process_create' %}" class="space-y-4">
             {% csrf_token %}
             {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
@@ -26,7 +26,7 @@ Shift+Tab. Context: home_processes, editor_id, next_url
                 <input type="text" name="title" class="pc-input" required placeholder="e.g. Needs Assessment">
             </div>
             <div>
-                <label class="pc-label">Steps <span class="text-slate-400">(add sub-steps to any step)</span></label>
+                <label class="pc-label">Steps <span class="text-subtle">(add sub-steps to any step)</span></label>
                 {% include "dashboard/admin/_process_steps_editor.html" with eid="add-"|add:eid input_class="nx-step-input pc-input" %}
             </div>
             <div class="flex justify-end gap-2">
@@ -36,7 +36,7 @@ Shift+Tab. Context: home_processes, editor_id, next_url
         </form>
     </div>
 
-    <ul class="divide-y divide-slate-100 bg-white"
+    <ul class="divide-y divide-line-soft bg-paper"
         data-sortable="source"
         data-reorder-url="{% url 'content_source_reorder' 'PROCESSES' %}"
         data-status-id="process-order-status-{{ eid }}">
@@ -50,15 +50,15 @@ Shift+Tab. Context: home_processes, editor_id, next_url
                         </svg>
                     </button>
                     <div class="min-w-0">
-                        <p class="text-sm font-semibold text-slate-900">{{ proc.title }} <span class="pc-pill pc-pill--muted ml-2 nx-badge">Order <span class="js-position">{{ proc.order }}</span></span> <span class="pc-pill pc-pill--muted nx-badge">{{ proc.steps.count }} step{{ proc.steps.count|pluralize }}</span></p>
-                        <ul class="mt-2 space-y-1 text-xs text-slate-500">
+                        <p class="text-sm font-semibold text-ink">{{ proc.title }} <span class="pc-pill pc-pill--muted ml-2 nx-badge">Order <span class="js-position">{{ proc.order }}</span></span> <span class="pc-pill pc-pill--muted nx-badge">{{ proc.steps.count }} step{{ proc.steps.count|pluralize }}</span></p>
+                        <ul class="mt-2 space-y-1 text-xs text-muted">
                             {% for depth, step in proc.steps_as_rows %}
                                 <li style="padding-left: {{ depth }}rem;">
-                                    {% if depth %}<span class="text-slate-400">&bull;</span>{% endif %}
+                                    {% if depth %}<span class="text-subtle">&bull;</span>{% endif %}
                                     {{ step.description|truncatewords:12 }}
                                 </li>
                             {% empty %}
-                                <li class="text-slate-400">No steps yet. Edit to add them.</li>
+                                <li class="text-subtle">No steps yet. Edit to add them.</li>
                             {% endfor %}
                         </ul>
                     </div>
@@ -72,7 +72,7 @@ Shift+Tab. Context: home_processes, editor_id, next_url
                     </form>
                 </div>
             </div>
-            <div id="edit-process-{{ proc.id }}-{{ eid }}" class="hidden mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div id="edit-process-{{ proc.id }}-{{ eid }}" class="hidden mt-4 rounded-xl border border-line-soft bg-surface-1/70 p-4">
                 <form method="POST" action="{% url 'home_inline_process_update' proc.id %}" class="space-y-4">
                     {% csrf_token %}
                     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
@@ -81,7 +81,7 @@ Shift+Tab. Context: home_processes, editor_id, next_url
                         <input type="text" name="title" value="{{ proc.title }}" class="pc-input" required>
                     </div>
                     <div>
-                        <label class="pc-label">Steps <span class="text-slate-400">(drag sideways to nest, or Tab / Shift+Tab)</span></label>
+                        <label class="pc-label">Steps <span class="text-subtle">(drag sideways to nest, or Tab / Shift+Tab)</span></label>
                         {% with proc_id=proc.id|stringformat:"s" %}
                             {% include "dashboard/admin/_process_steps_editor.html" with eid="edit-"|add:proc_id|add:"-"|add:eid steps=proc.step_tree input_class="nx-step-input pc-input" %}
                         {% endwith %}
@@ -94,7 +94,7 @@ Shift+Tab. Context: home_processes, editor_id, next_url
             </div>
         </li>
         {% empty %}
-        <li class="p-8 text-center text-sm text-slate-500">No processes yet. Add the workflow steps that appear in this section.</li>
+        <li class="p-8 text-center text-sm text-muted">No processes yet. Add the workflow steps that appear in this section.</li>
         {% endfor %}
     </ul>
 </div>

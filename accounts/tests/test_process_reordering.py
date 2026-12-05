@@ -327,7 +327,7 @@ class ProcessStepNestingTests(TestCase):
         self.assertIn("NESTED-PARENT-MARKER", rendered)
         self.assertIn("NESTED-CHILD-MARKER", rendered)
         # Top level keeps the numbered circle, sub-steps are bullets.
-        self.assertIn("rounded-full bg-primary text-white", rendered)
+        self.assertIn("rounded-full bg-primary text-ink-inverse", rendered)
         self.assertIn('rounded-full bg-primary/50', rendered)
         self.assertNotIn("None", rendered.split("NESTED-PARENT-MARKER")[0][-200:] or "")
         self.assertTrue(html)

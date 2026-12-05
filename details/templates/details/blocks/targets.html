@@ -25,7 +25,7 @@ Context: section, data.year, data.available_years, data.years,
                 <button type="button"
                         @click="year = {{ y }}"
                         :aria-pressed="year === {{ y }} ? 'true' : 'false'"
-                        :class="year === {{ y }} ? 'bg-primary border-primary text-white shadow-sm' : 'bg-white border-gray-200 text-gray-600 hover:border-primary/50 hover:text-primary'"
+                        :class="year === {{ y }} ? 'bg-primary border-primary text-ink-inverse shadow-sm' : 'bg-paper border-line-soft text-body hover:border-primary/50 hover:text-primary'"
                         class="rounded-full border px-4 py-1.5 text-sm font-semibold tabular-nums transition">
                     {{ y }}
                 </button>
@@ -44,7 +44,7 @@ Context: section, data.year, data.available_years, data.years,
                 <button type="button"
                         @click="campus = 'all'"
                         :aria-pressed="campus === 'all' ? 'true' : 'false'"
-                        :class="campus === 'all' ? 'bg-primary border-primary text-white shadow-sm' : 'bg-white border-gray-200 text-gray-600 hover:border-primary/50 hover:text-primary'"
+                        :class="campus === 'all' ? 'bg-primary border-primary text-ink-inverse shadow-sm' : 'bg-paper border-line-soft text-body hover:border-primary/50 hover:text-primary'"
                         class="rounded-full border px-4 py-1.5 text-sm font-semibold transition">
                     All campuses
                 </button>
@@ -52,7 +52,7 @@ Context: section, data.year, data.available_years, data.years,
                     <button type="button"
                             @click="campus = '{{ campus|escapejs }}'"
                             :aria-pressed="campus === '{{ campus|escapejs }}' ? 'true' : 'false'"
-                            :class="campus === '{{ campus|escapejs }}' ? 'bg-primary border-primary text-white shadow-sm' : 'bg-white border-gray-200 text-gray-600 hover:border-primary/50 hover:text-primary'"
+                            :class="campus === '{{ campus|escapejs }}' ? 'bg-primary border-primary text-ink-inverse shadow-sm' : 'bg-paper border-line-soft text-body hover:border-primary/50 hover:text-primary'"
                             class="rounded-full border px-4 py-1.5 text-sm font-semibold transition">
                         {{ campus }}
                     </button>
@@ -62,7 +62,7 @@ Context: section, data.year, data.available_years, data.years,
             {# ---------- Metric summary cards (follow the campus filter) ---------- #}
             <div class="mb-8">
                 <div x-show="campus === 'all'">
-                    <p class="mb-3 text-center text-xs font-semibold text-gray-400">All campuses combined</p>
+                    <p class="mb-3 text-center text-xs font-semibold text-subtle">All campuses combined</p>
                     <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
                         {% for key, metric in yd.overall.items %}
                             {% include "details/blocks/_target_metric_card.html" %}
@@ -71,7 +71,7 @@ Context: section, data.year, data.available_years, data.years,
                 </div>
                 {% for campus, campus_targets in yd.by_campus.items %}
                     <div x-show="campus === '{{ campus|escapejs }}'" x-cloak>
-                        <p class="mb-3 text-center text-xs font-semibold text-gray-400">{{ campus }}</p>
+                        <p class="mb-3 text-center text-xs font-semibold text-subtle">{{ campus }}</p>
                         <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
                             {% for metric in campus_targets %}
                                 {% include "details/blocks/_target_metric_card.html" %}
@@ -82,7 +82,7 @@ Context: section, data.year, data.available_years, data.years,
 
                 {# Selected campus has no targets recorded for this year. #}
                 <div x-show="campus !== 'all' && ![{% for campus in yd.by_campus %}'{{ campus|escapejs }}'{% if not forloop.last %}, {% endif %}{% endfor %}].includes(campus)" x-cloak>
-                    <p class="py-10 text-center text-sm text-gray-400">No targets recorded for that campus in {{ y }} yet.</p>
+                    <p class="py-10 text-center text-sm text-subtle">No targets recorded for that campus in {{ y }} yet.</p>
                 </div>
             </div>
 
@@ -91,11 +91,11 @@ Context: section, data.year, data.available_years, data.years,
             <div class="mb-8" x-show="campus === 'all' || campus === '{{ campus|escapejs }}'">
                 <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                     <h3 class="text-xl font-semibold text-primary">{{ campus }}</h3>
-                    <span class="text-xs font-semibold text-gray-400">{{ campus_targets|length }} metric{{ campus_targets|length|pluralize }}</span>
+                    <span class="text-xs font-semibold text-subtle">{{ campus_targets|length }} metric{{ campus_targets|length|pluralize }}</span>
                 </div>
                 <div class="overflow-x-auto nx-panel">
                     <table class="min-w-full text-sm text-left nx-table">
-                        <thead class="bg-gray-100 text-gray-700">
+                        <thead class="bg-surface-2 text-heading">
                             <tr>
                                 <th class="px-4 py-2 text-left">Metric</th>
                                 <th class="px-4 py-2 text-center">Target</th>
@@ -105,25 +105,25 @@ Context: section, data.year, data.available_years, data.years,
                         </thead>
                         <tbody>
                             {% for t in campus_targets %}
-                            <tr class="border-b last:border-0 hover:bg-gray-50">
-                                <td class="px-4 py-3 font-medium text-gray-800">{{ t.label }}</td>
-                                <td class="px-4 py-3 text-center tabular-nums text-gray-700">{{ t.target|intcomma }}</td>
-                                <td class="px-4 py-3 text-center tabular-nums text-gray-700">{{ t.actual|intcomma }}</td>
+                            <tr class="border-b last:border-0 hover:bg-surface-1">
+                                <td class="px-4 py-3 font-medium text-body-strong">{{ t.label }}</td>
+                                <td class="px-4 py-3 text-center tabular-nums text-heading">{{ t.target|intcomma }}</td>
+                                <td class="px-4 py-3 text-center tabular-nums text-heading">{{ t.actual|intcomma }}</td>
                                 <td class="px-4 py-3">
                                     {% if t.progress is not None %}
                                         <div class="flex items-center gap-3"
                                              role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ t.progress }}"
                                              aria-label="{{ t.label }}: {{ t.progress }}% of target">
-                                            <div class="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
-                                                <div class="h-full rounded-full {% if t.progress >= 100 %}bg-emerald-500{% elif t.progress >= 50 %}bg-primary{% else %}bg-amber-500{% endif %}"
+                                            <div class="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
+                                                <div class="h-full rounded-full {% if t.progress >= 100 %}bg-ok{% elif t.progress >= 50 %}bg-primary{% else %}bg-warn{% endif %}"
                                                      style="width: {% if t.progress > 100 %}100{% else %}{{ t.progress }}{% endif %}%"></div>
                                             </div>
-                                            <span class="w-12 shrink-0 text-right text-xs font-bold tabular-nums {% if t.progress >= 100 %}text-emerald-600{% elif t.progress >= 50 %}text-primary{% else %}text-amber-600{% endif %}">
+                                            <span class="w-12 shrink-0 text-right text-xs font-bold tabular-nums {% if t.progress >= 100 %}text-ok{% elif t.progress >= 50 %}text-primary{% else %}text-warn{% endif %}">
                                                 {{ t.progress }}%
                                             </span>
                                         </div>
                                     {% else %}
-                                        <span class="text-xs text-gray-400">No target set</span>
+                                        <span class="text-xs text-subtle">No target set</span>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -136,6 +136,6 @@ Context: section, data.year, data.available_years, data.years,
         </div>
         {% endfor %}
     {% else %}
-        <p class="py-10 text-center text-sm text-gray-400">No targets recorded for {{ data.year|default:"the selected year" }} yet.</p>
+        <p class="py-10 text-center text-sm text-subtle">No targets recorded for {{ data.year|default:"the selected year" }} yet.</p>
     {% endif %}
 </div>

@@ -1,15 +1,15 @@
 {% extends "services/wizard/_wizard_shell.html" %}
 
 {% block wizard_form %}
-<div class="p-6 border-b border-gray-100">
-    <h2 class="text-xl font-semibold text-gray-900">{{ wizard_step_config.title }}</h2>
-    <p class="text-sm leading-5 text-gray-600 mt-1">
+<div class="p-6 border-b border-line-soft">
+    <h2 class="text-xl font-semibold text-ink">{{ wizard_step_config.title }}</h2>
+    <p class="text-sm leading-5 text-body mt-1">
         {{ wizard_step_config.description }}
     </p>
 
     {% if is_edit_mode %}
     <div class="mt-6 flex flex-wrap items-center gap-2">
-        <span class="text-xs text-gray-500">Editing now</span>
+        <span class="text-xs text-muted">Editing now</span>
 
         <span class="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs text-primary nx-badge">
             <span class="h-2 w-2 rounded-full bg-primary"></span>
@@ -17,7 +17,7 @@
         </span>
 
         {% for editor in active_editors %}
-        <span class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-700 nx-badge">
+        <span class="inline-flex items-center gap-2 rounded-full border border-line-soft bg-surface-1 px-3 py-1.5 text-xs text-heading nx-badge">
             <span class="h-2 w-2 rounded-full bg-primary"></span>
             {{ editor.user.profile.full_name|default:editor.user.username }} · Step {{ editor.step }}
         </span>
@@ -26,30 +26,30 @@
     {% else %}
     <div class="rounded-xl border px-4 py-3 mt-4
       {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}
-        border-blue-200 bg-blue-50
+        border-info-line bg-info-wash
       {% elif proposal.proposal_status == 'IN_REVIEW' %}
-        border-purple-200 bg-purple-50
+        border-info-line bg-info-wash
       {% elif proposal.proposal_status == 'APPROVED' %}
-        border-emerald-200 bg-emerald-50
+        border-ok-line bg-ok-wash
       {% elif proposal.proposal_status == 'FOR_REVISION' %}
-        border-amber-200 bg-amber-50
-      {% else %}border-gray-200 bg-gray-50
+        border-warn-line bg-warn-wash
+      {% else %}border-line-soft bg-surface-1
       {% endif %}">
 
       <p class="text-sm font-semibold
-        {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}text-blue-800
-        {% elif proposal.proposal_status == 'IN_REVIEW' %}text-purple-800
-        {% elif proposal.proposal_status == 'APPROVED' %}text-emerald-800
-        {% elif proposal.proposal_status == 'FOR_REVISION' %}text-amber-800
-        {% else %}text-gray-800{% endif %}">
+        {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}text-info
+        {% elif proposal.proposal_status == 'IN_REVIEW' %}text-info
+        {% elif proposal.proposal_status == 'APPROVED' %}text-ok-deep
+        {% elif proposal.proposal_status == 'FOR_REVISION' %}text-warn-deep
+        {% else %}text-body-strong{% endif %}">
         {{ proposal.get_proposal_status_display }}
       </p>
 
       <p class="text-sm mt-0.5
-        {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}text-blue-700
-        {% elif proposal.proposal_status == 'IN_REVIEW' %}text-purple-700
-        {% elif proposal.proposal_status == 'FOR_REVISION' %}text-amber-700
-        {% else %}text-gray-600{% endif %}">
+        {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}text-info
+        {% elif proposal.proposal_status == 'IN_REVIEW' %}text-info
+        {% elif proposal.proposal_status == 'FOR_REVISION' %}text-warn
+        {% else %}text-body{% endif %}">
         {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}
           Your proposal is awaiting review. Editing is locked.
         {% elif proposal.proposal_status == 'IN_REVIEW' %}
@@ -71,10 +71,10 @@
         {% csrf_token %}
 
         <div>
-            <label class="block text-sm font-semibold text-gray-900">
-                {{ step_fields.beneficiaries_count.label|default:"Number of Beneficiaries" }}{% if step_fields.beneficiaries_count.required %} <span class="text-red-600">*</span>{% endif %}
+            <label class="block text-sm font-semibold text-ink">
+                {{ step_fields.beneficiaries_count.label|default:"Number of Beneficiaries" }}{% if step_fields.beneficiaries_count.required %} <span class="text-err">*</span>{% endif %}
             </label>
-            <p class="text-xs text-gray-500 mt-1">
+            <p class="text-xs text-muted mt-1">
                 {{ step_fields.beneficiaries_count.help_text|default:"Enter the estimated number of beneficiaries. (This should match your participant profiling later.)" }}
             </p>
 
@@ -84,51 +84,51 @@
                 name="beneficiaries_count"
                 value="{{ proposal.beneficiaries_count|default_if_none:'' }}"
                 {% if not is_edit_mode %}readonly{% endif %}
-                class="mt-3 w-full px-3 py-2.5 rounded-xl border border-gray-300 outline-none {% if is_edit_mode %}bg-white focus:ring-2 focus:ring-primary focus:border-primary text-gray-900{% else %}bg-gray-50 text-gray-700{% endif %}"
+                class="mt-3 w-full px-3 py-2.5 rounded-xl border border-line outline-none {% if is_edit_mode %}bg-paper focus:ring-2 focus:ring-primary focus:border-primary text-ink{% else %}bg-surface-1 text-heading{% endif %}"
                 placeholder="{{ step_fields.beneficiaries_count.placeholder|default:'e.g., 120' }}"
             />
         </div>
 
         <div>
-            <p class="text-sm font-semibold text-gray-900">ISPSC participants involved</p>
-            <p class="mt-1 text-xs text-gray-500">
+            <p class="text-sm font-semibold text-ink">ISPSC participants involved</p>
+            <p class="mt-1 text-xs text-muted">
                 The terminal report asks for the students and faculty who took part, kept
                 separate from the community beneficiaries above. Leave a box blank when
                 nobody from that group was involved.
             </p>
             <div class="mt-3 grid gap-4 sm:grid-cols-3">
                 <div>
-                    <label for="id_student_participants" class="block text-xs font-semibold text-gray-700">Students</label>
+                    <label for="id_student_participants" class="block text-xs font-semibold text-heading">Students</label>
                     <input type="number" min="0" id="id_student_participants" name="student_participants"
                            value="{{ proposal.student_participants|default_if_none:'' }}"
                            {% if not is_edit_mode %}readonly{% endif %}
-                           class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 outline-none {% if is_edit_mode %}bg-white focus:ring-2 focus:ring-primary focus:border-primary text-gray-900{% else %}bg-gray-50 text-gray-700{% endif %}"
+                           class="mt-1 w-full px-3 py-2.5 rounded-xl border border-line outline-none {% if is_edit_mode %}bg-paper focus:ring-2 focus:ring-primary focus:border-primary text-ink{% else %}bg-surface-1 text-heading{% endif %}"
                            placeholder="e.g., 5">
                 </div>
                 <div>
-                    <label for="id_faculty_participants" class="block text-xs font-semibold text-gray-700">Faculty</label>
+                    <label for="id_faculty_participants" class="block text-xs font-semibold text-heading">Faculty</label>
                     <input type="number" min="0" id="id_faculty_participants" name="faculty_participants"
                            value="{{ proposal.faculty_participants|default_if_none:'' }}"
                            {% if not is_edit_mode %}readonly{% endif %}
-                           class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 outline-none {% if is_edit_mode %}bg-white focus:ring-2 focus:ring-primary focus:border-primary text-gray-900{% else %}bg-gray-50 text-gray-700{% endif %}"
+                           class="mt-1 w-full px-3 py-2.5 rounded-xl border border-line outline-none {% if is_edit_mode %}bg-paper focus:ring-2 focus:ring-primary focus:border-primary text-ink{% else %}bg-surface-1 text-heading{% endif %}"
                            placeholder="e.g., 13">
                 </div>
                 <div>
-                    <label for="id_research_staff_participants" class="block text-xs font-semibold text-gray-700">Research staff</label>
+                    <label for="id_research_staff_participants" class="block text-xs font-semibold text-heading">Research staff</label>
                     <input type="number" min="0" id="id_research_staff_participants" name="research_staff_participants"
                            value="{{ proposal.research_staff_participants|default_if_none:'' }}"
                            {% if not is_edit_mode %}readonly{% endif %}
-                           class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 outline-none {% if is_edit_mode %}bg-white focus:ring-2 focus:ring-primary focus:border-primary text-gray-900{% else %}bg-gray-50 text-gray-700{% endif %}"
+                           class="mt-1 w-full px-3 py-2.5 rounded-xl border border-line outline-none {% if is_edit_mode %}bg-paper focus:ring-2 focus:ring-primary focus:border-primary text-ink{% else %}bg-surface-1 text-heading{% endif %}"
                            placeholder="e.g., 1">
                 </div>
             </div>
         </div>
 
         <div>
-            <label class="block text-sm font-semibold text-gray-900">
-                {{ step_fields.beneficiaries_who.label|default:"Who are the beneficiaries?" }}{% if step_fields.beneficiaries_who.required %} <span class="text-red-600">*</span>{% endif %}
+            <label class="block text-sm font-semibold text-ink">
+                {{ step_fields.beneficiaries_who.label|default:"Who are the beneficiaries?" }}{% if step_fields.beneficiaries_who.required %} <span class="text-err">*</span>{% endif %}
             </label>
-            <p class="text-xs text-gray-500 mt-1">
+            <p class="text-xs text-muted mt-1">
                 {{ step_fields.beneficiaries_who.help_text|default:"Briefly describe the intended beneficiaries (e.g., barangay residents, farmers, students, LGU staff, etc.)." }}
             </p>
 
@@ -136,7 +136,7 @@
                 name="beneficiaries_who"
                 rows="5"
                 {% if not is_edit_mode %}readonly{% endif %}
-                class="mt-3 w-full px-3 py-2.5 rounded-xl border border-gray-300 outline-none {% if is_edit_mode %}bg-white focus:ring-2 focus:ring-primary focus:border-primary text-gray-900{% else %}bg-gray-50 text-gray-700{% endif %}"
+                class="mt-3 w-full px-3 py-2.5 rounded-xl border border-line outline-none {% if is_edit_mode %}bg-paper focus:ring-2 focus:ring-primary focus:border-primary text-ink{% else %}bg-surface-1 text-heading{% endif %}"
                 placeholder="{{ step_fields.beneficiaries_who.placeholder|default:'e.g., Barangay health workers and mothers with children (0–5 years old)…' }}"
             >{{ proposal.beneficiaries_who|default:'' }}</textarea>
         </div>
@@ -147,30 +147,30 @@
 {% if is_edit_mode %}
         <div class="flex flex-col sm:flex-row gap-2 pt-2">
             <button name="action" value="back"
-                    class="px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 transition nx-btn nx-btn--secondary"
+                    class="px-4 py-2.5 rounded-xl border border-line hover:bg-surface-1 transition nx-btn nx-btn--secondary"
                     type="submit">
                 Back
             </button>
 
             <button name="action" value="skip"
-                    class="px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 transition nx-btn nx-btn--secondary"
+                    class="px-4 py-2.5 rounded-xl border border-line hover:bg-surface-1 transition nx-btn nx-btn--secondary"
                     type="submit">
                 Skip
             </button>
 
             <button name="action" value="next"
-                    class="px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-secondary transition sm:ml-auto nx-btn nx-btn--primary"
+                    class="px-4 py-2.5 rounded-xl bg-primary text-ink-inverse hover:bg-secondary transition sm:ml-auto nx-btn nx-btn--primary"
                     type="submit">
                 Save & Next
             </button>
         </div>
-        <p class="text-xs text-gray-400 mt-2">
+        <p class="text-xs text-subtle mt-2">
             Skipped steps are marked in the sidebar and can be completed anytime before submission.
         </p>
         {% else %}
         <div class="flex justify-end pt-2">
             <a href="{% if step < total_steps %}{% url 'proposal_wizard' proposal.id step|add:1 %}{% if request.GET.readonly %}?readonly=1{% endif %}{% else %}{% url 'dashboard_redirect' %}{% endif %}"
-               class="px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-50 transition nx-btn nx-btn--secondary">
+               class="px-4 py-2.5 rounded-xl border border-line hover:bg-surface-1 transition nx-btn nx-btn--secondary">
                 {% if step < total_steps %}Next Step{% else %}Back to Dashboard{% endif %}
             </a>
         </div>

@@ -1077,7 +1077,7 @@ class RetiredAboutAndHelpTests(TestCase):
 class PublicSubnavConsistencyTests(TestCase):
     """Every public page uses the same Programs-style sticky horizontal sub-menu bar."""
 
-    SUBNAV_MARKER = 'class="nx-public-subnav bg-white border-b border-gray-100 sticky top-20 z-40"'
+    SUBNAV_MARKER = 'class="nx-public-subnav bg-paper border-b border-line-soft sticky top-20 z-40"'
 
     def _extract_subnav_items(self, html):
         self.assertIn(self.SUBNAV_MARKER, html)

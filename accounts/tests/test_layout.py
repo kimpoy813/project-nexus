@@ -86,7 +86,7 @@ class AuthScreenLayoutTests(FluidContainerAssertions, TestCase):
     #: that class are left alone.
     LOWERED_SECTIONS = {
         "login": '<section class="pb-16 pt-16">',
-        "register": '<section class="bg-gray-50 pt-16 pb-10">',
+        "register": '<section class="bg-surface-1 pt-16 pb-10">',
     }
 
     def test_auth_pages_render_the_split_layout(self):

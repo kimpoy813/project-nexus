@@ -6,15 +6,15 @@
   <div class="p-6 nx-panel">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between nx-page-header">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 nx-page-title">Comment Summary</h1>
-        <p class="mt-1 text-sm text-gray-600 nx-page-description">
+        <h1 class="text-2xl font-bold text-ink nx-page-title">Comment Summary</h1>
+        <p class="mt-1 text-sm text-body nx-page-description">
           Prepare the official summary of review comments for
           <span class="font-semibold">{{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}</span>
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div class="text-sm text-gray-500">
+        <div class="text-sm text-muted">
           Review Round {{ review_round.round_no }}
         </div>
 
@@ -22,7 +22,7 @@
                 form="summaryForm"
                 name="action"
                 value="download_docx"
-                class="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary">
+                class="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-ink-inverse shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary">
           Download DOCX
         </button>
       </div>
@@ -32,74 +32,74 @@
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
     <div class="nx-panel">
-      <div class="border-b border-gray-100 px-6 py-4">
-        <h2 class="text-lg font-semibold text-gray-900">Collected Step Comments</h2>
-        <p class="text-sm text-gray-600 mt-1">Reviewer comments gathered for the current round.</p>
+      <div class="border-b border-line-soft px-6 py-4">
+        <h2 class="text-lg font-semibold text-ink">Collected Step Comments</h2>
+        <p class="text-sm text-body mt-1">Reviewer comments gathered for the current round.</p>
       </div>
 
       <div class="p-6">
         {% if step_comments %}
           <div class="space-y-4 max-h-[700px] overflow-y-auto pr-2">
             {% for item in step_comments %}
-              <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <div class="rounded-xl border border-line-soft bg-surface-1 p-4">
                 <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p class="font-semibold text-gray-900">Step {{ item.step_no }}</p>
-                    <p class="text-sm text-gray-600">
+                    <p class="font-semibold text-ink">Step {{ item.step_no }}</p>
+                    <p class="text-sm text-body">
                       {{ item.reviewer.profile.full_name|default:item.reviewer.username }}{% if item.reviewer.profile.credentials %}, {{ item.reviewer.profile.credentials }}{% endif %}
                       , {{ item.reviewer_role|title }}
                     </p>
                   </div>
-                  <p class="text-xs text-gray-500">{{ item.created_at|date:"M d, Y h:i A" }}</p>
+                  <p class="text-xs text-muted">{{ item.created_at|date:"M d, Y h:i A" }}</p>
                 </div>
 
-                <div class="mt-3 text-sm leading-7 text-gray-700 whitespace-pre-line">
+                <div class="mt-3 text-sm leading-7 text-heading whitespace-pre-line">
                   {{ item.comment|default:"No comment provided." }}
                 </div>
               </div>
             {% endfor %}
           </div>
         {% else %}
-          <p class="text-sm text-gray-500">No comments available for this round.</p>
+          <p class="text-sm text-muted">No comments available for this round.</p>
         {% endif %}
       </div>
     </div>
 
     <div class="nx-panel">
-      <div class="border-b border-gray-100 px-6 py-4">
-        <h2 class="text-lg font-semibold text-gray-900">Official Summary</h2>
-        <p class="text-sm text-gray-600 mt-1">Write the summary that will be sent to the proponent.</p>
+      <div class="border-b border-line-soft px-6 py-4">
+        <h2 class="text-lg font-semibold text-ink">Official Summary</h2>
+        <p class="text-sm text-body mt-1">Write the summary that will be sent to the proponent.</p>
       </div>
 
       <form id="summaryForm" method="post" class="p-6 space-y-4">
         {% csrf_token %}
 
         <div>
-          <label for="summary_text" class="block text-sm font-medium text-gray-700 mb-2">
+          <label for="summary_text" class="block text-sm font-medium text-heading mb-2">
             Summary of Comments
           </label>
           <textarea
             id="summary_text"
             name="summary_text"
             rows="18"
-            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 shadow-sm focus:border-primary focus:ring-primary"
+            class="w-full rounded-xl border border-line px-4 py-3 text-sm text-ink shadow-sm focus:border-primary focus:ring-primary"
             placeholder="Write the official consolidated summary here..."
           >{{ summary_text }}</textarea>
         </div>
 
         <div class="flex flex-wrap gap-3 justify-end">
           <a href="{% url 'dashboard_redirect' %}"
-             class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
+             class="inline-flex items-center justify-center rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-medium text-heading transition hover:border-primary hover:text-primary nx-btn nx-btn--secondary">
             Back
           </a>
 
           <button type="submit" name="action" value="save_draft"
-                  class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary">
+                  class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-ink-inverse shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary">
             Save Summary
           </button>
 
           <button type="submit" name="action" value="send_to_proponent"
-                  class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary">
+                  class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-ink-inverse shadow-sm transition hover:bg-secondary nx-btn nx-btn--primary">
             Send to Proponent
           </button>
         </div>

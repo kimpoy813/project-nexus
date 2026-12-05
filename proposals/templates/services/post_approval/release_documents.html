@@ -2,16 +2,16 @@
 {% block content %}
 <div class="nx-page py-8">
   <div class="p-6 nx-panel">
-    <h1 class="text-xl font-semibold text-gray-900 nx-page-title">Release Approval Documents</h1>
-    <p class="mt-2 text-sm text-gray-600 nx-page-description">
+    <h1 class="text-xl font-semibold text-ink nx-page-title">Release Approval Documents</h1>
+    <p class="mt-2 text-sm text-body nx-page-description">
       Upload the final approval documents. Once all three are uploaded, the proposal will move to <span class="font-semibold">COMPLETED</span>.
     </p>
 
-    <div class="mt-4 p-4 rounded-xl bg-gray-50 border border-gray-200">
-      <p class="text-sm text-gray-700">
+    <div class="mt-4 p-4 rounded-xl bg-surface-1 border border-line-soft">
+      <p class="text-sm text-heading">
         <span class="font-semibold">Proposal:</span> {{ proposal.display_title }}
       </p>
-      <p class="text-sm text-gray-700 mt-1">
+      <p class="text-sm text-heading mt-1">
         <span class="font-semibold">Current Status:</span> {{ proposal.get_proposal_status_display }}
       </p>
     </div>
@@ -21,17 +21,17 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <label for="letter_of_award_file"
-              class="block cursor-pointer rounded-xl border-2 border-dashed border-gray-300
-                      hover:border-primary bg-white p-6 text-center transition group">
+              class="block cursor-pointer rounded-xl border-2 border-dashed border-line
+                      hover:border-primary bg-paper p-6 text-center transition group">
 
           <input type="file" id="letter_of_award_file"
                 name="letter_of_award_file" class="sr-only"
                 onchange="showFileName(this, 'loa-name')">
 
           <div class="flex flex-col items-center gap-2">
-            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
-            <p class="text-sm font-semibold text-gray-700">Letter of Award</p>
-            <p id="loa-name" class="text-xs text-gray-500">
+            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-subtle group-hover:text-primary transition"...></svg>
+            <p class="text-sm font-semibold text-heading">Letter of Award</p>
+            <p id="loa-name" class="text-xs text-muted">
               {% if letter_of_award_released_at %}
                 Released {{ letter_of_award_released_at|date:"M d, Y" }}}. Re-upload to replace
               {% else %}
@@ -42,17 +42,17 @@
         </label>
 
         <label for="endorsement_letter_file"
-              class="block cursor-pointer rounded-xl border-2 border-dashed border-gray-300
-                      hover:border-primary bg-white p-6 text-center transition group">
+              class="block cursor-pointer rounded-xl border-2 border-dashed border-line
+                      hover:border-primary bg-paper p-6 text-center transition group">
 
           <input type="file" id="endorsement_letter_file"
                 name="endorsement_letter_file" class="sr-only"
                 onchange="showFileName(this, 'endorsement-name')">
 
           <div class="flex flex-col items-center gap-2">
-            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
-            <p class="text-sm font-semibold text-gray-700">Endorsement Letter</p>
-            <p id="endorsement-name" class="text-xs text-gray-500">
+            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-subtle group-hover:text-primary transition"...></svg>
+            <p class="text-sm font-semibold text-heading">Endorsement Letter</p>
+            <p id="endorsement-name" class="text-xs text-muted">
               {% if endorsement_letter_released_at %}
                 Released {{ endorsement_letter_released_at|date:"M d, Y" }}}. Re-upload to replace
               {% else %}
@@ -63,17 +63,17 @@
         </label>
 
         <label for="extension_agreement_file"
-              class="block cursor-pointer rounded-xl border-2 border-dashed border-gray-300
-                      hover:border-primary bg-white p-6 text-center transition group">
+              class="block cursor-pointer rounded-xl border-2 border-dashed border-line
+                      hover:border-primary bg-paper p-6 text-center transition group">
 
           <input type="file" id="extension_agreement_file"
                 name="extension_agreement_file" class="sr-only"
                 onchange="showFileName(this, 'extension-name')">
 
           <div class="flex flex-col items-center gap-2">
-            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
-            <p class="text-sm font-semibold text-gray-700">Extension Agreement</p>
-            <p id="extension-name" class="text-xs text-gray-500">
+            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-subtle group-hover:text-primary transition"...></svg>
+            <p class="text-sm font-semibold text-heading">Extension Agreement</p>
+            <p id="extension-name" class="text-xs text-muted">
               {% if extension_agreement_released_at %}
                 Released {{ extension_agreement_released_at|date:"M d, Y" }}}. Re-upload to replace
               {% else %}
@@ -86,10 +86,10 @@
 
       <div class="flex items-center gap-3">
         <button type="submit"
-                class="bg-primary text-white px-5 py-2 rounded-xl text-sm font-semibold hover:bg-secondary nx-btn nx-btn--primary">
+                class="bg-primary text-ink-inverse px-5 py-2 rounded-xl text-sm font-semibold hover:bg-secondary nx-btn nx-btn--primary">
           Save Documents
         </button>
-        <a href="{% url 'dashboard_redirect' %}" class="text-sm text-gray-600 hover:text-gray-900">
+        <a href="{% url 'dashboard_redirect' %}" class="text-sm text-body hover:text-ink">
           Back
         </a>
       </div>

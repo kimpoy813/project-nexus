@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-surface-1 py-8">
+<div class="min-h-screen py-8">
     <div class="nx-page">
 
         <!-- ============ HEADER ============ -->
@@ -82,7 +82,7 @@
                     <h2 class="adm-card__title">Role Distribution</h2>
                     <p class="adm-card__sub">User access levels across the system.</p>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-px bg-slate-100">
+                <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-px bg-surface-2">
                     <div class="adm-stat"><span class="adm-stat__label">Faculty</span><span class="adm-stat__value">{{ faculty_count|default:"0" }}</span></div>
                     <div class="adm-stat"><span class="adm-stat__label">Staff</span><span class="adm-stat__value">{{ staff_count|default:"0" }}</span></div>
                     <div class="adm-stat"><span class="adm-stat__label">Evaluators</span><span class="adm-stat__value">{{ evaluator_count|default:"0" }}</span></div>
@@ -102,20 +102,20 @@
                         </div>
                         <button type="button" class="adm-link" data-goto-tab="users">View all users</button>
                     </div>
-                    <ul class="divide-y divide-slate-100">
+                    <ul class="divide-y divide-line-soft">
                         {% for profile in recent_users %}
                         <li class="flex items-center gap-3 px-5 py-3">
                             <span class="adm-avatar">{{ profile.full_name|default:profile.user.username|first|upper }}</span>
                             <span class="min-w-0 flex-1">
-                                <span class="block truncate text-sm font-medium text-slate-800">{{ profile.full_name|default:profile.user.username }}</span>
-                                <span class="block truncate text-xs text-slate-500">{{ profile.user.email|default:"No email" }}</span>
+                                <span class="block truncate text-sm font-medium text-body-strong">{{ profile.full_name|default:profile.user.username }}</span>
+                                <span class="block truncate text-xs text-muted">{{ profile.user.email|default:"No email" }}</span>
                             </span>
                             <span class="adm-pill {% if profile.email_verified %}adm-pill--ok{% else %}adm-pill--warn{% endif %}">
                                 {% if profile.email_verified %}Verified{% else %}Pending{% endif %}
                             </span>
                         </li>
                         {% empty %}
-                        <li class="px-5 py-8 text-center text-sm text-slate-400">No new users this week.</li>
+                        <li class="px-5 py-8 text-center text-sm text-subtle">No new users this week.</li>
                         {% endfor %}
                     </ul>
                 </div>
@@ -125,16 +125,16 @@
                         <h2 class="adm-card__title">Recent Global Changes</h2>
                         <p class="adm-card__sub">Latest site-wide setting updates.</p>
                     </div>
-                    <ul class="divide-y divide-slate-100">
+                    <ul class="divide-y divide-line-soft">
                         {% for log in site_logs %}
                         <li class="px-5 py-3">
-                            <p class="text-sm text-slate-800">{{ log.summary }}</p>
-                            <p class="mt-0.5 text-xs text-slate-400">
+                            <p class="text-sm text-body-strong">{{ log.summary }}</p>
+                            <p class="mt-0.5 text-xs text-subtle">
                                 {{ log.created_at|date:"M d, Y h:i A" }}{% if log.changed_by %} · {{ log.changed_by.profile.full_name|default:log.changed_by.username }}{% endif %}
                             </p>
                         </li>
                         {% empty %}
-                        <li class="px-5 py-8 text-center text-sm text-slate-400">No global changes logged yet.</li>
+                        <li class="px-5 py-8 text-center text-sm text-subtle">No global changes logged yet.</li>
                         {% endfor %}
                     </ul>
                 </div>
@@ -169,7 +169,7 @@
                 <div class="overflow-x-auto">
                     <table class="min-w-full nx-table" id="userTable">
                         <thead>
-                            <tr class="border-b border-slate-100 bg-slate-50/70">
+                            <tr class="border-b border-line-soft bg-surface-1/70">
                                 <th class="adm-th">User</th>
                                 <th class="adm-th">Campus</th>
                                 <th class="adm-th">Role</th>
@@ -177,19 +177,19 @@
                                 <th class="adm-th text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-line-soft">
                             {% for profile in profiles %}
-                            <tr class="transition hover:bg-slate-50/70" data-role="{{ profile.role }}">
+                            <tr class="transition hover:bg-surface-1/70" data-role="{{ profile.role }}">
                                 <td class="adm-td">
                                     <div class="flex items-center gap-3">
                                         <span class="adm-avatar">{{ profile.full_name|default:profile.user.username|first|upper }}</span>
                                         <span class="min-w-0">
-                                            <span class="block truncate text-sm font-medium text-slate-800">{{ profile.full_name|default:profile.user.username }}</span>
-                                            <span class="block truncate text-xs text-slate-500">{{ profile.user.email|default:"No email" }}</span>
+                                            <span class="block truncate text-sm font-medium text-body-strong">{{ profile.full_name|default:profile.user.username }}</span>
+                                            <span class="block truncate text-xs text-muted">{{ profile.user.email|default:"No email" }}</span>
                                         </span>
                                     </div>
                                 </td>
-                                <td class="adm-td text-sm text-slate-600">{{ profile.campus|default:"Not set" }}</td>
+                                <td class="adm-td text-sm text-body">{{ profile.campus|default:"Not set" }}</td>
                                 <td class="adm-td">
                                     <form method="POST" action="{% url 'manage_roles' %}" data-nx-skeleton="dashboard">
                                         {% csrf_token %}
@@ -228,12 +228,12 @@
                                 </td>
                             </tr>
                             {% empty %}
-                            <tr><td colspan="5" class="px-5 py-12 text-center text-sm text-slate-400">No users found.</td></tr>
+                            <tr><td colspan="5" class="px-5 py-12 text-center text-sm text-subtle">No users found.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
-                <div id="userEmptyState" class="hidden px-5 py-12 text-center text-sm text-slate-400">
+                <div id="userEmptyState" class="hidden px-5 py-12 text-center text-sm text-subtle">
                     No users match your filters.
                 </div>
             </div>
@@ -262,7 +262,7 @@
                             <h3 class="adm-subhead__title">Pages</h3>
                             <p class="adm-subhead__desc">Compose each page’s hero, sections, and layout.</p>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-surface-2 rounded-xl overflow-hidden border border-line-soft">
                             {% for item in editable_pages %}
                             <a href="{% url 'page_content_edit' item.slug %}" class="adm-tile">
                                 <span class="adm-tile__top">
@@ -300,7 +300,7 @@
                             <h3 class="adm-subhead__title">Content Libraries</h3>
                             <p class="adm-subhead__desc">Reusable records that feed into the pages above.</p>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-px bg-surface-2 rounded-xl overflow-hidden border border-line-soft">
                             <a href="{% url 'programs_list' %}" class="adm-tile">
                                 <span class="adm-tile__top">
                                     <span class="flex items-center">
@@ -375,7 +375,7 @@
                             <h3 class="adm-subhead__title">Builders</h3>
                             <p class="adm-subhead__desc">No-code tools that drive the proposal workflow and site features.</p>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-surface-2 rounded-xl overflow-hidden border border-line-soft">
                             <a href="{% url 'processes_list' %}" class="adm-tile">
                                 <span class="adm-tile__top">
                                     <span class="flex items-center">
@@ -455,7 +455,7 @@
                             <h3 class="adm-subhead__title">Organization</h3>
                             <p class="adm-subhead__desc">Reference data used during registration and in proposals.</p>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-px bg-surface-2 rounded-xl overflow-hidden border border-line-soft">
                             <a href="{% url 'campuses_list' %}" class="adm-tile">
                                 <span class="adm-tile__top">
                                     <span class="flex items-center">
@@ -495,7 +495,7 @@
                             <h3 class="adm-subhead__title">Imports</h3>
                             <p class="adm-subhead__desc">Bring in records created before this system.</p>
                         </div>
-                        <div class="grid grid-cols-1 gap-px bg-slate-100 rounded-xl overflow-hidden border border-slate-200">
+                        <div class="grid grid-cols-1 gap-px bg-surface-2 rounded-xl overflow-hidden border border-line-soft">
                             <a href="{% url 'admin_legacy_proposal_create' %}" class="adm-tile">
                                 <span class="adm-tile__top">
                                     <span class="flex items-center">
@@ -574,13 +574,13 @@
                         </fieldset>
 
                         <!-- Announcement -->
-                        <fieldset class="border-t border-slate-100 pt-5">
+                        <fieldset class="border-t border-line-soft pt-5">
                             <div class="flex items-center justify-between gap-3 mb-4">
                                 <legend class="adm-legend">Global Announcement</legend>
                                 <label class="relative inline-flex items-center cursor-pointer select-none">
                                     <input type="checkbox" name="announcement_enabled" {% if site_control.announcement_enabled %}checked{% endif %} class="sr-only peer">
-                                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
-                                    <span class="ml-3 text-sm font-bold text-slate-700">Publish banner</span>
+                                    <div class="w-11 h-6 bg-surface-3 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
+                                    <span class="ml-3 text-sm font-bold text-heading">Publish banner</span>
                                 </label>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -605,27 +605,27 @@
                         </fieldset>
 
                         <!-- System access -->
-                        <fieldset class="border-t border-slate-100 pt-5">
+                        <fieldset class="border-t border-line-soft pt-5">
                             <legend class="adm-legend">System Access</legend>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div class="rounded-2xl border border-gray-200 bg-gray-50 p-4 flex items-center justify-between gap-4 select-none">
+                                <div class="rounded-2xl border border-line-soft bg-surface-1 p-4 flex items-center justify-between gap-4 select-none">
                                     <span>
-                                        <span class="block text-sm font-bold text-slate-800">Maintenance mode</span>
-                                        <span class="block text-xs text-slate-500">Locks the site for non-admin users.</span>
+                                        <span class="block text-sm font-bold text-body-strong">Maintenance mode</span>
+                                        <span class="block text-xs text-muted">Locks the site for non-admin users.</span>
                                     </span>
                                     <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                         <input type="checkbox" name="maintenance_mode" {% if site_control.maintenance_mode %}checked{% endif %} class="sr-only peer">
-                                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
+                                        <div class="w-11 h-6 bg-surface-3 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
                                     </label>
                                 </div>
-                                <div class="rounded-2xl border border-gray-200 bg-gray-50 p-4 flex items-center justify-between gap-4 select-none">
+                                <div class="rounded-2xl border border-line-soft bg-surface-1 p-4 flex items-center justify-between gap-4 select-none">
                                     <span>
-                                        <span class="block text-sm font-bold text-slate-800">Allow public registration</span>
-                                        <span class="block text-xs text-slate-500">Turn off to stop new sign-ups.</span>
+                                        <span class="block text-sm font-bold text-body-strong">Allow public registration</span>
+                                        <span class="block text-xs text-muted">Turn off to stop new sign-ups.</span>
                                     </span>
                                     <label class="relative inline-flex items-center cursor-pointer shrink-0">
                                         <input type="checkbox" name="registration_enabled" {% if site_control.registration_enabled %}checked{% endif %} class="sr-only peer">
-                                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
+                                        <div class="w-11 h-6 bg-surface-3 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border-line after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
                                     </label>
                                 </div>
                                 <div class="md:col-span-2">
@@ -636,7 +636,7 @@
                         </fieldset>
                     </div>
 
-                    <div class="flex items-center justify-end border-t border-slate-100 px-5 py-4">
+                    <div class="flex items-center justify-end border-t border-line-soft px-5 py-4">
                         <button type="submit" class="adm-btn-primary nx-btn nx-btn--primary">Save Settings</button>
                     </div>
                 </div>

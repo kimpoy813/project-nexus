@@ -485,7 +485,7 @@ class CoordinatorSubmissionTests(TestCase):
         self.assertEqual(response.context["values"]["activities_count"], "15")
         self.assertEqual(response.context["values"]["beneficiaries_count"], "30")
         self.assertEqual(response.context["values"]["partners_count"], "2")
-        self.assertContains(response, 'border-gray-200 bg-white')
+        self.assertContains(response, 'border-line-soft bg-paper')
         self.assertNotContains(response, 'border-primary/20 bg-primary/5')
 
     def test_resubmission_without_previous_counts_is_not_highlighted(self):
@@ -503,7 +503,7 @@ class CoordinatorSubmissionTests(TestCase):
 
         self.assertEqual(response.context["values"]["activities_count"], "")
         self.assertContains(response, 'name="activities_count"')
-        self.assertContains(response, 'border-gray-200 bg-white')
+        self.assertContains(response, 'border-line-soft bg-paper')
         self.assertNotContains(response, 'border-primary/20 bg-primary/5')
 
     def test_filing_for_a_requested_quarter_links_it_without_the_query_string(self):

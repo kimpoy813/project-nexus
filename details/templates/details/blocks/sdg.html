@@ -20,14 +20,14 @@ Context: section, data.goals
                 {% else %}
                     <img src="{% static goal.icon_static_path %}" alt="{{ goal.title }}" class="w-28 mx-auto mb-4">
                 {% endif %}
-                <h3 class="font-semibold text-gray-800 text-sm">{{ goal.title }}</h3>
+                <h3 class="font-semibold text-body-strong text-sm">{{ goal.title }}</h3>
                 {% if goal.summary %}
-                    <p class="mt-1 text-xs text-gray-500">{{ goal.summary }}</p>
+                    <p class="mt-1 text-xs text-muted">{{ goal.summary }}</p>
                 {% endif %}
             </div>
             {% endfor %}
         </div>
     {% else %}
-        <p class="py-10 text-center text-sm text-gray-400">No goals are published yet.</p>
+        <p class="py-10 text-center text-sm text-subtle">No goals are published yet.</p>
     {% endif %}
 </div>

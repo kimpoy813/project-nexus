@@ -301,7 +301,7 @@ class HomeSectionTests(TestCase):
             {
                 "title": "NEW-THRUST-MARKER",
                 "description": "Description",
-                "color_class": "text-teal-600",
+                "color_class": "text-ok",
                 "is_visible": "on",
             },
         )
@@ -316,12 +316,12 @@ class HomeSectionTests(TestCase):
         )
 
         thrust = HomeThrust.objects.get(title="Coloured")
-        self.assertEqual(thrust.color_class, "text-green-600")
+        self.assertEqual(thrust.color_class, HomeThrust._meta.get_field("color_class").default)
 
     def test_a_thrust_card_with_no_title_is_rejected(self):
         before = HomeThrust.objects.count()
         self.client_admin.post(
-            reverse("home_thrust_create"), {"title": "", "color_class": "text-teal-600"}
+            reverse("home_thrust_create"), {"title": "", "color_class": "text-ok"}
         )
         self.assertEqual(HomeThrust.objects.count(), before)
 
@@ -390,7 +390,7 @@ class HomeInlineThrustEditorTests(TestCase):
             {
                 "title": "INLINE-THRUST-MARKER",
                 "description": "Updated from the section editor.",
-                "color_class": "text-teal-600",
+                "color_class": "text-ok",
                 "is_visible": "on",
             },
         )
@@ -438,7 +438,7 @@ class HomeInlineThrustEditorTests(TestCase):
             {
                 "title": "SHOULD-NOT-SAVE",
                 "description": "nope",
-                "color_class": "text-teal-600",
+                "color_class": "text-ok",
                 "is_visible": "on",
             },
         ).status_code

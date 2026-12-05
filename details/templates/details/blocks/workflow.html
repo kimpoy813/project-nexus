@@ -11,23 +11,23 @@ because it is derived from the three weights rather than typed.
 
 <div class="mt-6 nx-auto-grid nx-auto-grid--gap-lg">
     {% for phase in data.workflow_phases %}
-        <article class="services-phase-card rounded-xl border border-gray-200 bg-gray-50 p-6 text-center">
+        <article class="services-phase-card rounded-xl border border-line-soft bg-surface-1 p-6 text-center">
             {% include "services/_progress_ring.html" with ring_percent=phase.weight_percent ring_tone=phase.key ring_size="lg" ring_label=phase.ring_label %}
-            <p class="mt-4 text-[0.68rem] font-bold text-gray-500">
+            <p class="mt-4 text-[0.68rem] font-bold text-muted">
                 Phase {{ forloop.counter|stringformat:"02d" }}
             </p>
-            <h3 class="mt-1 text-lg font-bold text-gray-950">{{ phase.label }}</h3>
+            <h3 class="mt-1 text-lg font-bold text-ink">{{ phase.label }}</h3>
             {% if phase.weight_label %}
-                <p class="mt-1 text-xs leading-5 text-gray-600">{{ phase.weight_label }}</p>
+                <p class="mt-1 text-xs leading-5 text-body">{{ phase.weight_label }}</p>
             {% endif %}
         </article>
     {% empty %}
-        <p class="py-10 text-center text-sm text-gray-400">No workflow phases are published yet.</p>
+        <p class="py-10 text-center text-sm text-subtle">No workflow phases are published yet.</p>
     {% endfor %}
 </div>
 
 {% if data.workflow_phases %}
-    <p class="mt-5 text-xs leading-5 text-gray-500">
+    <p class="mt-5 text-xs leading-5 text-muted">
         The phases total {{ data.workflow_weight_total }}% of overall progress and are maintained by the
         Extension Office. When a project needs no MOA, that share is redistributed across Proposal and
         Implementation.
