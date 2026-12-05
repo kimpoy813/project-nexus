@@ -18,22 +18,22 @@
       </a>
     </div>
 
-    <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden nx-panel">
+    <div class="overflow-hidden nx-panel">
       <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 nx-table">
           <thead class="bg-gray-50">
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Department Name</th>
-              <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">College</th>
-              <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Campus</th>
-              <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Actions</th>
+              <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Department Name</th>
+              <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">College</th>
+              <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Campus</th>
+              <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200 bg-white">
             {% for d in departments %}
               <tr class="hover:bg-gray-50 transition">
                 <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ d.name }}</td>
-                <td class="px-6 py-4 text-sm text-gray-700">{{ d.college.name|default:"—" }}</td>
+                <td class="px-6 py-4 text-sm text-gray-700">{{ d.college.name|default:"Not set" }}</td>
                 <td class="px-6 py-4 text-sm text-gray-700">{{ d.campus.name }}</td>
                 <td class="px-6 py-4 text-right">
                   <div class="nx-actions nx-actions--end">

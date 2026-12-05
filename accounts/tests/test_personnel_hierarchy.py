@@ -104,7 +104,7 @@ class DjangoAdminPersonnelTests(TeamMixin, TestCase):
                          "a leaf can report to anybody but itself")
         self.assertEqual(
             PersonnelForm(instance=self.carla).fields["supervisor"].empty_label,
-            "Nobody — top of the chart",
+            "Nobody (top of the chart)",
         )
 
     def test_a_new_person_can_be_attached_to_anybody(self):
@@ -224,9 +224,9 @@ class PersonnelFormHierarchyTests(TeamMixin, TestCase):
         response = self.client_admin.get(reverse("personnel_edit", args=[self.carla.id]))
 
         self.assertContains(response, 'name="supervisor"')
-        self.assertContains(response, "Nobody — top of the chart")
-        self.assertContains(response, "Ana Cruz — Director")
-        self.assertNotContains(response, "Carla Lim — Staff", msg_prefix="not herself")
+        self.assertContains(response, "Nobody (top of the chart)")
+        self.assertContains(response, "Ana Cruz (Director)")
+        self.assertNotContains(response, "Carla Lim (Staff)", msg_prefix="not herself")
 
     def test_the_form_does_not_offer_a_loop(self):
         response = self.client_admin.get(reverse("personnel_edit", args=[self.ana.id]))

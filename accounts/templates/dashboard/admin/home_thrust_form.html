@@ -48,7 +48,7 @@
                 </span>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
                     <input type="checkbox" name="is_visible" {% if is_create %}checked{% elif thrust.is_visible %}checked{% endif %} class="sr-only peer">
-                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
                 </label>
             </div>
         </div>
@@ -64,21 +64,21 @@
 </div>
 
 <style>
-.ht-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; }
-.ht-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:#64748b; }
+.ht-card { background:var(--nx-paper); border:1px solid var(--nx-line-soft); border-radius:14px; overflow:hidden; }
+.ht-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:var(--nx-muted); }
 .ht-input {
     display:block; width:100%; padding:.55rem .75rem; border-radius:8px;
-    font-size:.85rem; color:#0f172a; background:#fff; border:1px solid #e2e8f0;
+    font-size:.85rem; color:var(--nx-ink); background:var(--nx-paper); border:1px solid var(--nx-line-soft);
     outline:none; transition:border-color .15s;
 }
-.ht-input:focus { border-color:var(--nexus-primary); }
+.ht-input:focus { border-color:var(--nx-brand); }
 .ht-btn {
     display:inline-flex; align-items:center; justify-content:center;
     padding:.5rem 1rem; border-radius:8px; font-size:.8rem; font-weight:500;
-    border:1px solid #e2e8f0; color:#334155; background:#fff; transition:all .15s; cursor:pointer;
+    border:1px solid var(--nx-line-soft); color:var(--nx-heading); background:var(--nx-paper); transition: background .15s, border-color .15s; cursor:pointer;
 }
-.ht-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
-.ht-btn--primary { background:var(--nexus-primary); border-color:var(--nexus-primary); color:#fff; font-weight:600; }
-.ht-btn--primary:hover { opacity:.85; background:var(--nexus-primary); }
+.ht-btn:hover { border-color:var(--nx-line); background:var(--nx-surface-1); }
+.ht-btn--primary { background:var(--nx-brand); border-color:var(--nx-brand); color:var(--nx-ink-inverse); font-weight:600; }
+.ht-btn--primary:hover { opacity:.85; background:var(--nx-brand); }
 </style>
 {% endblock %}

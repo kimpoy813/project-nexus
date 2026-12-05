@@ -5,10 +5,15 @@
 
 {% block body_class %}{{ page.slug }}-page-body{% endblock %}
 
-{% block extra_head %}
+{% block meta_description %}
     {% if page.meta_description %}
         <meta name="description" content="{{ page.meta_description }}">
+    {% else %}
+        {{ block.super }}
     {% endif %}
+{% endblock %}
+
+{% block extra_head %}
     <link href="{% static 'css/public-pages.css' %}" rel="stylesheet">
 {% endblock %}
 
@@ -31,7 +36,7 @@ wording on screen.
 <section class="relative bg-primary text-white py-28 overflow-hidden">
     <div class="nx-page nx-page--measure text-center">
         {% if page.hero_eyebrow %}
-            <p class="text-xs font-semibold uppercase tracking-[0.24em] text-white/70 mb-4">
+            <p class="text-xs font-semibold text-white/70 mb-4">
                 {{ page.hero_eyebrow }}
             </p>
         {% endif %}

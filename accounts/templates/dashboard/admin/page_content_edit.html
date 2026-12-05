@@ -80,7 +80,7 @@ does nothing on a screen that has no photo field.{% endcomment %}
                 </span>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
                     <input type="checkbox" name="is_published" {% if page.is_published %}checked{% endif %} class="sr-only peer">
-                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
                 </label>
             </div>
         </div>
@@ -119,7 +119,7 @@ does nothing on a screen that has no photo field.{% endcomment %}
                     <h2 class="pc-card__title">Add a Block</h2>
                     <p class="pc-card__sub">
                         Drag a builder into the page, or click it to add it at the end. The block
-                        shows that builder's live data — edit the data once, and every page using it updates.
+                        shows that builder’s live data. Edit the data once, and every page using it updates.
                     </p>
                 </div>
                 <div data-sortable="palette"
@@ -131,7 +131,7 @@ does nothing on a screen that has no photo field.{% endcomment %}
                          onclick="nxAddSource('{{ entry.source.key }}')"
                          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();nxAddSource('{{ entry.source.key }}');}">
                         <span class="pc-tile__grip" aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                            <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                 <path d="M7 5a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2zM7 11a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2zM7 17a1 1 0 110-2 1 1 0 010 2zm6-1a1 1 0 100 2 1 1 0 000-2z" />
                             </svg>
                         </span>
@@ -149,7 +149,7 @@ does nothing on a screen that has no photo field.{% endcomment %}
                     {% endfor %}
                 </div>
                 <div class="border-t border-slate-100 p-4">
-                    <a href="{% url 'page_section_create' page.slug %}" class="pc-btn w-full nx-btn nx-btn--secondary">Or write a free-text section →</a>
+                    <a href="{% url 'page_section_create' page.slug %}" class="pc-btn w-full nx-btn nx-btn--secondary">Or write a free-text section</a>
                 </div>
             </div>
         </aside>
@@ -161,7 +161,7 @@ does nothing on a screen that has no photo field.{% endcomment %}
                     <h2 class="pc-card__title">Content Sections</h2>
                     <p id="section-order-status" class="pc-status pc-card__sub" aria-live="polite">
                         Blocks shown down the page, in order. Drop a builder anywhere in this list to insert
-                        it; drag a section — anywhere on the row — to rearrange.
+                        it; drag a section (anywhere on the row) to rearrange.
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -239,7 +239,7 @@ does nothing on a screen that has no photo field.{% endcomment %}
                             <p class="pc-row__meta mt-1 text-xs text-slate-400">
                                 Live data from the {{ section.content_source.label }} builder.
                                 {% if section.content_source.manager_url_name %}
-                                    <a href="{% url section.content_source.manager_url_name %}" class="font-medium text-primary hover:underline">Open builder →</a>
+                                    <a href="{% url section.content_source.manager_url_name %}" class="font-medium text-primary hover:underline">Open the builder for this section</a>
                                 {% endif %}
                             </p>
                         {% else %}
@@ -280,7 +280,7 @@ does nothing on a screen that has no photo field.{% endcomment %}
                 <h2 class="pc-card__title">Recent Changes to This Page</h2>
                 <p class="pc-card__sub">Audit trail of hero and section edits.</p>
             </div>
-            <a href="{% url 'page_content_logs' %}?page={{ page.slug }}" class="pc-btn shrink-0 nx-btn nx-btn--secondary">All changes →</a>
+            <a href="{% url 'page_content_logs' %}?page={{ page.slug }}" class="pc-btn shrink-0 nx-btn nx-btn--secondary">See every change to this page</a>
         </div>
         <ul class="divide-y divide-slate-100">
             {% for log in page_logs %}
@@ -371,56 +371,62 @@ function nxAddSource(key) {
 {% include "dashboard/admin/_source_reorder_script.html" %}
 
 <style>
-.pc-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; }
-.pc-card__head { padding:1rem 1.25rem; border-bottom:1px solid #f1f5f9; }
-.pc-card__title { font-size:.9rem; font-weight:600; color:#0f172a; }
-.pc-card__sub { margin-top:.15rem; font-size:.78rem; color:#94a3b8; }
+.pc-card { background:var(--nx-paper); border:1px solid var(--nx-line-soft); border-radius:14px; overflow:hidden; }
+.pc-card__head { padding:1rem 1.25rem; border-bottom:1px solid var(--nx-line-soft); }
+.pc-card__title { font-size:.9rem; font-weight:600; color:var(--nx-ink); }
+.pc-card__sub { margin-top:.15rem; font-size:.78rem; color:var(--nx-subtle); }
 
-.pc-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:#64748b; }
+.pc-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:var(--nx-muted); }
 .pc-input {
     display:block; width:100%; padding:.55rem .75rem; border-radius:8px;
-    font-size:.85rem; color:#0f172a; background:#fff; border:1px solid #e2e8f0;
+    font-size:.85rem; color:var(--nx-ink); background:var(--nx-paper); border:1px solid var(--nx-line-soft);
     outline:none; transition:border-color .15s;
 }
-.pc-input:focus { border-color:var(--nexus-primary); }
+.pc-input:focus { border-color:var(--nx-brand); }
 
 .pc-btn {
     display:inline-flex; align-items:center; justify-content:center;
     padding:.45rem .9rem; border-radius:8px; font-size:.8rem; font-weight:500;
-    border:1px solid #e2e8f0; color:#334155; background:#fff; transition:all .15s; cursor:pointer;
+    border:1px solid var(--nx-line-soft); color:var(--nx-heading); background:var(--nx-paper); transition: background .15s, border-color .15s; cursor:pointer;
 }
-.pc-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
-.pc-btn--primary { background:var(--nexus-primary); border-color:var(--nexus-primary); color:#fff; font-weight:600; }
-.pc-btn--primary:hover { opacity:.85; background:var(--nexus-primary); }
-.pc-btn--danger { color:#b91c1c; border-color:#fecaca; }
-.pc-btn--danger:hover { background:#fef2f2; border-color:#fca5a5; }
+.pc-btn:hover { border-color:var(--nx-line); background:var(--nx-surface-1); }
+.pc-btn--primary { background:var(--nx-brand); border-color:var(--nx-brand); color:var(--nx-ink-inverse); font-weight:600; }
+.pc-btn--primary:hover { opacity:.85; background:var(--nx-brand); }
+.pc-btn--danger { color:var(--nx-err); border-color:var(--nx-err-line); }
+.pc-btn--danger:hover { background:var(--nx-err-wash); border-color:var(--nx-err-line); }
 
 .pc-pill { display:inline-flex; padding:.1rem .5rem; border-radius:999px; font-size:.68rem; font-weight:600; }
-.pc-pill--ok { background:#dcfce7; color:#166534; }
-.pc-pill--warn { background:#fef3c7; color:#92400e; }
-.pc-pill--muted { background:#f1f5f9; color:#475569; }
+.pc-pill--ok { background:var(--nx-ok-wash); color:var(--nx-ok-deep); }
+.pc-pill--warn { background:var(--nx-warn-wash); color:var(--nx-warn); }
+.pc-pill--muted { background:var(--nx-surface-2); color:var(--nx-body); }
 
 /* ── Block palette ──────────────────────────────────────────────────────
    Tiles are rows: grip on the left, label and description beside it, so the
    whole tile is one grab target instead of a wide card you have to aim at. */
 .pc-tile {
     display:flex; align-items:flex-start; gap:.5rem; cursor:grab;
-    border:1px solid #e2e8f0; border-radius:12px; background:#fff;
-    padding:.6rem .7rem; transition:all .15s; user-select:none;
+    border:1px solid var(--nx-line-soft); border-radius:12px; background:var(--nx-paper);
+    padding:.6rem .7rem; transition: background-color .15s ease, border-color .15s ease, color .15s ease; user-select:none;
 }
-.pc-tile:hover, .pc-tile:focus-visible {
-    border-color:var(--nexus-primary); background:#f8faf7; box-shadow:0 1px 3px rgba(15,23,42,.08); outline:none;
+.pc-tile:hover {
+    border-color:var(--nx-brand); background:var(--nx-surface-1); box-shadow:0 1px 3px rgb(var(--nx-ink-rgb) / .08);
+}
+/* Focus is its own state: an outline that appears the instant the tile does,
+   rather than the hover shadow fading in underneath the pointer's timing. */
+.pc-tile:focus-visible {
+    border-color:var(--nx-brand); background:var(--nx-surface-1);
+    outline:2px solid var(--nx-brand); outline-offset:2px;
 }
 .pc-tile:active { cursor:grabbing; }
-.pc-tile__grip { display:none; flex-shrink:0; padding-top:.1rem; color:#cbd5e1; }
-.pc-tile:hover .pc-tile__grip { color:var(--nexus-primary); }
+.pc-tile__grip { display:none; flex-shrink:0; padding-top:.1rem; color:var(--nx-subtle); }
+.pc-tile:hover .pc-tile__grip { color:var(--nx-brand); }
 .pc-tile__body { display:flex; min-width:0; flex-direction:column; gap:.15rem; }
 .pc-tile__head { display:flex; align-items:center; gap:.4rem; min-width:0; }
 .pc-tile__name {
-    font-size:.8rem; font-weight:600; color:#0f172a;
+    font-size:.8rem; font-weight:600; color:var(--nx-ink);
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-.pc-tile__desc { font-size:.72rem; line-height:1.35; color:#94a3b8; }
+.pc-tile__desc { font-size:.72rem; line-height:1.35; color:var(--nx-subtle); }
 
 /* ── The rail, i.e. the palette when it sits beside the page ───────────
    `.nx-split` puts the palette in a sticky rail from 1024px up. A sticky
@@ -445,8 +451,8 @@ function nxAddSource(key) {
 }
 .pc-gutter:active { cursor:grabbing; }
 .pc-row { transition: background .15s; }
-.pc-row:hover { background:#fbfcfd; }
-.pc-row:hover .pc-handle { color:#475569; border-color:#cbd5e1; }
+.pc-row:hover { background:var(--nx-surface-1); }
+.pc-row:hover .pc-handle { color:var(--nx-body); border-color:var(--nx-line); }
 .pc-row { cursor: grab; }
 .pc-row:active { cursor: grabbing; }
 /* Wherever a drag cannot start — the nested editors, form controls, the empty
@@ -463,9 +469,9 @@ function nxAddSource(key) {
 .pc-collapse {
     display:grid; place-items:center; flex-shrink:0;
     height:1.4rem; width:1.4rem; border-radius:6px; border:1px solid transparent;
-    color:#94a3b8; cursor:pointer; transition:all .15s;
+    color:var(--nx-subtle); cursor:pointer; transition: background .15s, border .15s, color .15s;
 }
-.pc-collapse:hover { color:#0f172a; background:#f1f5f9; border-color:#e2e8f0; }
+.pc-collapse:hover { color:var(--nx-ink); background:var(--nx-surface-2); border-color:var(--nx-line-soft); }
 .pc-collapse svg { transition: transform .15s; }
 .pc-collapse[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .pc-row__body { margin-top:.35rem; }
@@ -476,17 +482,17 @@ function nxAddSource(key) {
    anything to drop next to. */
 .pc-empty {
     margin:1rem; padding:2.25rem 1.25rem; text-align:center;
-    border:1px dashed #cbd5e1; border-radius:12px; background:#f8fafc;
+    border:1px dashed var(--nx-line); border-radius:12px; background:var(--nx-surface-1);
 }
 .pc-canvas-hint {
     display:none; margin:.75rem 1rem 1rem; padding:.5rem .9rem; text-align:center;
-    border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc;
-    font-size:.74rem; font-weight:600; color:#64748b;
+    border:1px dashed var(--nx-line); border-radius:10px; background:var(--nx-surface-1);
+    font-size:.74rem; font-weight:600; color:var(--nx-muted);
 }
 /* Set on <body> by the shared script while a palette tile is being dragged. */
-body.pc-dragging-block .pc-canvas { box-shadow: inset 0 0 0 2px rgb(var(--nexus-primary-rgb) / .28); background:#f4f8f2; }
-body.pc-dragging-block .pc-empty { border-color:var(--nexus-primary); background:#f4f8f2; }
-body.pc-dragging-block .pc-canvas-hint { display:block; border-color:var(--nexus-primary); color:var(--nexus-primary); background:#f4f8f2; }
+body.pc-dragging-block .pc-canvas { box-shadow: inset 0 0 0 2px rgb(var(--nx-brand-rgb) / .28); background:var(--nx-surface-2); }
+body.pc-dragging-block .pc-empty { border-color:var(--nx-brand); background:var(--nx-surface-2); }
+body.pc-dragging-block .pc-canvas-hint { display:block; border-color:var(--nx-brand); color:var(--nx-brand); background:var(--nx-surface-2); }
 
 .line-clamp-2 {
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;

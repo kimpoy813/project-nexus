@@ -330,6 +330,22 @@ def apply_group(person, raw):
     return labels[value]
 
 
+def option_label(person):
+    """How one person reads inside a ``<select>``.
+
+    The name alone is not enough: two people on a roster can share one, and the
+    person picking a supervisor is choosing between *roles* as much as between
+    names, so the position is carried with it. Parentheses rather than a dash
+    because the position qualifies the name, and because this copy is read aloud
+    by a screen reader, where a dash between two nouns arrives as a break with
+    no meaning attached to it. A person with no position recorded is just their
+    name, rather than a name followed by an empty pair of brackets.
+    """
+    name = str(person.name or "").strip()
+    position = str(person.position or "").strip()
+    return f"{name} ({position})" if position else name
+
+
 def supervisor_choices(exclude=None):
     """``(pk, label)`` pairs for the "Reports to" select, in chart order.
 
@@ -346,7 +362,7 @@ def supervisor_choices(exclude=None):
 
     people = Personnel.objects.exclude(pk__in=blocked).order_by("order", "pk")
     return [
-        (person.pk, f"{person.name} — {person.position}")
+        (person.pk, option_label(person))
         for person, _depth in flatten_forest(build_forest(list(people)))
     ]
 
@@ -366,7 +382,7 @@ def supervisor_choice_map(people):
         blocked = {person.pk} | descendant_ids(person, links)
         visible = [candidate for candidate in everybody if candidate.pk not in blocked]
         choices[person.pk] = [
-            (candidate.pk, f"{candidate.name} — {candidate.position}")
+            (candidate.pk, option_label(candidate))
             for candidate, _depth in flatten_forest(build_forest(visible))
         ]
     return choices

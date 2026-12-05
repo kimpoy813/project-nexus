@@ -24,6 +24,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from accounts.models import Profile
+from details.models import Activity, Target
 from proposals.models import Proposal
 
 from . import factories
@@ -138,7 +139,7 @@ class AdminScreenLayoutTests(FluidContainerAssertions, TestCase):
         "document_templates_list", "proposal_templates_list",
         "wizard_steps_manager", "wizard_step_create",
         "workflow_phases_manager", "home_sections_manager", "role_capabilities_manager",
-        "admin_create_account",
+        "admin_create_account", "admin_content_dashboard",
     )
 
     @classmethod
@@ -150,6 +151,33 @@ class AdminScreenLayoutTests(FluidContainerAssertions, TestCase):
         for name in self.PAGES:
             with self.subTest(page=name):
                 self.assertFluidPage(client.get(reverse(name)))
+
+    def test_the_public_content_overview_reports_its_sections(self):
+        """The route was registered with no template behind it, so it answered 500.
+
+        It is the one admin screen that aggregates the content libraries rather
+        than listing one of them, so it also has to say how much of each there
+        is: a count where records exist, and words where none do.
+        """
+        Activity.objects.create(title="Purok Health Caravan", description="A day of door-to-door checks.")
+        Target.objects.create(year=2026, campus="Main", metric="programs", target=12)
+
+        client = factories.make_client(self.admin)
+        html = self.assertFluidPage(client.get(reverse("admin_content_dashboard")))
+
+        for heading in ("Personnel", "Activities", "Extension processes", "Targets", "Signatories"):
+            with self.subTest(section=heading):
+                self.assertIn(f">{heading}</h2>", html, "the section has no card heading")
+        # The count is emphasised, so the sentence spans tags: read it as text.
+        # The tag pattern is quote-aware because a `>` inside an attribute (an
+        # Alpine `:class` ternary, say) would otherwise end the match early.
+        text = re.sub(r"<(?:\"[^\"]*\"|'[^']*'|[^\"'>])*>", " ", html)
+        text = re.sub(r"\s+", " ", text)
+        self.assertIn("1 record so far", text, "activities and targets each hold one record")
+        self.assertIn("Nothing recorded yet", text, "a section with no records says so in words")
+        for route in ("personnel_list", "activities_list", "processes_list", "targets_list", "signatories_list"):
+            with self.subTest(link=route):
+                self.assertIn(reverse(route), html, "the card links to its own manager")
 
     def test_admin_edit_user_form_uses_the_fluid_container(self):
         client = factories.make_client(self.admin)

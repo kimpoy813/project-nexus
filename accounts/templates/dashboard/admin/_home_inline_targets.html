@@ -41,7 +41,7 @@ Context: home_targets, home_campus_choices, home_metric_choices, editor_id, next
                     </select>
                 </div>
             </div>
-            <div class="rounded-xl border border-primary/15 bg-white p-3 nx-panel">
+            <div class="p-3 nx-panel">
                 <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
                     <div><label class="pc-label">Target (yearly)</label><input type="number" name="target" min="0" placeholder="0" class="pc-input"></div>
                     <div><label class="pc-label">Actual Q1</label><input type="number" name="actual_q1" min="0" placeholder="0" class="pc-input"></div>
@@ -123,7 +123,7 @@ Context: home_targets, home_campus_choices, home_metric_choices, editor_id, next
                         <form method="POST" action="{% url 'home_inline_target_update' t.id %}" class="space-y-3">
                             {% csrf_token %}
                             {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-                            <p class="text-xs font-semibold text-slate-600">Editing {{ t.campus }} · {{ t.get_metric_display }} ({{ t.year }}) — update the yearly target and the actual figures by quarter below.</p>
+                            <p class="text-xs font-semibold text-slate-600">Editing {{ t.campus }} · {{ t.get_metric_display }} ({{ t.year }}): update the yearly target and the actual figures by quarter below.</p>
                             <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
                                 <div><label class="pc-label">Target (yearly)</label><input type="number" name="target" min="0" value="{{ t.target }}" class="pc-input"></div>
                                 <div><label class="pc-label">Actual Q1</label><input type="number" name="actual_q1" min="0" value="{{ t.actual_q1 }}" class="pc-input"></div>

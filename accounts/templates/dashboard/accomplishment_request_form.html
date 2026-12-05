@@ -9,16 +9,16 @@
   </nav>
 
   <div class="mb-6">
-    <p class="text-xs font-black uppercase tracking-[0.18em] text-primary/70">Quarterly reporting cycle</p>
+    <p class="text-xs font-black text-primary/70">Quarterly reporting cycle</p>
     <h1 class="mt-1 text-3xl font-black tracking-tight text-gray-900 nx-page-title">Ask campuses for a quarterly report</h1>
     <p class="mt-2 text-sm text-gray-600 nx-page-description">
       Each selected campus is asked for one report for the quarter. The Campus Coordinator
       sees the request on their dashboard, uploads the report file, and enters the
-      quarter's activities, beneficiaries and partners counts.
+      quarter’s activities, beneficiaries and partners counts.
     </p>
   </div>
 
-  <form method="POST" class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm space-y-6 nx-panel">
+  <form method="POST" class="p-6 space-y-6 nx-panel">
     {% csrf_token %}
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-3">

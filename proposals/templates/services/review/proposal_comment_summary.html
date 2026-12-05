@@ -3,7 +3,7 @@
 {% block content %}
 <div class="nx-page py-8 space-y-6">
 
-  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm p-6 nx-panel">
+  <div class="p-6 nx-panel">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between nx-page-header">
       <div>
         <h1 class="text-2xl font-bold text-gray-900 nx-page-title">Comment Summary</h1>
@@ -31,7 +31,7 @@
 
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
-    <div class="rounded-2xl border border-gray-200 bg-white shadow-sm nx-panel">
+    <div class="nx-panel">
       <div class="border-b border-gray-100 px-6 py-4">
         <h2 class="text-lg font-semibold text-gray-900">Collected Step Comments</h2>
         <p class="text-sm text-gray-600 mt-1">Reviewer comments gathered for the current round.</p>
@@ -47,7 +47,7 @@
                     <p class="font-semibold text-gray-900">Step {{ item.step_no }}</p>
                     <p class="text-sm text-gray-600">
                       {{ item.reviewer.profile.full_name|default:item.reviewer.username }}{% if item.reviewer.profile.credentials %}, {{ item.reviewer.profile.credentials }}{% endif %}
-                      — {{ item.reviewer_role|title }}
+                      , {{ item.reviewer_role|title }}
                     </p>
                   </div>
                   <p class="text-xs text-gray-500">{{ item.created_at|date:"M d, Y h:i A" }}</p>
@@ -65,7 +65,7 @@
       </div>
     </div>
 
-    <div class="rounded-2xl border border-gray-200 bg-white shadow-sm nx-panel">
+    <div class="nx-panel">
       <div class="border-b border-gray-100 px-6 py-4">
         <h2 class="text-lg font-semibold text-gray-900">Official Summary</h2>
         <p class="text-sm text-gray-600 mt-1">Write the summary that will be sent to the proponent.</p>

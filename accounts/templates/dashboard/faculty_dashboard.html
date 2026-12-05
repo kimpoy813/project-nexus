@@ -50,7 +50,7 @@
             <p class="text-sm font-semibold text-amber-900">
                 {{ proposal.title|default:proposal.research_title|default:"Untitled" }}
             </p>
-            <p class="text-xs text-amber-700 mt-0.5">Returned for revision — review the comments</p>
+            <p class="text-xs text-amber-700 mt-0.5">Returned for revision: review the comments</p>
             </div>
             <a href="{% url 'proposal_comment_summary' proposal.id %}"
             class="shrink-0 rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700 nx-btn nx-btn--context">
@@ -62,7 +62,7 @@
     {% endif %}
 
     {% if has_evaluator_assignments %}
-    <div class="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm nx-panel">
+    <div class="mb-6 overflow-hidden nx-panel">
         <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
             <div>
                 <h2 class="text-base font-semibold text-gray-900">Assigned for Evaluation</h2>
@@ -77,13 +77,13 @@
             {% if assigned_review_queue %}
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {% for proposal in assigned_review_queue %}
-                <article class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md nx-panel">
+                <article class="flex flex-col p-4 transition hover:-translate-y-0.5 hover: nx-panel">
                     <div class="mb-3 flex items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
                             <h3 class="line-clamp-2 text-sm font-bold leading-tight text-gray-900">
                                 {{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}
                             </h3>
-                            <p class="mt-0.5 text-xs text-gray-500">{{ proposal.get_scope_type_display|default:"—" }}</p>
+                            <p class="mt-0.5 text-xs text-gray-500">{{ proposal.get_scope_type_display|default:"Not set" }}</p>
                         </div>
                         <span class="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700 nx-badge">
                             Assigned
@@ -92,12 +92,12 @@
 
                     <div class="mb-4 space-y-2">
                         <div>
-                            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Status</p>
+                            <p class="text-[10px] font-semibold text-gray-400">Status</p>
                             <p class="text-xs font-semibold text-gray-900">{{ proposal.get_proposal_status_display }}</p>
                         </div>
                         <div>
-                            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Extension Type</p>
-                            <p class="text-xs text-gray-700">{{ proposal.get_extension_type_display|default:"—" }}</p>
+                            <p class="text-[10px] font-semibold text-gray-400">Extension Type</p>
+                            <p class="text-xs text-gray-700">{{ proposal.get_extension_type_display|default:"Not set" }}</p>
                         </div>
                     </div>
 
@@ -118,7 +118,7 @@
             </div>
             </div>
             {% else %}
-            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center nx-panel">
+            <div class="p-8 text-center nx-panel nx-panel--dashed">
                 <h3 class="text-base font-semibold text-gray-900">No assigned proposals</h3>
                 <p class="mt-1 text-xs text-gray-500">Assigned evaluation work will appear here.</p>
             </div>
@@ -127,7 +127,7 @@
     </div>
     {% endif %}
 
-    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm nx-panel">
+    <div class="overflow-hidden nx-panel">
         <div class="dashboard-panel-head border-b border-gray-100 px-5 py-3">
             <div class="min-w-0">
                 <h2 class="text-base font-semibold text-gray-900">My Proposals</h2>
@@ -170,16 +170,16 @@
                     {% for item in all_proposals %}
                         <tr>
                             <th scope="row" class="nx-td proposal-table__title">{{ item.proposal.title|default:item.proposal.research_title|default:"Untitled Proposal" }}</th>
-                            <td class="nx-td">{{ item.scope_label|default:"—" }}</td>
+                            <td class="nx-td">{{ item.scope_label|default:"Not set" }}</td>
                             <td class="nx-td"><span class="nx-badge {% if item.is_draft %}nx-badge--muted{% elif item.progress_percent >= 100 %}nx-badge--ok{% elif item.process_label == 'MOA' %}nx-badge--warn{% elif item.process_label == 'Implementation' %}nx-badge--info{% else %}proposal-table__stage{% endif %}">{% if item.is_draft %}Draft{% else %}{{ item.process_label|default:item.status_stage|default:"Proposal" }}{% endif %}</span></td>
-                            <td class="nx-td proposal-table__status">{{ item.status_label|default:"—" }}</td>
+                            <td class="nx-td proposal-table__status">{{ item.status_label|default:"Not set" }}</td>
                             <td class="nx-td">
                                 <div class="proposal-table__progress">
                                     <span>{{ item.progress_percent|default:0 }}%</span>
                                     <progress max="100" value="{{ item.progress_percent|default:0 }}" aria-label="Proposal progress">{{ item.progress_percent|default:0 }}%</progress>
                                 </div>
                             </td>
-                            <td class="nx-td proposal-table__date"><span class="proposal-table__date-label">{% if item.is_draft %}Last saved{% else %}Submitted{% endif %}</span>{% if item.is_draft %}{{ item.updated_at|date:"M d, Y"|default:"—" }}{% else %}{{ item.submitted_at|date:"M d, Y"|default:"—" }}{% endif %}</td>
+                            <td class="nx-td proposal-table__date"><span class="proposal-table__date-label">{% if item.is_draft %}Last saved{% else %}Submitted{% endif %}</span>{% if item.is_draft %}{{ item.updated_at|date:"M d, Y"|default:"No date" }}{% else %}{{ item.submitted_at|date:"M d, Y"|default:"No date" }}{% endif %}</td>
                             <td class="nx-td text-right"><div class="proposal-table__actions nx-actions nx-actions--end">{% include 'dashboard/partials/_faculty_proposal_actions.html' %}</div></td>
                         </tr>
                     {% endfor %}
@@ -188,7 +188,7 @@
             </div>
             <div data-proposal-panel="cards" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {% for item in all_proposals %}
-                <article class="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md nx-panel">
+                <article class="group relative flex flex-col overflow-hidden transition duration-300 hover:-translate-y-0.5 hover: nx-panel">
                     <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary via-secondary to-tertiary"></div>
 
                     <div class="flex flex-1 flex-col p-4">
@@ -197,7 +197,7 @@
                                 <h3 class="line-clamp-2 text-sm font-bold leading-tight text-gray-900">
                                     {{ item.proposal.title|default:item.proposal.research_title|default:"Untitled Proposal" }}
                                 </h3>
-                                <p class="mt-0.5 text-xs text-gray-500">{{ item.scope_label|default:"—" }}</p>
+                                <p class="mt-0.5 text-xs text-gray-500">{{ item.scope_label|default:"Not set" }}</p>
                             </div>
 
                             <span class="shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold
@@ -225,19 +225,19 @@
 
                         <div class="flex items-center gap-4">
                             <div class="relative h-[102px] w-[102px] shrink-0">
-                                <canvas id="gaugeChart{{ item.proposal.id }}" class="h-full w-full"></canvas>
+                                <canvas aria-hidden="true" id="gaugeChart{{ item.proposal.id }}" class="h-full w-full"></canvas>
                                 <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
                                     <div class="text-center">
                                         <div id="gaugeText{{ item.proposal.id }}" class="text-xl font-extrabold leading-none text-gray-900">0%</div>
-                                        <div class="mt-0.5 text-[8px] uppercase tracking-wider text-gray-400">Progress</div>
+                                        <div class="mt-0.5 text-[10px] text-gray-400">Progress</div>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="min-w-0 flex-1 space-y-2">
                                 <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Status</p>
-                                    <p class="line-clamp-2 text-xs font-semibold text-gray-900">{{ item.status_label|default:"—" }}</p>
+                                    <p class="text-[10px] font-semibold text-gray-400">Status</p>
+                                    <p class="line-clamp-2 text-xs font-semibold text-gray-900">{{ item.status_label|default:"Not set" }}</p>
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[10px] text-gray-500">
@@ -259,14 +259,14 @@
 
                         <div class="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
                             <div class="min-w-0">
-                                <p class="text-[10px] uppercase tracking-wide text-gray-400">
+                                <p class="text-[10px] text-gray-400">
                                     {% if item.is_draft %}Last Saved{% else %}Submitted{% endif %}
                                 </p>
                                 <p class="text-xs text-gray-700">
                                     {% if item.is_draft %}
-                                        {% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}—{% endif %}
+                                        {% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}Not updated{% endif %}
                                     {% else %}
-                                        {% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}
+                                        {% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}
                                     {% endif %}
                                 </p>
                             </div>
@@ -281,13 +281,13 @@
             </div>
             </div>
             {% else %}
-            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-10 text-center nx-panel">
+            <div class="p-10 text-center nx-panel nx-panel--dashed">
                 <div class="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                    <svg class="h-5 w-5 text-primary"...></svg>
+                    <svg aria-hidden="true" focusable="false" class="h-5 w-5 text-primary"...></svg>
                 </div>
                 <h3 class="text-base font-semibold text-gray-900">No proposals yet</h3>
                 <p class="mt-2 text-sm text-gray-500 max-w-xs mx-auto">
-                    Start by creating your first extension proposal. It takes about 15–20 minutes to complete all 20 sections.
+                    Start by creating your first extension proposal. It takes about 15 to 20 minutes to complete all 20 sections.
                 </p>
                 <div class="mt-6 flex justify-center gap-3">
                     <a href="{% url 'proposal_create' %}"
@@ -310,11 +310,11 @@
     <div class="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]" onclick="closeDeleteModal()"></div>
 
     <div class="relative flex min-h-full items-center justify-center p-4">
-        <div class="w-full max-w-md rounded-xl border border-gray-200 bg-white shadow-xl overflow-hidden nx-panel">
+        <div class="w-full max-w-md overflow-hidden nx-panel">
             <div class="px-5 py-4 border-b border-gray-100 bg-white">
                 <div class="flex items-start gap-3">
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tertiary text-primary">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.485 0l5.58 9.92c.75 1.334-.213 2.981-1.742 2.981H4.42c-1.53 0-2.492-1.647-1.742-2.98l5.58-9.921ZM11 13a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1-6a1 1 0 0 0-1 1v3a1 1 0 1 0 2 0V8a1 1 0 0 0-1-1Z" clip-rule="evenodd"/>
                         </svg>
                     </div>

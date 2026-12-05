@@ -6,6 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ site_control.site_name|default:"NExUS" }} - {{ site_control.tagline|default:"Networked Extension Unified System" }}{% endblock %}</title>
 
+    {% comment %}The colour tokens load first: the utilities below and every
+    stylesheet after them take their colours from here by name, so a token that
+    is not defined yet is a colour that silently does not paint.{% endcomment %}
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+
     <!-- Locally built utilities and shared institutional theme -->
     <link rel="stylesheet" href="{% static 'css/nexus-utilities.css' %}">
     <script src="{% static 'js/nexus-theme.js' %}"></script>
@@ -43,6 +48,10 @@
     <style>
         [x-cloak] { display: none !important; }
     </style>
+        {% block meta_description %}
+    <meta name="description" content="The Extension Office’s record of its own work: proposals, memoranda of agreement, implementation, and the programs and beneficiaries they produce.">
+    {% endblock %}
+
     {% block extra_head %}{% endblock %}
     <link href="{% static 'css/nexus-components.css' %}" rel="stylesheet">
     <link href="{% static 'css/nexus-select.css' %}" rel="stylesheet">
@@ -93,7 +102,7 @@
         {% endcomment %}
         <button type="button" id="nx-skel-escape" class="nx-skel-overlay__escape" hidden>
             <span class="nx-skel-overlay__escape-dot" aria-hidden="true"></span>
-            Taking longer than usual — show the page
+            Taking longer than usual? Show the page
         </button>
 
         <div class="nx-skel-overlay__frame" aria-hidden="true">
@@ -628,7 +637,7 @@
                                     class="nexus-icon-button relative"
                                     :aria-expanded="openNotif.toString()"
                                     aria-controls="notification-panel" aria-label="Notifications">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                                     <path d="M10 2a6 6 0 00-6 6v2.586l-.707.707A1 1 0 004 13h12a1 1 0 00.707-1.707L16 10.586V8a6 6 0 00-6-6z"/>
                                     <path d="M10 18a3 3 0 01-2.995-2.824L7 15h6a3 3 0 01-3 3z"/>
                                 </svg>
@@ -655,7 +664,7 @@
                                            class="flex items-start gap-3 px-5 py-4 hover:bg-gray-50 transition"
                                            data-nx-skeleton="dashboard">
                                             <span class="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-red-50 text-red-700">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                                <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                                     <path d="M10 2a6 6 0 00-6 6v2.586l-.707.707A1 1 0 004 13h12a1 1 0 00.707-1.707L16 10.586V8a6 6 0 00-6-6z"/>
                                                     <path d="M10 18a3 3 0 01-2.995-2.824L7 15h6a3 3 0 01-3 3z"/>
                                                 </svg>
@@ -731,8 +740,8 @@
                     :aria-expanded="mobileMenu.toString()"
                     aria-controls="mobile-navigation"
                     aria-label="Toggle menu">
-                <svg x-show="!mobileMenu" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
-                <svg x-show="mobileMenu" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                <svg aria-hidden="true" focusable="false" x-show="!mobileMenu" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                <svg aria-hidden="true" focusable="false" x-show="mobileMenu" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
         </div>
 
@@ -777,7 +786,7 @@
                         {% endif %}
                         <p class="text-sm leading-6">{{ site_control.announcement_message }}</p>
                     </div>
-                    <span class="text-[10px] font-black uppercase tracking-widest opacity-70">System notice</span>
+                    <span class="text-[10px] font-black opacity-70">System notice</span>
                 </div>
             </div>
         </div>
@@ -800,7 +809,7 @@
                     <img src="{% static 'images/nexus-logo-128.png' %}"
                          alt="NExUS logo"
                          class="h-12 w-12 object-contain rounded-xl bg-white p-1.5 shadow-sm">
-                    <h3 class="text-xl font-black text-white">{{ site_control.site_name|default:"NExUS" }}</h3>
+                    <p class="text-xl font-black text-white">{{ site_control.site_name|default:"NExUS" }}</p>
                 </div>
                 <p class="text-sm leading-relaxed text-white/90">
                     {{ site_control.tagline|default:"Networked Extension Unified System for monitoring and managing institutional extension initiatives aligned with sustainable development goals." }}
@@ -808,7 +817,7 @@
             </div>
 
             <div>
-                <h4 class="text-white font-bold mb-4">Important Links</h4>
+                <h2 class="text-white font-bold mb-4">Important Links</h2>
                 <ul class="space-y-2 text-sm text-white/90">
                     <li><a href="{% url 'details_page' %}" class="hover:text-white transition" data-nx-skeleton="marketing">Home</a></li>
                     <li><a href="{% url 'services_home' %}" class="hover:text-white transition" data-nx-skeleton="marketing">Services</a></li>
@@ -823,7 +832,7 @@
             </div>
 
             <div>
-                <h4 class="text-white font-bold mb-4">Contact</h4>
+                <h2 class="text-white font-bold mb-4">Contact</h2>
                 <ul class="space-y-2 text-sm text-white/90">
                     {% if site_control.contact_email %}<li><a href="mailto:{{ site_control.contact_email }}" class="hover:text-white transition">{{ site_control.contact_email }}</a></li>{% endif %}
                     {% if site_control.facebook_url %}<li><a href="{{ site_control.facebook_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Facebook Page</a></li>{% endif %}
@@ -833,7 +842,7 @@
         </div>
 
         <div class="border-t border-white/20 mt-12 pt-6 text-center text-sm text-white/80">
-            © {% now "Y" %} {{ site_control.short_name|default:"NExUS" }}. All rights reserved.
+            © {% now "Y" %} {{ site_control.short_name|default:"NExUS" }}
         </div>
     </footer>
 

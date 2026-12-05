@@ -66,7 +66,7 @@
                     </select>
                     <p class="mt-1 text-xs text-slate-400">
                         Text layouts render what you type here. The rest are no-code
-                        builders — the block shows that builder's live data, so changing
+                        builders: the block shows that builder’s live data, so changing
                         the layout rebinds this section to a different source.
                     </p>
                 </div>
@@ -119,7 +119,7 @@
             </div>
 
             <p id="body-hint" class="hidden text-xs text-slate-400 -mt-2">
-                Note: data layouts ignore the rich-text body above — they render the linked data instead.
+                Note: data layouts ignore the rich-text body above; they render the linked data instead.
             </p>
 
             <div>
@@ -129,7 +129,7 @@
                         <img src="{{ section.image.url }}" alt="" class="h-16 w-24 rounded object-cover">
                         <label class="relative inline-flex items-center cursor-pointer select-none">
                             <input type="checkbox" name="remove_image" class="sr-only peer">
-                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-500/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-500/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-red-500"></div>
                             <span class="ml-3 text-xs font-bold text-red-500">Remove this image</span>
                         </label>
                     </div>
@@ -145,7 +145,7 @@
                 </span>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
                     <input type="checkbox" name="is_visible" {% if is_create %}checked{% elif form.is_visible.value %}checked{% endif %} class="sr-only peer">
-                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
                 </label>
             </div>
 
@@ -169,7 +169,7 @@
             <h2 class="text-sm font-semibold text-slate-900">{{ preview_section.content_source.label }}</h2>
             <p class="mt-0.5 text-xs text-slate-400">
                 {{ preview_section.content_source.description }}
-                The heading and subheading above are this block's title on the public page.
+                The heading and subheading above are this block’s title on the public page.
             </p>
         </div>
         {% include preview_section.content_source.editor_template with thrust_editor_id=section.id|default:'new' editor_id=section.id|default:'new' next_url=request.path %}
@@ -224,47 +224,47 @@
 {% include "dashboard/admin/_source_reorder_script.html" %}
 
 <style>
-.ps-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; }
-.ps-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:#64748b; }
+.ps-card { background:var(--nx-paper); border:1px solid var(--nx-line-soft); border-radius:14px; overflow:hidden; }
+.ps-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:var(--nx-muted); }
 .ps-input {
     display:block; width:100%; padding:.55rem .75rem; border-radius:8px;
-    font-size:.85rem; color:#0f172a; background:#fff; border:1px solid #e2e8f0;
+    font-size:.85rem; color:var(--nx-ink); background:var(--nx-paper); border:1px solid var(--nx-line-soft);
     outline:none; transition:border-color .15s;
 }
-.ps-input:focus { border-color:var(--nexus-primary); }
-.ps-error { margin-top:.3rem; font-size:.75rem; color:#b91c1c; }
+.ps-input:focus { border-color:var(--nx-brand); }
+.ps-error { margin-top:.3rem; font-size:.75rem; color:var(--nx-err); }
 .ps-btn {
     display:inline-flex; align-items:center; justify-content:center;
     padding:.5rem 1rem; border-radius:8px; font-size:.8rem; font-weight:500;
-    border:1px solid #e2e8f0; color:#334155; background:#fff; transition:all .15s; cursor:pointer;
+    border:1px solid var(--nx-line-soft); color:var(--nx-heading); background:var(--nx-paper); transition: background .15s, border-color .15s; cursor:pointer;
 }
-.ps-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
-.ps-btn--primary { background:var(--nexus-primary); border-color:var(--nexus-primary); color:#fff; font-weight:600; }
-.ps-btn--primary:hover { opacity:.85; background:var(--nexus-primary); }
+.ps-btn:hover { border-color:var(--nx-line); background:var(--nx-surface-1); }
+.ps-btn--primary { background:var(--nx-brand); border-color:var(--nx-brand); color:var(--nx-ink-inverse); font-weight:600; }
+.ps-btn--primary:hover { opacity:.85; background:var(--nx-brand); }
 
 /* Shared with the Home page content editor so the thrust-card partial
    can reuse the same controls when it is nested on this form. */
-.pc-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:#64748b; }
+.pc-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:var(--nx-muted); }
 .pc-input {
     display:block; width:100%; padding:.55rem .75rem; border-radius:8px;
-    font-size:.85rem; color:#0f172a; background:#fff; border:1px solid #e2e8f0;
+    font-size:.85rem; color:var(--nx-ink); background:var(--nx-paper); border:1px solid var(--nx-line-soft);
     outline:none; transition:border-color .15s;
 }
-.pc-input:focus { border-color:var(--nexus-primary); }
+.pc-input:focus { border-color:var(--nx-brand); }
 .pc-btn {
     display:inline-flex; align-items:center; justify-content:center;
     padding:.45rem .9rem; border-radius:8px; font-size:.8rem; font-weight:500;
-    border:1px solid #e2e8f0; color:#334155; background:#fff; transition:all .15s; cursor:pointer;
+    border:1px solid var(--nx-line-soft); color:var(--nx-heading); background:var(--nx-paper); transition: background .15s, border-color .15s; cursor:pointer;
 }
-.pc-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
-.pc-btn--primary { background:var(--nexus-primary); border-color:var(--nexus-primary); color:#fff; font-weight:600; }
-.pc-btn--primary:hover { opacity:.85; background:var(--nexus-primary); }
-.pc-btn--danger { color:#b91c1c; border-color:#fecaca; }
-.pc-btn--danger:hover { background:#fef2f2; border-color:#fca5a5; }
+.pc-btn:hover { border-color:var(--nx-line); background:var(--nx-surface-1); }
+.pc-btn--primary { background:var(--nx-brand); border-color:var(--nx-brand); color:var(--nx-ink-inverse); font-weight:600; }
+.pc-btn--primary:hover { opacity:.85; background:var(--nx-brand); }
+.pc-btn--danger { color:var(--nx-err); border-color:var(--nx-err-line); }
+.pc-btn--danger:hover { background:var(--nx-err-wash); border-color:var(--nx-err-line); }
 .pc-pill { display:inline-flex; padding:.1rem .5rem; border-radius:999px; font-size:.68rem; font-weight:600; }
-.pc-pill--ok { background:#dcfce7; color:#166534; }
-.pc-pill--warn { background:#fef3c7; color:#92400e; }
-.pc-pill--muted { background:#f1f5f9; color:#475569; }
+.pc-pill--ok { background:var(--nx-ok-wash); color:var(--nx-ok-deep); }
+.pc-pill--warn { background:var(--nx-warn-wash); color:var(--nx-warn); }
+.pc-pill--muted { background:var(--nx-surface-2); color:var(--nx-body); }
 
 /* Keep the editor from collapsing and match form field radius */
 .django_ckeditor_5 + .ck-editor .ck-editor__editable,

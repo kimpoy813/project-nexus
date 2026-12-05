@@ -41,7 +41,7 @@ uses for single-value fields.
              name="repeater_{{ form.id }}_row_{% if is_template %}__INDEX__{% else %}{{ index }}{% endif %}_field_{{ field.id }}"
              {% if value %}checked{% endif %}
              {% if not is_edit_mode and not is_template %}disabled{% endif %}>
-      <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+      <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
       <span class="ml-3 text-sm font-semibold text-gray-700">Yes</span>
     </label>
     {% if not is_edit_mode and not is_template and value %}

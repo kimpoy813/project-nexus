@@ -49,3 +49,7 @@ build/
 # Logs
 logs/
 *.log
+
+# Design-lint snapshots: rendered pages and the stylesheets they are linted with.
+.slop/
+.slop-vendor/

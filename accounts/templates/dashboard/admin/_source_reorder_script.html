@@ -62,7 +62,7 @@ at a time with the Arrow keys on its drag handle.
         var toast = document.createElement("div");
         toast.setAttribute("role", "alert");
         toast.style.cssText = (colours[type] || colours.info) +
-            ";color:#fff;padding:14px 20px;border-radius:16px;box-shadow:0 10px 28px rgba(15,23,42,.22);" +
+            ";color:#fff;padding:16px 20px;border-radius:16px;box-shadow:0 10px 28px rgba(15,23,42,.22);" +
             "max-width:380px;width:100%;margin-top:12px;transform:translateX(20px);opacity:0;" +
             "transition:all .5s ease;font-size:14px;font-weight:500;";
         toast.textContent = message;
@@ -296,32 +296,32 @@ at a time with the Arrow keys on its drag handle.
 /* Where the dropped row will land: a placeholder outline reads better than a
    faded copy, because the row keeps its height and you can see the gap. */
 .pc-drag-ghost {
-    opacity: .45; background: #f1f5f9;
-    outline: 2px dashed #94a3b8; outline-offset: -2px; border-radius: 12px;
+    opacity: .45; background: var(--nx-surface-2);
+    outline: 2px dashed var(--nx-line-strong); outline-offset: -2px; border-radius: 12px;
 }
 /* The chip that follows the pointer out of the palette. */
 .pc-drag-clone {
     opacity: .95; pointer-events: none; border-radius: 12px;
-    border-color: var(--nexus-primary) !important; background: #fff !important;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, .22); transform: rotate(-.5deg);
+    border-color: var(--nx-brand) !important; background: var(--nx-paper) !important;
+    box-shadow: 0 10px 28px rgb(var(--nx-ink-rgb) / .22); transform: rotate(-.5deg);
 }
 /* A lifted section row following the pointer. Same idea as the tile chip,
    sized for a wide row: shadow and outline read as "picked up", the in-list
    ghost above shows where it will land. */
 .pc-drag-row {
     opacity: .95; pointer-events: none; border-radius: 12px;
-    background: #fff !important;
-    outline: 2px solid var(--nexus-primary); outline-offset: -2px;
-    box-shadow: 0 14px 34px rgba(15, 23, 42, .25);
+    background: var(--nx-paper) !important;
+    outline: 2px solid var(--nx-brand); outline-offset: -2px;
+    box-shadow: 0 14px 34px rgb(var(--nx-ink-rgb) / .25);
 }
 .pc-handle {
     display: grid; place-items: center; height: 2rem; width: 2rem;
-    border-radius: 8px; border: 1px solid #e2e8f0; background: #fff;
-    color: #94a3b8; cursor: grab; transition: all .15s;
+    border-radius: 8px; border: 1px solid var(--nx-line-soft); background: var(--nx-paper);
+    color: var(--nx-subtle); cursor: grab; transition: background .15s, border-color .15s, color .15s;
 }
-.pc-handle:hover { color: #0f172a; background: #f8fafc; border-color: #cbd5e1; }
+.pc-handle:hover { color: var(--nx-ink); background: var(--nx-surface-1); border-color: var(--nx-line); }
 .pc-handle:active { cursor: grabbing; }
-.pc-status[data-state="ok"] { color: #15803d; }
-.pc-status[data-state="err"] { color: #b91c1c; }
-.pc-status[data-state="busy"] { color: #a16207; }
+.pc-status[data-state="ok"] { color: var(--nx-ok); }
+.pc-status[data-state="err"] { color: var(--nx-err); }
+.pc-status[data-state="busy"] { color: var(--nx-warn-deep); }
 </style>

@@ -13,7 +13,7 @@ because it is derived from the three weights rather than typed.
     {% for phase in data.workflow_phases %}
         <article class="services-phase-card rounded-xl border border-gray-200 bg-gray-50 p-6 text-center">
             {% include "services/_progress_ring.html" with ring_percent=phase.weight_percent ring_tone=phase.key ring_size="lg" ring_label=phase.ring_label %}
-            <p class="mt-4 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-gray-500">
+            <p class="mt-4 text-[0.68rem] font-bold text-gray-500">
                 Phase {{ forloop.counter|stringformat:"02d" }}
             </p>
             <h3 class="mt-1 text-lg font-bold text-gray-950">{{ phase.label }}</h3>

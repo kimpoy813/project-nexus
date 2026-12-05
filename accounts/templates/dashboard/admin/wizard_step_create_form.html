@@ -4,7 +4,7 @@
 <div class="nx-page py-8">
   <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between nx-page-header">
     <div>
-      <p class="text-xs font-black uppercase tracking-[0.18em] text-primary/70">No-code Wizard Manager</p>
+      <p class="text-xs font-black text-primary/70">No-code Wizard Manager</p>
       <h1 class="mt-1 text-3xl font-black tracking-tight text-gray-900 nx-page-title">Add a New Step</h1>
       <p class="mt-2 text-sm text-gray-600 nx-page-description nx-measure">Create a new step for the proposal wizard. Proponents will be guided through it sequentially, and they will fill out any custom fields you define below.</p>
     </div>
@@ -13,7 +13,7 @@
     </div>
   </div>
 
-  <form method="post" enctype="multipart/form-data" class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm space-y-6 nx-panel">
+  <form method="post" enctype="multipart/form-data" class="p-6 space-y-6 nx-panel">
     {% csrf_token %}
     <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
       <div class="sm:col-span-4 lg:col-span-3">
@@ -43,14 +43,14 @@
         <span class="text-sm font-bold text-gray-700">Show this step in the wizard</span>
         <label class="relative inline-flex shrink-0 items-center cursor-pointer">
           <input type="checkbox" name="is_visible" checked class="sr-only peer">
-          <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+          <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
         </label>
       </div>
       <div class="rounded-2xl border border-gray-200 bg-gray-50 p-4 flex items-center justify-between gap-4 select-none">
         <span class="text-sm font-bold text-gray-700">Required before submission</span>
         <label class="relative inline-flex shrink-0 items-center cursor-pointer">
           <input type="checkbox" name="is_required" checked class="sr-only peer">
-          <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+          <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
         </label>
       </div>
     </div>

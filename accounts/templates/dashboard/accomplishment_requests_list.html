@@ -4,7 +4,7 @@
 <div class="nx-page py-8">
   <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between nx-page-header">
     <div>
-      <p class="text-xs font-black uppercase tracking-[0.18em] text-primary/70">Quarterly reporting cycle</p>
+      <p class="text-xs font-black text-primary/70">Quarterly reporting cycle</p>
       <h1 class="mt-1 text-3xl font-black tracking-tight text-gray-900 nx-page-title">Quarterly Report Requests</h1>
       <p class="mt-2 text-sm text-gray-600 nx-page-description">
         {% if can_request %}
@@ -24,15 +24,15 @@
 
   <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
     <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <p class="text-xs font-black uppercase tracking-wide text-gray-500">Awaiting</p>
+      <p class="text-xs font-black text-gray-500">Awaiting</p>
       <p class="mt-1 text-2xl font-black text-amber-600 tabular-nums">{{ awaiting_count }}</p>
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <p class="text-xs font-black uppercase tracking-wide text-gray-500">Filed</p>
+      <p class="text-xs font-black text-gray-500">Filed</p>
       <p class="mt-1 text-2xl font-black text-emerald-600 tabular-nums">{{ submitted_count }}</p>
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-      <p class="text-xs font-black uppercase tracking-wide text-gray-500">Requests shown</p>
+      <p class="text-xs font-black text-gray-500">Requests shown</p>
       <p class="mt-1 text-2xl font-black text-gray-900 tabular-nums">{{ rows|length }}</p>
     </div>
   </div>
@@ -51,16 +51,16 @@
     </label>
   </form>
 
-  <div class="rounded-3xl border border-gray-200 bg-white shadow-sm overflow-hidden nx-panel">
+  <div class="overflow-hidden nx-panel">
     <div class="overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-100 nx-table">
         <thead><tr>
-          <th class="px-6 py-3 text-left text-xs font-black uppercase text-gray-500">Period</th>
-          <th class="px-6 py-3 text-left text-xs font-black uppercase text-gray-500">Campus</th>
-          <th class="px-6 py-3 text-left text-xs font-black uppercase text-gray-500">Due</th>
-          <th class="px-6 py-3 text-left text-xs font-black uppercase text-gray-500">Status</th>
-          <th class="px-6 py-3 text-left text-xs font-black uppercase text-gray-500">Submission</th>
-          <th class="px-6 py-3 text-right text-xs font-black uppercase text-gray-500">Actions</th>
+          <th class="px-6 py-3 text-left text-xs font-black text-gray-500">Period</th>
+          <th class="px-6 py-3 text-left text-xs font-black text-gray-500">Campus</th>
+          <th class="px-6 py-3 text-left text-xs font-black text-gray-500">Due</th>
+          <th class="px-6 py-3 text-left text-xs font-black text-gray-500">Status</th>
+          <th class="px-6 py-3 text-left text-xs font-black text-gray-500">Submission</th>
+          <th class="px-6 py-3 text-right text-xs font-black text-gray-500">Actions</th>
         </tr></thead>
         <tbody class="divide-y divide-gray-100">
           {% for row in rows %}

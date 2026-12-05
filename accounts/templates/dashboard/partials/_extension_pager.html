@@ -10,7 +10,7 @@ filtered search does not silently reset when the reader goes to page two.
 {% if page.paginator.num_pages > 1 %}
 <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
     <p class="text-xs text-slate-500">
-        Showing <strong class="text-slate-700">{{ page.start_index }}–{{ page.end_index }}</strong>
+        Showing <strong class="text-slate-700">{{ page.start_index }} to {{ page.end_index }}</strong>
         of <strong class="text-slate-700">{{ page.paginator.count }}</strong> extension record{{ page.paginator.count|pluralize }}
     </p>
     <nav class="flex items-center gap-1" aria-label="Extension records pages">

@@ -48,7 +48,7 @@
         <div>
         <label class="block text-sm font-medium mb-1" for="personnel-supervisor">Reports to</label>
         <select name="supervisor" id="personnel-supervisor" class="w-full border rounded-lg p-2">
-            <option value="">Nobody — top of the chart</option>
+            <option value="">Nobody (top of the chart)</option>
             {% for value, label in supervisor_choices %}
                 <option value="{{ value }}"{% if person.supervisor_id == value %} selected{% endif %}>{{ label }}</option>
             {% endfor %}
@@ -72,7 +72,6 @@
                {% if not person %}required{% endif %}
                data-nx-crop data-nx-crop-ratio="1" data-nx-crop-size="640" data-nx-crop-shape="circle"
                data-nx-crop-label="Crop the personnel photo">
-        <img class="nx-crop-preview" data-nx-crop-preview alt="The photo as it will appear on the site" hidden>
         <p class="nx-crop-status" data-nx-crop-status role="status"></p>
         <p class="text-xs text-gray-500 mt-2">
             Shown as a circle on the home page. Up to {{ max_upload_label }}; larger photos are resized automatically.

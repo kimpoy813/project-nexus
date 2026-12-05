@@ -64,7 +64,7 @@ the initial avatar in the same box instead.
                         <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-7" role="group"
                              aria-label="{{ band.label }}">
                             {% for person in band.people %}
-                            <div class="bg-white border border-gray-100 rounded-2xl p-7 text-center hover:border-primary transition duration-300 shadow-sm nx-panel">
+                            <div class="p-7 text-center hover:border-primary transition duration-300 nx-panel">
                                 <span class="nx-photo w-36 h-36 mx-auto mb-5 rounded-full border-4 border-primary text-5xl font-semibold text-primary"{% if not person.photo %} data-state="missing"{% endif %}>
                                     {% if person.photo %}
                                         {% comment %}Empty alt on purpose: the name is the card's own

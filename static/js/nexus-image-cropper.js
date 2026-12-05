@@ -574,9 +574,32 @@
         return parent ? parent.querySelector("[" + attribute + "]") : null;
     }
 
-    function showPreview(input, blob) {
+    /* The preview node is made here rather than sitting in the templates: an
+       <img> with no source is a broken-image glyph in some browsers and an empty
+       node in the accessibility tree in all of them, and until somebody has
+       cropped a photo there is nothing for it to show. */
+    function previewFor(input) {
         var preview = sibling(input, "data-nx-crop-preview");
-        if (!preview || !window.URL || !window.URL.createObjectURL) return;
+        if (preview) return preview;
+        var scope =
+            (input.closest && input.closest("[data-nx-crop-field]")) || input.parentNode;
+        if (!scope || !document.createElement) return null;
+        preview = document.createElement("img");
+        preview.className = "nx-crop-preview";
+        preview.setAttribute("data-nx-crop-preview", "");
+        preview.alt =
+            input.getAttribute("data-nx-crop-preview-alt") ||
+            "The photo as it will appear on the site";
+        preview.hidden = true;
+        if (input.nextSibling) scope.insertBefore(preview, input.nextSibling);
+        else scope.appendChild(preview);
+        return preview;
+    }
+
+    function showPreview(input, blob) {
+        if (!window.URL || !window.URL.createObjectURL) return;
+        var preview = previewFor(input);
+        if (!preview) return;
         if (preview.dataset && preview.dataset.nxObjectUrl) {
             window.URL.revokeObjectURL(preview.dataset.nxObjectUrl);
         }

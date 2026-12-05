@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="nx-page py-8">
-  <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6 nx-panel">
+  <div class="p-6 nx-panel">
     <h1 class="text-xl font-semibold text-gray-900 nx-page-title">Release Approval Documents</h1>
     <p class="mt-2 text-sm text-gray-600 nx-page-description">
       Upload the final approval documents. Once all three are uploaded, the proposal will move to <span class="font-semibold">COMPLETED</span>.
@@ -29,11 +29,11 @@
                 onchange="showFileName(this, 'loa-name')">
 
           <div class="flex flex-col items-center gap-2">
-            <svg class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
+            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
             <p class="text-sm font-semibold text-gray-700">Letter of Award</p>
             <p id="loa-name" class="text-xs text-gray-500">
               {% if letter_of_award_released_at %}
-                Released {{ letter_of_award_released_at|date:"M d, Y" }} — re-upload to replace
+                Released {{ letter_of_award_released_at|date:"M d, Y" }}}. Re-upload to replace
               {% else %}
                 Click to upload PDF or DOCX
               {% endif %}
@@ -50,11 +50,11 @@
                 onchange="showFileName(this, 'endorsement-name')">
 
           <div class="flex flex-col items-center gap-2">
-            <svg class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
+            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
             <p class="text-sm font-semibold text-gray-700">Endorsement Letter</p>
             <p id="endorsement-name" class="text-xs text-gray-500">
               {% if endorsement_letter_released_at %}
-                Released {{ endorsement_letter_released_at|date:"M d, Y" }} — re-upload to replace
+                Released {{ endorsement_letter_released_at|date:"M d, Y" }}}. Re-upload to replace
               {% else %}
                 Click to upload PDF or DOCX
               {% endif %}
@@ -71,11 +71,11 @@
                 onchange="showFileName(this, 'extension-name')">
 
           <div class="flex flex-col items-center gap-2">
-            <svg class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
+            <svg aria-hidden="true" focusable="false" class="h-8 w-8 text-gray-400 group-hover:text-primary transition"...></svg>
             <p class="text-sm font-semibold text-gray-700">Extension Agreement</p>
             <p id="extension-name" class="text-xs text-gray-500">
               {% if extension_agreement_released_at %}
-                Released {{ extension_agreement_released_at|date:"M d, Y" }} — re-upload to replace
+                Released {{ extension_agreement_released_at|date:"M d, Y" }}}. Re-upload to replace
               {% else %}
                 Click to upload PDF or DOCX
               {% endif %}

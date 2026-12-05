@@ -4,7 +4,7 @@
 <div class="nx-page py-8">
     <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between nx-page-header">
         <div>
-            <p class="text-xs font-black uppercase tracking-[0.18em] text-primary/70">Proposal Document Templates</p>
+            <p class="text-xs font-black text-primary/70">Proposal Document Templates</p>
             <h1 class="mt-1 text-3xl font-black tracking-tight text-gray-900 nx-page-title">
                 {% if template_obj.pk %}Edit “{{ template_obj.title }}”{% else %}Add Template File{% endif %}
             </h1>
@@ -76,13 +76,13 @@
             <span class="text-sm font-bold text-gray-700">In use</span>
             <label class="relative inline-flex items-center cursor-pointer">
                 {{ form.is_active }}
-                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
             </label>
         </div>
 
         {% if template_obj.pk %}
         <p class="text-xs text-gray-500">
-            Key: <span class="font-bold text-gray-700">{{ template_obj.key }}</span> — the identifier the process will
+            Key: <span class="font-bold text-gray-700">{{ template_obj.key }}</span>, the identifier the process will
             ask for when this file is wired in. It does not change when the title does.
         </p>
         {% endif %}

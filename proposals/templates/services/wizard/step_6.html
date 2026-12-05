@@ -65,7 +65,7 @@
     {% endif %}
 </div>
 
-<div class="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden nx-panel">
+<div class="overflow-hidden nx-panel">
     <form method="POST" enctype="multipart/form-data" class="px-6 pb-6 pt-1 space-y-8">
         {% csrf_token %}
 
@@ -90,7 +90,7 @@
             <div class="mt-4 flex flex-wrap gap-3">
                 {% for code,label in sdgs %}
                 <div
-                    class="sdg-chip px-4 py-2 rounded-full border transition-all duration-200 font-medium select-none
+                    class="sdg-chip px-4 py-2 rounded-full border transition-colors duration-200 font-medium select-none
                     {% if code in selected_sdg_codes %}bg-primary text-white border-primary{% else %}bg-white text-gray-700 border-gray-300{% endif %}
                     {% if is_edit_mode %}cursor-pointer{% else %}cursor-default opacity-90{% endif %}"
                     data-value="{{ code }}">
@@ -124,7 +124,7 @@
             <div class="mt-4 flex flex-wrap gap-3">
                 {% for name in thrusts %}
                 <div
-                    class="thrust-chip px-4 py-2 rounded-full border transition-all duration-200 font-medium select-none
+                    class="thrust-chip px-4 py-2 rounded-full border transition-colors duration-200 font-medium select-none
                     {% if name in selected_thrust_names %}bg-primary text-white border-primary{% else %}bg-white text-gray-700 border-gray-300{% endif %}
                     {% if is_edit_mode %}cursor-pointer{% else %}cursor-default opacity-90{% endif %}"
                     data-value="{{ name }}">

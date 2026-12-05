@@ -35,7 +35,7 @@ Context: section, data.year, data.available_years, data.years,
 
         {% for y, yd in data.years.items %}
         <div x-show="year === {{ y }}" {% if y != data.year %}x-cloak{% endif %}>
-            <p class="mb-5 text-center text-sm font-semibold uppercase tracking-[0.2em] text-primary">
+            <p class="mb-5 text-center text-sm font-semibold text-primary">
                 {{ y }} targets
             </p>
 
@@ -62,7 +62,7 @@ Context: section, data.year, data.available_years, data.years,
             {# ---------- Metric summary cards (follow the campus filter) ---------- #}
             <div class="mb-8">
                 <div x-show="campus === 'all'">
-                    <p class="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">All campuses combined</p>
+                    <p class="mb-3 text-center text-xs font-semibold text-gray-400">All campuses combined</p>
                     <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
                         {% for key, metric in yd.overall.items %}
                             {% include "details/blocks/_target_metric_card.html" %}
@@ -71,7 +71,7 @@ Context: section, data.year, data.available_years, data.years,
                 </div>
                 {% for campus, campus_targets in yd.by_campus.items %}
                     <div x-show="campus === '{{ campus|escapejs }}'" x-cloak>
-                        <p class="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">{{ campus }}</p>
+                        <p class="mb-3 text-center text-xs font-semibold text-gray-400">{{ campus }}</p>
                         <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
                             {% for metric in campus_targets %}
                                 {% include "details/blocks/_target_metric_card.html" %}
@@ -93,7 +93,7 @@ Context: section, data.year, data.available_years, data.years,
                     <h3 class="text-xl font-semibold text-primary">{{ campus }}</h3>
                     <span class="text-xs font-semibold text-gray-400">{{ campus_targets|length }} metric{{ campus_targets|length|pluralize }}</span>
                 </div>
-                <div class="overflow-x-auto bg-white rounded-xl border border-gray-100 shadow-sm nx-panel">
+                <div class="overflow-x-auto nx-panel">
                     <table class="min-w-full text-sm text-left nx-table">
                         <thead class="bg-gray-100 text-gray-700">
                             <tr>

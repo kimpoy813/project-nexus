@@ -4,7 +4,7 @@
 {% with role=request.user.profile.role|default:"" %}
 <div class="nx-page py-8 space-y-6">
 
-  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm p-6 nx-panel">
+  <div class="p-6 nx-panel">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between nx-page-header">
       <div>
         <h1 class="text-2xl font-bold text-gray-900 nx-page-title">Proposal Summary</h1>
@@ -19,7 +19,7 @@
     </div>
   </div>
 
-  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm p-6 nx-panel">
+  <div class="p-6 nx-panel">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
       <div>
         <p class="text-gray-500">Proposal Title</p>
@@ -31,11 +31,11 @@
       </div>
       <div>
         <p class="text-gray-500">Extension Type</p>
-        <p class="font-semibold text-gray-900">{{ proposal.get_extension_type_display|default:"—" }}</p>
+        <p class="font-semibold text-gray-900">{{ proposal.get_extension_type_display|default:"Not set" }}</p>
       </div>
       <div>
         <p class="text-gray-500">Scope</p>
-        <p class="font-semibold text-gray-900">{{ proposal.get_scope_type_display|default:"—" }}</p>
+        <p class="font-semibold text-gray-900">{{ proposal.get_scope_type_display|default:"Not set" }}</p>
       </div>
       <div>
         <p class="text-gray-500">Status</p>
@@ -49,7 +49,7 @@
   </div>
 
   <!-- COMMENT FORM: ONLY WHEN IN_REVIEW AND USER IS A REVIEW ROLE -->
-  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm nx-panel">
+  <div class="nx-panel">
     <div class="border-b border-gray-100 px-6 py-4">
       <h2 class="text-lg font-semibold text-gray-900">Your Comment for Step {{ step }}</h2>
       <p class="text-sm text-gray-600 mt-1">
@@ -124,7 +124,7 @@
   </div>
 
   <!-- ALL COMMENTS -->
-  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm nx-panel">
+  <div class="nx-panel">
     <div class="border-b border-gray-100 px-6 py-4">
       <h2 class="text-lg font-semibold text-gray-900">Reviewer Comments for Step {{ step }}</h2>
       <p class="text-sm text-gray-600 mt-1">

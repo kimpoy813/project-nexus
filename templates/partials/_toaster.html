@@ -84,7 +84,7 @@ handed over at DOMContentLoaded, by which point a deferred module has run.
 
         var toast = document.createElement("div");
         toast.className = (colours[type] || "bg-gray-900") +
-            " text-white px-5 py-4 rounded-2xl shadow-xl max-w-sm w-full transform transition-all duration-500 opacity-0 translate-x-5";
+            " text-white px-5 py-4 rounded-2xl shadow-xl max-w-sm w-full transform transition-[transform,opacity] duration-500 opacity-0 translate-x-5";
         toast.setAttribute("role", "alert");
 
         var row = document.createElement("div");

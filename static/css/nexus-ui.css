@@ -8,23 +8,23 @@
   --nexus-primary-rgb: 16 59 7;
   --nexus-secondary-rgb: 90 17 19;
   --nexus-accent-rgb: 245 229 135;
-  --nexus-primary: #103b07;   /* forest green  */
-  --nexus-primary-2: #1f5b12;
-  --nexus-secondary: #5a1113; /* maroon        */
-  --nexus-accent: #f5e587;    /* cream yellow  */
-  --nexus-gold: #e8c31e;      /* vivid gold    */
-  --nexus-ink: #0f172a;
-  --nexus-muted: #64748b;
-  --nexus-subtle: #94a3b8;
-  --nexus-line: rgba(15, 23, 42, 0.10);
-  --nexus-line-strong: rgba(15, 23, 42, 0.16);
-  --nexus-surface: rgba(255, 255, 255, 0.92);
-  --nexus-surface-solid: #ffffff;
-  --nexus-bg: #f6f8f3;
-  --nexus-bg-2: #eef4e8;
-  --nexus-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 1px rgba(15, 23, 42, 0.04);
-  --nexus-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
-  --nexus-shadow-lg: 0 24px 70px rgba(15, 23, 42, 0.14);
+  --nexus-primary: var(--nx-brand);   /* forest green  */
+  --nexus-primary-2: var(--nx-brand-raised);
+  --nexus-secondary: var(--nx-maroon); /* maroon        */
+  --nexus-accent: var(--nx-cream);    /* cream yellow  */
+  --nexus-gold: var(--nx-gold);      /* vivid gold    */
+  --nexus-ink: var(--nx-ink);
+  --nexus-muted: var(--nx-muted);
+  --nexus-subtle: var(--nx-subtle);
+  --nexus-line: rgb(var(--nx-ink-rgb) / .10);
+  --nexus-line-strong: rgb(var(--nx-ink-rgb) / .16);
+  --nexus-surface: rgb(var(--nx-paper-rgb) / .92);
+  --nexus-surface-solid: var(--nx-paper);
+  --nexus-bg: var(--nx-surface-2);
+  --nexus-bg-2: var(--nx-surface-3);
+  --nexus-shadow-sm: 0 1px 2px rgb(var(--nx-ink-rgb) / .06), 0 1px 1px rgb(var(--nx-ink-rgb) / .04);
+  --nexus-shadow: 0 16px 40px rgb(var(--nx-ink-rgb) / .08);
+  --nexus-shadow-lg: 0 24px 70px rgb(var(--nx-ink-rgb) / .14);
   --nexus-radius: 1.25rem;
   --nexus-radius-lg: 1.75rem;
 
@@ -35,6 +35,10 @@
 }
 
 html {
+  /* Nothing on any screen may make the page scroll sideways. `clip`
+     rather than `hidden`: hidden turns the element into a scroll
+     container, which quietly breaks every `position: sticky` in it. */
+  overflow-x: clip;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -54,20 +58,42 @@ textarea,
 h1, h2, h3, h4, h5, h6,
 .nexus-richtext,
 .nexus-richtext * {
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--nx-font-sans);
 }
 
 body {
+  /* Every figure in this system is read against the ones above and below it: a
+     count in a column, a date in a row, a percentage beside its bar. Tabular
+     figures give each digit one width, so those columns line up without anybody
+     reaching for a monospace face. Inter's own digits are already tabular, so
+     this costs nothing on the webfont and holds the alignment when the stack
+     falls back to a system face whose digits are not. Declared on body rather
+     than on eleven numeric selectors, because the alternative is a table that
+     aligns and a card beside it that does not. */
+  font-variant-numeric: tabular-nums;
+  /* Paired with the rule on html above: either element on its own can still be
+     the one that grows past the viewport and gives the page a sideways scroll,
+     and a scrollbar that only moves left and right is a layout bug the visitor
+     has to work around. `clip`, not `hidden`: hidden makes the element a scroll
+     container, which breaks every `position: sticky` inside it. */
+  overflow-x: clip;
   color: var(--nexus-ink);
   background:
-    radial-gradient(circle at top left, rgb(var(--nexus-accent-rgb) / 0.24), transparent 32rem),
-    radial-gradient(circle at top right, rgb(var(--nexus-primary-rgb) / 0.10), transparent 30rem),
-    linear-gradient(180deg, #f9fbf6 0%, var(--nexus-bg) 44%, #f8fafc 100%) !important;
+    radial-gradient(circle at top left, rgb(var(--nx-cream-rgb) / 0.24), transparent 32rem),
+    radial-gradient(circle at top right, rgb(var(--nx-brand-rgb) / 0.10), transparent 30rem),
+    linear-gradient(180deg, var(--nx-surface-1) 0%, var(--nexus-bg) 44%, var(--nx-surface-1) 100%) !important;
+}
+
+/* A heading that wraps should break where it reads rather than wherever the
+   last word happens to fall, so its lines come out even. Heads only: balancing
+   a paragraph of body copy is a different job, and the wrong one. */
+h1, h2, h3 {
+  text-wrap: balance;
 }
 
 ::selection {
-  background: rgb(var(--nexus-primary-rgb) / 0.18);
-  color: var(--nexus-primary);
+  background: rgb(var(--nx-brand-rgb) / 0.18);
+  color: var(--nx-brand);
 }
 
 /* Accessibility */
@@ -78,15 +104,15 @@ body {
   z-index: 9999;
   transform: translateY(-150%);
   border-radius: 999px;
-  background: var(--nexus-primary);
-  color: #fff;
+  background: var(--nx-brand);
+  color: var(--nx-ink-inverse);
   padding: .7rem 1rem;
   font-weight: 800;
   font-size: .875rem;
   box-shadow: var(--nexus-shadow-lg);
   transition: transform .18s ease;
 }
-.skip-link:focus { transform: translateY(0); outline: 3px solid rgb(var(--nexus-accent-rgb) / .9); }
+.skip-link:focus { transform: translateY(0); outline: 3px solid rgb(var(--nx-cream-rgb) / .9); }
 
 /* Layout shells */
 /* The navbar is `fixed top-0`, so the page shell carries its height as top
@@ -114,9 +140,8 @@ body {
 /* Navbar */
 .nexus-navbar {
   height: var(--nx-header-h);
-  background: rgba(255, 255, 255, 0.86) !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06) !important;
+  background: rgb(var(--nx-paper-rgb) / 0.86) !important;
+  border-bottom: 1px solid rgb(var(--nx-ink-rgb) / 0.08);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -132,48 +157,58 @@ body {
   min-height: 2.5rem;
   border-radius: 999px;
   padding: .55rem .85rem;
-  color: #475569;
+  color: var(--nx-body);
   font-weight: 700;
   transition: color .18s ease, background .18s ease, transform .18s ease;
 }
 .nexus-menu-link:hover,
 .nexus-menu-link:focus-visible {
-  color: var(--nexus-primary);
-  background: rgb(var(--nexus-primary-rgb) / 0.07);
+  color: var(--nx-brand);
+  background: rgb(var(--nx-brand-rgb) / 0.07);
   outline: none;
 }
 .nexus-menu-link.is-strong {
-  color: var(--nexus-primary);
-  background: rgb(var(--nexus-primary-rgb) / 0.08);
+  color: var(--nx-brand);
+  background: rgb(var(--nx-brand-rgb) / 0.08);
 }
 
+/* The two icon-only controls in the navbar: the notifications bell and the
+   mobile menu toggle. Both were a brand-tinted coin, which is a decoration that
+   says nothing — the glyph is already the label, and a pale green circle behind
+   it does not make an icon-only button any easier to hit or to read. So the icon
+   sits at its own size in currentColor like the rest of the navbar's type, the
+   box takes the same corner radius as every other control on the site instead of
+   its own pill, and the tint arrives only as a state: on hover, and on focus. */
 .nexus-icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 2.55rem;
   height: 2.55rem;
-  border-radius: 999px;
+  border-radius: var(--nx-control-radius);
   border: 1px solid transparent;
-  color: var(--nexus-primary);
-  background: rgb(var(--nexus-primary-rgb) / 0.06);
-  transition: transform .16s ease, background .16s ease, border-color .16s ease;
+  color: var(--nx-body);
+  background: none;
+  transition: background-color .16s ease, color .16s ease;
 }
-.nexus-icon-button:hover,
+.nexus-icon-button:hover {
+  color: var(--nx-heading);
+  background-color: rgb(var(--nx-ink-rgb) / 0.06);
+}
+/* Focus gets an outline rather than another tint: the ring has to be visible
+   against whatever the page has scrolled underneath the navbar, and it has to
+   appear the instant the button is focused, not fade in over 160ms. */
 .nexus-icon-button:focus-visible {
-  transform: translateY(-1px);
-  background: rgb(var(--nexus-primary-rgb) / 0.10);
-  border-color: rgb(var(--nexus-primary-rgb) / 0.14);
-  outline: none;
+  color: var(--nx-heading);
+  background-color: rgb(var(--nx-ink-rgb) / 0.06);
+  outline: 2px solid var(--nx-brand);
+  outline-offset: 2px;
 }
 
 .nexus-dropdown,
 .nexus-mobile-panel {
-  background: rgba(255, 255, 255, .96) !important;
-  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  background: var(--nx-paper) !important;
   box-shadow: var(--nexus-shadow-lg) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 /* Cards, panels, dashboards */
@@ -214,12 +249,11 @@ body {
   background: var(--nexus-surface-solid);
   border: 1px solid var(--nexus-line);
   box-shadow: var(--nexus-shadow-sm);
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  transition: box-shadow .18s ease, border-color .18s ease;
 }
 .ext-card:hover,
 .mine-card:hover {
-  transform: translateY(-2px);
-  border-color: rgb(var(--nexus-primary-rgb) / .22);
+  border-color: rgb(var(--nx-brand-rgb) / .22);
 }
 
 .dir-card-accent {
@@ -238,15 +272,15 @@ button[type="submit"],
 .dir-btn,
 .nexus-btn-secondary {
   border: 1px solid var(--nexus-line) !important;
-  background: #fff !important;
-  color: #334155 !important;
+  background: var(--nx-paper) !important;
+  color: var(--nx-heading) !important;
   border-radius: .9rem !important;
-  box-shadow: 0 1px 1px rgba(15, 23, 42, .04);
+  box-shadow: 0 1px 1px rgb(var(--nx-ink-rgb) / .04);
 }
 .dir-btn:hover,
 .nexus-btn-secondary:hover {
-  color: var(--nexus-primary) !important;
-  border-color: rgb(var(--nexus-primary-rgb) / .22) !important;
+  color: var(--nx-brand) !important;
+  border-color: rgb(var(--nx-brand-rgb) / .22) !important;
   box-shadow: var(--nexus-shadow-sm);
   transform: translateY(-1px);
 }
@@ -255,17 +289,17 @@ button[type="submit"],
 .nexus-btn-primary,
 button.bg-primary,
 a.bg-primary {
-  background: linear-gradient(135deg, var(--nexus-primary), var(--nexus-primary-2)) !important;
-  color: #fff !important;
+  background: linear-gradient(135deg, var(--nx-brand), var(--nexus-primary-2)) !important;
+  color: var(--nx-ink-inverse) !important;
   border-color: transparent !important;
-  box-shadow: 0 10px 24px rgb(var(--nexus-primary-rgb) / .18);
+  box-shadow: 0 10px 24px rgb(var(--nx-brand-rgb) / .18);
 }
 .dir-btn-primary:hover,
 .nexus-btn-primary:hover,
 button.bg-primary:hover,
 a.bg-primary:hover {
-  background: linear-gradient(135deg, var(--nexus-primary), color-mix(in srgb, var(--nexus-primary) 88%, #000)) !important;
-  box-shadow: 0 14px 30px rgb(var(--nexus-primary-rgb) / .24);
+  background: linear-gradient(135deg, var(--nx-brand), color-mix(in srgb, var(--nx-brand) 88%, var(--nx-ink))) !important;
+  box-shadow: 0 14px 30px rgb(var(--nx-brand-rgb) / .24);
   transform: translateY(-1px);
 }
 
@@ -287,11 +321,11 @@ input[type="url"],
 select,
 textarea,
 .dir-input {
-  border-color: rgba(15, 23, 42, 0.14) !important;
+  border-color: rgb(var(--nx-ink-rgb) / 0.14) !important;
   border-radius: .9rem !important;
-  background-color: rgba(255, 255, 255, 0.96) !important;
+  background-color: rgb(var(--nx-paper-rgb) / 0.96) !important;
   color: var(--nexus-ink) !important;
-  box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.03);
+  box-shadow: inset 0 1px 1px rgb(var(--nx-ink-rgb) / 0.03);
   transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
 }
 input[type="text"]:focus,
@@ -305,12 +339,12 @@ input[type="url"]:focus,
 select:focus,
 textarea:focus,
 .dir-input:focus {
-  border-color: rgb(var(--nexus-primary-rgb) / .52) !important;
-  box-shadow: 0 0 0 4px rgb(var(--nexus-primary-rgb) / .10) !important;
+  border-color: rgb(var(--nx-brand-rgb) / .52) !important;
+  box-shadow: 0 0 0 4px rgb(var(--nx-brand-rgb) / .10) !important;
   outline: none !important;
 }
 label {
-  color: #334155;
+  color: var(--nx-heading);
 }
 
 input[type="file"]::file-selector-button {
@@ -318,8 +352,8 @@ input[type="file"]::file-selector-button {
   border-radius: .75rem;
   padding: .55rem .9rem;
   margin-right: .75rem;
-  background: var(--nexus-primary);
-  color: white;
+  background: var(--nx-brand);
+  color: var(--nx-ink-inverse);
   font-weight: 700;
   cursor: pointer;
 }
@@ -330,16 +364,15 @@ table {
   border-spacing: 0;
 }
 thead th {
-  background: #f8faf7 !important;
-  color: #64748b !important;
-  letter-spacing: .045em;
-  text-transform: uppercase;
+  background: var(--nx-surface-1) !important;
+  color: var(--nx-muted) !important;
+  font-weight: 650;
 }
 tbody tr {
   transition: background .14s ease;
 }
 tbody tr:hover {
-  background: rgb(var(--nexus-primary-rgb) / 0.035) !important;
+  background: rgb(var(--nx-brand-rgb) / 0.035) !important;
 }
 
 /* Badges */
@@ -354,18 +387,18 @@ tbody tr:hover {
 .dashboard-nav-btn {
   border-radius: .95rem !important;
   padding: .72rem .85rem !important;
-  color: #64748b;
+  color: var(--nx-muted);
   font-weight: 800;
   text-align: left;
   transition: background .16s ease, color .16s ease, transform .16s ease;
 }
 .dashboard-nav-btn:hover {
-  background: rgb(var(--nexus-primary-rgb) / .07) !important;
-  color: var(--nexus-primary) !important;
+  background: rgb(var(--nx-brand-rgb) / .07) !important;
+  color: var(--nx-brand) !important;
 }
 .dashboard-nav-btn.active {
-  background: linear-gradient(135deg, rgb(var(--nexus-primary-rgb) / .12), rgb(var(--nexus-accent-rgb) / .22)) !important;
-  color: var(--nexus-primary) !important;
+  background: linear-gradient(135deg, rgb(var(--nx-brand-rgb) / .12), rgb(var(--nx-cream-rgb) / .22)) !important;
+  color: var(--nx-brand) !important;
 }
 
 /* Wizards and trackers */
@@ -373,7 +406,7 @@ tbody tr:hover {
 .max-h-\[75vh\].overflow-y-auto,
 .max-h-\[65vh\].overflow-y-auto {
   scrollbar-width: thin;
-  scrollbar-color: rgb(var(--nexus-primary-rgb) / .32) rgba(15, 23, 42, .05);
+  scrollbar-color: rgb(var(--nx-brand-rgb) / .32) rgb(var(--nx-ink-rgb) / .05);
 }
 #wizard-stepper-scroll::-webkit-scrollbar,
 .max-h-\[75vh\].overflow-y-auto::-webkit-scrollbar,
@@ -383,16 +416,16 @@ tbody tr:hover {
 #wizard-stepper-scroll::-webkit-scrollbar-thumb,
 .max-h-\[75vh\].overflow-y-auto::-webkit-scrollbar-thumb,
 .max-h-\[65vh\].overflow-y-auto::-webkit-scrollbar-thumb {
-  background: rgb(var(--nexus-primary-rgb) / .28);
+  background: rgb(var(--nx-brand-rgb) / .28);
   border-radius: 999px;
 }
 
 .wizard-step-circle {
-  box-shadow: 0 0 0 4px rgb(var(--nexus-primary-rgb) / .05);
+  box-shadow: 0 0 0 4px rgb(var(--nx-brand-rgb) / .05);
 }
 
 [data-current-step="true"] {
-  box-shadow: inset 4px 0 0 var(--nexus-primary), var(--nexus-shadow-sm);
+  box-shadow: inset 4px 0 0 var(--nx-brand), var(--nexus-shadow-sm);
 }
 
 /* Auth screens */
@@ -403,8 +436,8 @@ tbody tr:hover {
 /* Footer */
 .nexus-footer {
   background:
-    radial-gradient(circle at 20% 20%, rgb(var(--nexus-accent-rgb) / .18), transparent 28rem),
-    linear-gradient(135deg, #0b2b04, var(--nexus-primary)) !important;
+    radial-gradient(circle at 20% 20%, rgb(var(--nx-cream-rgb) / .18), transparent 28rem),
+    linear-gradient(135deg, var(--nx-brand-pressed), var(--nx-brand)) !important;
 }
 
 /* Progress rings — how a single percentage is drawn across the system
@@ -414,8 +447,8 @@ tbody tr:hover {
    Markup: proposals/templates/services/_progress_ring.html */
 .nx-ring {
   --nx-ring-pct: 0;
-  --nx-ring-color: var(--nexus-primary);
-  --nx-ring-track: rgba(15, 23, 42, .10);
+  --nx-ring-color: var(--nx-brand);
+  --nx-ring-track: rgb(var(--nx-ink-rgb) / .10);
   --nx-ring-size: 6rem;
   --nx-ring-stroke: 9;
   position: relative;
@@ -453,8 +486,8 @@ tbody tr:hover {
 }
 
 /* Phase colours follow the dashboard gauge bands: green / maroon / gold. */
-.nx-ring--proposal { --nx-ring-color: var(--nexus-primary); }
-.nx-ring--moa { --nx-ring-color: var(--nexus-secondary); }
+.nx-ring--proposal { --nx-ring-color: var(--nx-brand); }
+.nx-ring--moa { --nx-ring-color: var(--nx-maroon); }
 .nx-ring--implementation { --nx-ring-color: var(--nexus-gold); }
 
 .nx-ring--lg { --nx-ring-size: 8.5rem; --nx-ring-stroke: 8; }
@@ -515,10 +548,10 @@ tbody tr:hover {
 select:not([multiple]):not(.nx-select-native):not(.legacy-select-native) { min-height: 2.5rem; padding-right: 2rem; }
 select:disabled, button:disabled { cursor: not-allowed; opacity: .6; }
 :where(a, button, input, select, textarea, summary):not([data-nx-select-trigger]):not([data-nx-select-option]):not([data-nx-dropdown-trigger]):not([data-nx-dropdown-option]):not([data-li-dropdown-trigger]):not([data-li-dropdown-option]):not(.nx-select__button):focus-visible {
-  outline: 2px solid var(--nexus-primary);
+  outline: 2px solid var(--nx-brand);
   outline-offset: 3px;
 }
-[aria-invalid="true"] { border-color: #b91c1c !important; }
+[aria-invalid="true"] { border-color: var(--nx-err) !important; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
   *, *::before, *::after {

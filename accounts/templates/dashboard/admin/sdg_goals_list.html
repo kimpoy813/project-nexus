@@ -5,7 +5,7 @@
 <div class="nx-page py-8">
     <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between nx-page-header">
         <div>
-            <p class="text-xs font-black uppercase tracking-[0.18em] text-primary/70">No-code Builder</p>
+            <p class="text-xs font-black text-primary/70">No-code Builder</p>
             <h1 class="mt-1 text-3xl font-black tracking-tight text-gray-900 nx-page-title">Sustainable Development Goals</h1>
             <p class="mt-2 text-sm text-gray-600 nx-page-description">
                 The goals published by the SDG block, and the checklist proponents pick from in the proposal wizard.
@@ -16,7 +16,7 @@
     </div>
 
     {% csrf_token %}
-    <div class="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm nx-panel">
+    <div class="overflow-hidden nx-panel">
         {% include "dashboard/admin/_inline_sdgs.html" with inline_sdgs=goals editor_id="standalone" next_url=request.path %}
     </div>
 </div>
@@ -24,25 +24,25 @@
 {% include "dashboard/admin/_source_reorder_script.html" %}
 
 <style>
-.pc-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:#64748b; }
+.pc-label { display:block; margin-bottom:.3rem; font-size:.75rem; font-weight:500; color:var(--nx-muted); }
 .pc-input {
     display:block; width:100%; padding:.55rem .75rem; border-radius:8px;
-    font-size:.85rem; color:#0f172a; background:#fff; border:1px solid #e2e8f0;
+    font-size:.85rem; color:var(--nx-ink); background:var(--nx-paper); border:1px solid var(--nx-line-soft);
     outline:none; transition:border-color .15s;
 }
-.pc-input:focus { border-color:var(--nexus-primary); }
+.pc-input:focus { border-color:var(--nx-brand); }
 .pc-btn {
     display:inline-flex; align-items:center; justify-content:center;
     padding:.45rem .9rem; border-radius:8px; font-size:.8rem; font-weight:500;
-    border:1px solid #e2e8f0; color:#334155; background:#fff; transition:all .15s; cursor:pointer;
+    border:1px solid var(--nx-line-soft); color:var(--nx-heading); background:var(--nx-paper); transition: background .15s, border-color .15s; cursor:pointer;
 }
-.pc-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
-.pc-btn--primary { background:var(--nexus-primary); border-color:var(--nexus-primary); color:#fff; font-weight:600; }
-.pc-btn--primary:hover { opacity:.85; background:var(--nexus-primary); }
-.pc-btn--danger { color:#b91c1c; border-color:#fecaca; }
-.pc-btn--danger:hover { background:#fef2f2; border-color:#fca5a5; }
+.pc-btn:hover { border-color:var(--nx-line); background:var(--nx-surface-1); }
+.pc-btn--primary { background:var(--nx-brand); border-color:var(--nx-brand); color:var(--nx-ink-inverse); font-weight:600; }
+.pc-btn--primary:hover { opacity:.85; background:var(--nx-brand); }
+.pc-btn--danger { color:var(--nx-err); border-color:var(--nx-err-line); }
+.pc-btn--danger:hover { background:var(--nx-err-wash); border-color:var(--nx-err-line); }
 .pc-pill { display:inline-flex; padding:.1rem .5rem; border-radius:999px; font-size:.68rem; font-weight:600; }
-.pc-pill--warn { background:#fef3c7; color:#92400e; }
-.pc-pill--muted { background:#f1f5f9; color:#475569; }
+.pc-pill--warn { background:var(--nx-warn-wash); color:var(--nx-warn); }
+.pc-pill--muted { background:var(--nx-surface-2); color:var(--nx-body); }
 </style>
 {% endblock %}

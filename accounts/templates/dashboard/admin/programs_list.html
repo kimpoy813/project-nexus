@@ -8,7 +8,7 @@
             <p class="mt-1 text-sm text-gray-600 nx-page-description">
                 {{ stats.program_count }} published program{{ stats.program_count|pluralize }}:
                 {{ stats.approved }} from approved proposals and
-                {{ stats.legacy }} from legacy uploads. Programs are not added here —
+                {{ stats.legacy }} from legacy uploads. Programs are not added here;
                 they come from the proposal workflow, so each one keeps its own
                 document and photograph record.
             </p>
@@ -31,20 +31,20 @@
     </div>
 
     <div class="mb-4 grid gap-3 sm:grid-cols-4">
-        <div class="rounded-xl border bg-white p-4 nx-panel">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Programs</p>
+        <div class="p-4 nx-panel">
+            <p class="text-xs text-gray-500">Programs</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ stats.program_count }}</p>
         </div>
-        <div class="rounded-xl border bg-white p-4 nx-panel">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Campuses</p>
+        <div class="p-4 nx-panel">
+            <p class="text-xs text-gray-500">Campuses</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ stats.campus_count }}</p>
         </div>
-        <div class="rounded-xl border bg-white p-4 nx-panel">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Beneficiaries</p>
+        <div class="p-4 nx-panel">
+            <p class="text-xs text-gray-500">Beneficiaries</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ stats.beneficiaries }}</p>
         </div>
-        <div class="rounded-xl border bg-white p-4 nx-panel">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Participants</p>
+        <div class="p-4 nx-panel">
+            <p class="text-xs text-gray-500">Participants</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ stats.students|add:stats.faculty|add:stats.research_staff }}</p>
             <p class="text-xs text-gray-500">
                 {{ stats.students }} student{{ stats.students|pluralize }} ·
@@ -71,7 +71,7 @@
     Extensions tab uses), so switching views never changes what a reader can
     reach — only how it is laid out.
     {% endcomment %}
-    <div class="bg-white border rounded-xl overflow-hidden nx-panel">
+    <div class="overflow-hidden nx-panel">
         <div class="dashboard-panel-head border-b border-gray-100 px-5 py-3">
             <div class="min-w-0">
                 <h2 class="text-base font-semibold text-gray-900">Published programs</h2>
@@ -119,8 +119,8 @@
                     <span class="text-gray-400">None</span>
                 {% endif %}
             </td>
-            <td class="p-3">{{ entry.campus|default:"—" }}</td>
-            <td class="p-3 tabular-nums">{{ entry.year|default:"—" }}</td>
+            <td class="p-3">{{ entry.campus|default:"Not set" }}</td>
+            <td class="p-3 tabular-nums">{{ entry.year|default:"Not set" }}</td>
             <td class="p-3">{{ entry.extension_type_label }}</td>
             <td class="p-3 tabular-nums">{{ entry.beneficiaries }}</td>
             <td class="p-3 text-right">
@@ -151,7 +151,7 @@
         {# CARD VIEW — the same program, read as a card with its destinations. #}
         <div data-proposal-panel="cards" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {% for entry in entries %}
-            <article class="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm nx-panel">
+            <article class="flex flex-col p-4 nx-panel">
                 <div class="mb-2 flex items-start justify-between gap-2">
                     <h3 class="min-w-0 flex-1 text-sm font-semibold leading-tight text-gray-900">{{ entry.title }}</h3>
                     {% if entry.source == "LEGACY" %}
@@ -162,10 +162,10 @@
                 </div>
                 <p class="text-xs text-gray-500">{{ entry.research_basis_label }} · Led by {{ entry.led_by_label }}</p>
                 <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Campus</dt><dd class="text-gray-700">{{ entry.campus|default:"—" }}</dd></div>
-                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Year</dt><dd class="tabular-nums text-gray-700">{{ entry.year|default:"—" }}</dd></div>
-                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Type</dt><dd class="text-gray-700">{{ entry.extension_type_label }}</dd></div>
-                    <div><dt class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Beneficiaries</dt><dd class="tabular-nums text-gray-700">{{ entry.beneficiaries }}</dd></div>
+                    <div><dt class="text-[10px] font-bold text-gray-400">Campus</dt><dd class="text-gray-700">{{ entry.campus|default:"Not set" }}</dd></div>
+                    <div><dt class="text-[10px] font-bold text-gray-400">Year</dt><dd class="tabular-nums text-gray-700">{{ entry.year|default:"Not set" }}</dd></div>
+                    <div><dt class="text-[10px] font-bold text-gray-400">Type</dt><dd class="text-gray-700">{{ entry.extension_type_label }}</dd></div>
+                    <div><dt class="text-[10px] font-bold text-gray-400">Beneficiaries</dt><dd class="tabular-nums text-gray-700">{{ entry.beneficiaries }}</dd></div>
                 </dl>
                 <div class="mt-auto flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
                     {% for link in entry.links %}

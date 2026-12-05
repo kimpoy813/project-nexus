@@ -23,13 +23,13 @@ Context: section, data.rankings, data.stats
     <!-- Section header + Switchable ranking metric -->
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-baseline gap-2">
-            <h3 class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Extension activity rankings</h3>
+            <h3 class="text-xs font-semibold text-primary">Extension activity rankings</h3>
             <span class="text-xs text-gray-500">click any campus, college, program, or faculty row to filter</span>
         </div>
 
         <div class="inline-flex flex-wrap items-center gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1 print:hidden"
              role="group" aria-label="Ranking metric">
-            <span class="px-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">Rank by</span>
+            <span class="px-2 text-[11px] font-semibold text-gray-500">Rank by</span>
             <button type="button"
                     @click="setRankMetric('programs')"
                     :aria-pressed="(rankMetric === 'programs').toString()"
@@ -58,7 +58,7 @@ Context: section, data.rankings, data.stats
     <div class="grid gap-4 lg:grid-cols-2">
 
         <!-- 1. Campus Rankings -->
-        <section class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm nx-panel"
+        <section class="flex flex-col p-5 nx-panel"
                  aria-labelledby="rankings-campuses-{{ section.id|default:'preview' }}">
             <div class="flex items-baseline justify-between gap-2">
                 <div>
@@ -76,11 +76,11 @@ Context: section, data.rankings, data.stats
                 {% for row in data.rankings.campuses|slice:":7" %}
                 <li class="flex items-center gap-3 rounded-xl px-2.5 py-2 text-xs">
                     <span class="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md text-[11px] font-bold tabular-nums {% if row.rank == 1 %}bg-amber-100 text-amber-800{% elif row.rank == 2 %}bg-slate-200 text-slate-800{% elif row.rank == 3 %}bg-orange-100 text-orange-800{% elif row.rank %}bg-gray-100 text-gray-700{% else %}bg-gray-50 text-gray-400{% endif %}">
-                        {% if row.rank %}#{{ row.rank }}{% else %}—{% endif %}
+                        {% if row.rank %}#{{ row.rank }}{% else %}Unranked{% endif %}
                     </span>
                     <span class="min-w-0 flex-1 truncate font-medium text-gray-800">{{ row.label }}</span>
                     <span class="shrink-0 tabular-nums text-gray-600">
-                        <strong class="font-semibold text-gray-900">{{ row.programs }}</strong> prog · {{ row.completed }} comp · {{ row.beneficiaries|intcomma }} ben
+                        <strong class="font-semibold text-gray-900">{{ row.programs }}</strong> programs, {{ row.completed }} completed, {{ row.beneficiaries|intcomma }} beneficiaries
                     </span>
                 </li>
                 {% endfor %}
@@ -111,11 +111,11 @@ Context: section, data.rankings, data.stats
                                     </div>
                                     <div class="mt-1 flex items-center gap-2">
                                         <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
-                                            <span class="block h-full rounded-full bg-primary/80 transition-all duration-300"
-                                                  :style="'width: ' + row.bar_percent + '%'"></span>
+                                            <span class="block h-full w-full origin-left bg-primary/80 transition-transform duration-300"
+                                                  :style="'transform: scaleX(' + row.bar_percent / 100 + ')'"></span>
                                         </span>
                                         <span class="shrink-0 text-[10px] tabular-nums text-gray-400"
-                                              x-text="row.programs + ' prog · ' + row.completed + ' comp · ' + row.beneficiaries.toLocaleString() + ' ben'"></span>
+                                              x-text="row.programs + ' programs, ' + row.completed + ' completed, ' + row.beneficiaries.toLocaleString() + ' beneficiaries'"></span>
                                     </div>
                                 </div>
                             </div>
@@ -132,7 +132,7 @@ Context: section, data.rankings, data.stats
         </section>
 
         <!-- 2. College Rankings -->
-        <section class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm nx-panel"
+        <section class="flex flex-col p-5 nx-panel"
                  aria-labelledby="rankings-colleges-{{ section.id|default:'preview' }}">
             <div class="flex items-baseline justify-between gap-2">
                 <div>
@@ -149,7 +149,7 @@ Context: section, data.rankings, data.stats
                 {% for row in data.rankings.colleges|slice:":7" %}
                 <li class="flex items-center gap-3 rounded-xl px-2.5 py-2 text-xs">
                     <span class="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md text-[11px] font-bold tabular-nums {% if row.rank == 1 %}bg-amber-100 text-amber-800{% elif row.rank == 2 %}bg-slate-200 text-slate-800{% elif row.rank == 3 %}bg-orange-100 text-orange-800{% elif row.rank %}bg-gray-100 text-gray-700{% else %}bg-gray-50 text-gray-400{% endif %}">
-                        {% if row.rank %}#{{ row.rank }}{% else %}—{% endif %}
+                        {% if row.rank %}#{{ row.rank }}{% else %}Unranked{% endif %}
                     </span>
                     <span class="min-w-0 flex-1 truncate font-medium text-gray-800">{{ row.label }}</span>
                     <span class="shrink-0 tabular-nums text-gray-600">
@@ -184,11 +184,11 @@ Context: section, data.rankings, data.stats
                                     <p x-show="row.subtitle" class="truncate text-[11px] text-gray-500" x-text="row.subtitle"></p>
                                     <div class="mt-1 flex items-center gap-2">
                                         <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
-                                            <span class="block h-full rounded-full bg-primary/80 transition-all duration-300"
-                                                  :style="'width: ' + row.bar_percent + '%'"></span>
+                                            <span class="block h-full w-full origin-left bg-primary/80 transition-transform duration-300"
+                                                  :style="'transform: scaleX(' + row.bar_percent / 100 + ')'"></span>
                                         </span>
                                         <span class="shrink-0 text-[10px] tabular-nums text-gray-400"
-                                              x-text="row.programs + ' prog · ' + row.completed + ' comp · ' + row.beneficiaries.toLocaleString() + ' ben'"></span>
+                                              x-text="row.programs + ' programs, ' + row.completed + ' completed, ' + row.beneficiaries.toLocaleString() + ' beneficiaries'"></span>
                                     </div>
                                 </div>
                             </div>
@@ -205,7 +205,7 @@ Context: section, data.rankings, data.stats
         </section>
 
         <!-- 3. Academic Program Rankings -->
-        <section class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm nx-panel"
+        <section class="flex flex-col p-5 nx-panel"
                  aria-labelledby="rankings-programs-{{ section.id|default:'preview' }}">
             <div class="flex items-baseline justify-between gap-2">
                 <div>
@@ -222,7 +222,7 @@ Context: section, data.rankings, data.stats
                 {% for row in data.rankings.programs|slice:":7" %}
                 <li class="flex items-center gap-3 rounded-xl px-2.5 py-2 text-xs">
                     <span class="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md text-[11px] font-bold tabular-nums {% if row.rank == 1 %}bg-amber-100 text-amber-800{% elif row.rank == 2 %}bg-slate-200 text-slate-800{% elif row.rank == 3 %}bg-orange-100 text-orange-800{% elif row.rank %}bg-gray-100 text-gray-700{% else %}bg-gray-50 text-gray-400{% endif %}">
-                        {% if row.rank %}#{{ row.rank }}{% else %}—{% endif %}
+                        {% if row.rank %}#{{ row.rank }}{% else %}Unranked{% endif %}
                     </span>
                     <span class="min-w-0 flex-1 truncate font-medium text-gray-800">{{ row.label }}</span>
                     <span class="shrink-0 tabular-nums text-gray-600">
@@ -257,11 +257,11 @@ Context: section, data.rankings, data.stats
                                     <p x-show="row.subtitle" class="truncate text-[11px] text-gray-500" :title="row.subtitle" x-text="row.subtitle"></p>
                                     <div class="mt-1 flex items-center gap-2">
                                         <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
-                                            <span class="block h-full rounded-full bg-primary/80 transition-all duration-300"
-                                                  :style="'width: ' + row.bar_percent + '%'"></span>
+                                            <span class="block h-full w-full origin-left bg-primary/80 transition-transform duration-300"
+                                                  :style="'transform: scaleX(' + row.bar_percent / 100 + ')'"></span>
                                         </span>
                                         <span class="shrink-0 text-[10px] tabular-nums text-gray-400"
-                                              x-text="row.programs + ' prog · ' + row.completed + ' comp · ' + row.beneficiaries.toLocaleString() + ' ben'"></span>
+                                              x-text="row.programs + ' programs, ' + row.completed + ' completed, ' + row.beneficiaries.toLocaleString() + ' beneficiaries'"></span>
                                     </div>
                                 </div>
                             </div>
@@ -278,7 +278,7 @@ Context: section, data.rankings, data.stats
         </section>
 
         <!-- 4. Individual Faculty Rankings -->
-        <section class="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm nx-panel"
+        <section class="flex flex-col p-5 nx-panel"
                  aria-labelledby="rankings-faculty-{{ section.id|default:'preview' }}">
             <div class="flex items-baseline justify-between gap-2">
                 <div>
@@ -298,7 +298,7 @@ Context: section, data.rankings, data.stats
                     {% for row in data.rankings.faculty|slice:":7" %}
                     <li class="flex items-center gap-3 rounded-xl px-2.5 py-2 text-xs">
                         <span class="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md text-[11px] font-bold tabular-nums {% if row.rank == 1 %}bg-amber-100 text-amber-800{% elif row.rank == 2 %}bg-slate-200 text-slate-800{% elif row.rank == 3 %}bg-orange-100 text-orange-800{% elif row.rank %}bg-gray-100 text-gray-700{% else %}bg-gray-50 text-gray-400{% endif %}">
-                            {% if row.rank %}#{{ row.rank }}{% else %}—{% endif %}
+                            {% if row.rank %}#{{ row.rank }}{% else %}Unranked{% endif %}
                         </span>
                         <span class="min-w-0 flex-1 truncate font-medium text-gray-800">{{ row.label }}</span>
                         <span class="shrink-0 tabular-nums text-gray-600">
@@ -345,11 +345,11 @@ Context: section, data.rankings, data.stats
                                             <p x-show="row.subtitle" class="truncate text-[11px] text-gray-500" :title="row.subtitle" x-text="row.subtitle"></p>
                                             <div class="mt-1 flex items-center gap-2">
                                                 <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
-                                                    <span class="block h-full rounded-full bg-primary/80 transition-all duration-300"
-                                                          :style="'width: ' + row.bar_percent + '%'"></span>
+                                                    <span class="block h-full w-full origin-left bg-primary/80 transition-transform duration-300"
+                                                          :style="'transform: scaleX(' + row.bar_percent / 100 + ')'"></span>
                                                 </span>
                                                 <span class="shrink-0 text-[10px] tabular-nums text-gray-400"
-                                                      x-text="row.programs + ' prog · ' + row.completed + ' comp · ' + row.beneficiaries.toLocaleString() + ' ben'"></span>
+                                                      x-text="row.programs + ' programs, ' + row.completed + ' completed, ' + row.beneficiaries.toLocaleString() + ' beneficiaries'"></span>
                                             </div>
                                         </div>
                                     </div>

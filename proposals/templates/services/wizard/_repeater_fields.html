@@ -10,7 +10,7 @@ Context:
   form          the DynamicFormTemplate (a repeater)
   is_edit_mode  False when the proposal is locked / read-only
 {% endcomment %}
-<div class="rounded-2xl border border-gray-200 bg-white shadow-sm p-4 nx-panel"
+<div class="p-4 nx-panel"
      data-repeater
      data-form-id="{{ form.id }}"
      data-row-label="{{ form.row_label }}"
@@ -43,7 +43,7 @@ Context:
     {% for row in form.repeater_rows %}
     <div class="repeater-row rounded-xl border border-gray-100 bg-gray-50/60 p-4" data-repeater-row>
       <div class="flex items-center justify-between gap-3">
-        <p class="text-xs font-black uppercase tracking-wide text-gray-500" data-repeater-row-title>
+        <p class="text-xs font-black text-gray-500" data-repeater-row-title>
           {{ form.row_label }} {{ row.number }}
         </p>
 
@@ -61,7 +61,7 @@ Context:
               Undo
             </button>
             <span data-repeater-removed-badge
-                  class="repeater-removed-badge hidden rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-600 nx-badge">
+                  class="repeater-removed-badge hidden rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600 nx-badge">
               Removed on save
             </span>
           {% endif %}
@@ -101,7 +101,7 @@ Context:
   <template data-repeater-template>
     <div class="repeater-row rounded-xl border border-gray-100 bg-gray-50/60 p-4" data-repeater-row>
       <div class="flex items-center justify-between gap-3">
-        <p class="text-xs font-black uppercase tracking-wide text-gray-500" data-repeater-row-title>
+        <p class="text-xs font-black text-gray-500" data-repeater-row-title>
           {{ form.row_label }} __NUMBER__
         </p>
         <div class="flex items-center gap-2">

@@ -36,7 +36,7 @@ class PersonnelForm(forms.ModelForm):
             ).order_by("order", "pk")
         else:
             supervisor_field.queryset = Personnel.objects.order_by("order", "pk")
-        supervisor_field.empty_label = "Nobody — top of the chart"
+        supervisor_field.empty_label = "Nobody (top of the chart)"
 
 
 @admin.register(Personnel)

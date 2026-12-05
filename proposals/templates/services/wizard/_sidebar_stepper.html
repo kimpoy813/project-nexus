@@ -1,7 +1,7 @@
 <aside class="nx-wizard-rail self-start">
-  <div class="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden sticky top-28 nx-panel">
+  <div class="overflow-hidden sticky top-28 nx-panel">
     <div class="p-6 border-b border-gray-100">
-      <p class="text-xs font-black uppercase tracking-[0.18em] text-primary/70">Proposal Wizard</p>
+      <p class="text-xs font-black text-primary/70">Proposal Wizard</p>
       <h1 class="mt-1 text-xl font-black tracking-tight text-gray-900 nx-page-title">Create Proposal</h1>
       <p class="text-sm leading-5 text-gray-600 mt-1 nx-page-description">
         Complete each section to prepare your proposal draft.
@@ -13,7 +13,7 @@
           <span>{{ progress }}%</span>
         </div>
         <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-          <div class="h-full bg-primary rounded-full transition-all duration-500"
+          <div class="h-full bg-primary rounded-full"
                style="width: {{ progress }}%;"></div>
         </div>
       </div>
@@ -66,7 +66,7 @@
                 {% endif %}">
 
                 {% if s.state == 'completed' %}
-                  <svg xmlns="http://www.w3.org/2000/svg"
+                  <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"
                        class="w-4 h-4 text-primary"
                        fill="none"
                        viewBox="0 0 24 24"

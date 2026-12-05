@@ -390,22 +390,28 @@ def _facet(entries, field, choices=None):
     ]
 
 
+# The fourth field is the swatch a legend or a bar draws for that series. These
+# are token references rather than hex values: the series is the office's own
+# palette (green, maroon, amber, a second green, and the neutral for "others"),
+# so a brand change in Site Configuration reaches the charts too, and no colour
+# here is a literal a linter has to guess at. Each resolves dark enough to hold
+# 3:1 against the paper, which is what a graphic object needs.
 _EXTENSION_TYPE_SERIES = (
-    ("COMMUNITY_BASED", "Community-based", "Community-based", "#ca8a04"),
-    ("REQUEST_BASED", "Request-based", "Request-based", "#5a1113"),
-    ("RESEARCH_BASED", "Research-based", "Research-based", "#103b07"),
+    ("COMMUNITY_BASED", "Community-based", "Community-based", "var(--nx-warn)"),
+    ("REQUEST_BASED", "Request-based", "Request-based", "var(--nx-maroon)"),
+    ("RESEARCH_BASED", "Research-based", "Research-based", "var(--nx-brand)"),
 )
 
 _RESEARCH_BASIS_SERIES = (
-    ("FACULTY", "Based on Faculty Research", "Faculty Research", "#103b07"),
-    ("STUDENT", "Based on Student Research", "Student Research", "#2f6f3e"),
-    ("OTHERS", "Others", "Others", "#94a3b8"),
+    ("FACULTY", "Based on Faculty Research", "Faculty Research", "var(--nx-brand)"),
+    ("STUDENT", "Based on Student Research", "Student Research", "var(--nx-ok)"),
+    ("OTHERS", "Others", "Others", "var(--nx-subtle)"),
 )
 
 _PROPONENT_SERIES = (
-    ("FACULTY", "Faculty", "Faculty", "#103b07"),
-    ("JOINT", "Joint", "Joint", "#5a1113"),
-    ("STUDENT", "Student", "Student", "#ca8a04"),
+    ("FACULTY", "Faculty", "Faculty", "var(--nx-brand)"),
+    ("JOINT", "Joint", "Joint", "var(--nx-maroon)"),
+    ("STUDENT", "Student", "Student", "var(--nx-warn)"),
 )
 
 _DIRECTORY_COLUMNS = (
@@ -539,7 +545,7 @@ def _build_year_overview(year_counts, total):
                 "bar_percent": round(100 * count / max_count) if max_count else 0,
             }
         )
-    return years, f"{start_year}–{end_year}"
+    return years, f"{start_year} to {end_year}"
 
 
 def _rank_leaderboard(rows, metric="programs"):
@@ -821,9 +827,10 @@ def _resolve_programs(section):
     }
 
 
+# Same rule as the series tables above: token references, not hex.
 _GALLERY_SOURCE_SERIES = (
-    ("TERMINAL_REPORT", "Terminal report", "Terminal report", "#103b07"),
-    ("LEGACY", "Legacy upload", "Legacy upload", "#5a1113"),
+    ("TERMINAL_REPORT", "Terminal report", "Terminal report", "var(--nx-brand)"),
+    ("LEGACY", "Legacy upload", "Legacy upload", "var(--nx-maroon)"),
 )
 
 

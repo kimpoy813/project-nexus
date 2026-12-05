@@ -1,13 +1,17 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Sign in · {{ site_control.site_name|default:"NExUS" }}{% endblock %}
+{% block meta_description %}
+    <meta name="description" content="Sign in to the Extension Office system with the account your administrator created.">
+{% endblock %}
+
 {% block content %}
 <section class="pb-16 pt-16">
     <div class="nx-page nx-auth">
 
         {% include "accounts/_auth_panel.html" with auth_panel_title="Sign in to continue" auth_panel_text="Use your institutional account to work on proposals, reviews, and accomplishment reports." %}
 
-        <div class="nx-auth__form bg-white rounded-2xl shadow-xl border border-gray-100 nx-panel">
+        <div class="nx-auth__form nx-panel">
 
             <!-- Header -->
             <div class="bg-primary text-white rounded-t-2xl px-8 py-6 text-center">

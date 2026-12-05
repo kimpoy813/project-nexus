@@ -1,0 +1,18 @@
+{# One card in the public-content stack. Included by content_dashboard.html. #}
+<section class="nx-panel">
+  <div class="nx-panel__body flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="text-base font-semibold text-heading">{{ title }}</h2>
+      <p class="mt-1 text-sm text-body">{{ description }}</p>
+      <p class="mt-2 text-sm text-muted">
+        {% if count %}
+          <strong class="font-semibold text-body-strong">{{ count }}</strong>
+          record{{ count|pluralize }} so far.
+        {% else %}
+          Nothing recorded yet.
+        {% endif %}
+      </p>
+    </div>
+    <a href="{% url url_name %}" class="nx-btn nx-btn--secondary shrink-0">Manage {{ title|lower }}</a>
+  </div>
+</section>

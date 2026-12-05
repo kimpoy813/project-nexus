@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block content %}
-<div class="min-h-screen" style="background:#f6f7f5;">
+<div class="min-h-screen" style="background:var(--nx-surface-1);">
     <div class="nx-page py-8">
 
         <!-- TOP BAR -->
@@ -21,7 +21,7 @@
             <aside class="xl:sticky xl:top-6 h-fit">
                 <div class="dir-card overflow-hidden nx-panel">
                     <div class="px-4 py-4 border-b border-slate-100">
-                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Navigation</p>
+                        <p class="text-[11px] font-bold text-slate-400">Navigation</p>
                     </div>
                     <div class="p-3 space-y-1">
                         <button type="button" class="dashboard-nav-btn active w-full" data-tab="overview">Overview</button>
@@ -40,7 +40,7 @@
 
                     <!-- REVIEW QUEUE FILTER PANEL -->
                     <div id="rq-filter-panel" class="border-t border-slate-100 p-3 hidden">
-                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1 mb-2">Filters</p>
+                        <p class="text-[11px] font-bold text-slate-400 px-1 mb-2">Filters</p>
                         <div class="space-y-2">
                             <input type="text" id="rq-filter-title" placeholder="Proposal title…" class="dir-input w-full">
                             <input type="text" id="rq-filter-author" placeholder="Author / proponent…" class="dir-input w-full">
@@ -63,7 +63,7 @@
 
                     <!-- CAMPUS FILTER PANEL -->
                     <div id="campus-filter-panel" class="border-t border-slate-100 p-3 hidden">
-                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1 mb-2">Filters</p>
+                        <p class="text-[11px] font-bold text-slate-400 px-1 mb-2">Filters</p>
                         <div class="space-y-2">
                             <select id="campus-filter-campus" class="dir-input w-full">
                                 <option value="">All Campuses</option>
@@ -78,7 +78,7 @@
 
                     <!-- EXTENSIONS FILTER PANEL -->
                     <div id="extensions-filter-panel" class="border-t border-slate-100 p-3 hidden">
-                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1 mb-2">Filters</p>
+                        <p class="text-[11px] font-bold text-slate-400 px-1 mb-2">Filters</p>
                         <div class="space-y-2">
                             <input type="text" id="ext-filter-q" placeholder="Search title…" class="dir-input w-full">
                             <select id="ext-filter-campus" class="dir-input w-full">
@@ -128,26 +128,29 @@
 :root {
     /* Aliases onto the shared design tokens in css/dashboard-views.css so this
        dashboard stays visually in step with the others. */
-    --green:  var(--nx-green, var(--nexus-primary));
-    --green-l:var(--nx-green-soft, #eaf3de);
-    --red:    var(--nexus-secondary);
-    --red-l:  #fcebeb;
-    --amber:  #854F0B;
-    --amber-l:#faeeda;
-    --blue:   #0c447c;
-    --blue-l: #e6f1fb;
-    --purple: #3C3489;
-    --purple-l:#eeedfe;
-    --border: rgba(0,0,0,.07);
-    --text:   #0f172a;
-    --muted:  #64748b;
-    --subtle: #94a3b8;
+    --green:  var(--nx-brand);
+    --green-l:rgb(var(--nx-brand-rgb) / .07);
+    --red:    var(--nx-err);
+    --red-l:  var(--nx-err-wash);
+    --amber:  var(--nx-warn);
+    --amber-l:var(--nx-warn-wash);
+    --blue:   var(--nx-info);
+    --blue-l: var(--nx-info-wash);
+    /* "Completed" and "Approved" need a fifth tone. Maroon is the office's own
+       second colour, so the badge stays inside the palette rather than adding a
+       purple nobody else on the site uses. */
+    --purple: var(--nx-maroon);
+    --purple-l:rgb(var(--nx-maroon-rgb) / .10);
+    --border: rgb(var(--nx-ink-rgb) / .07);
+    --text:   var(--nx-ink);
+    --muted:  var(--nx-muted);
+    --subtle: var(--nx-subtle);
 }
 
 /* Layout */
 .dir-card {
-    background:var(--nx-surface, #fff);
-    border:1px solid var(--nx-border, #e2e8f0);
+    background:var(--nx-surface, var(--nx-paper));
+    border:1px solid var(--nx-border, var(--nx-line-soft));
     border-radius:var(--nx-radius, 14px);
 }
 .dir-card-accent {
@@ -159,7 +162,7 @@
 .dir-btn-primary {
     display:inline-flex;align-items:center;justify-content:center;
     padding:.55rem 1.1rem;border-radius:8px;
-    background:var(--green);color:#fff;font-size:.8rem;font-weight:600;
+    background:var(--green);color:var(--nx-ink-inverse);font-size:.8rem;font-weight:600;
     transition:opacity .15s;
 }
 .dir-btn-primary:hover { opacity:.85; }
@@ -167,11 +170,11 @@
 .dir-btn {
     display:inline-flex;align-items:center;justify-content:center;
     padding:.45rem .9rem;border-radius:8px;font-size:.75rem;font-weight:500;
-    border:1px solid rgb(var(--nexus-primary-rgb) / .14);color:var(--green);background:#fff;
-    transition:all .15s;white-space:nowrap;
+    border:1px solid rgb(var(--nx-brand-rgb) / .14);color:var(--green);background:var(--nx-paper);
+    transition: background .15s, color .15s;white-space:nowrap;
 }
-.dir-btn:hover { background:var(--green);color:#fff; }
-.dir-btn.filled { background:var(--green);color:#fff; }
+.dir-btn:hover { background:var(--green);color:var(--nx-ink-inverse); }
+.dir-btn.filled { background:var(--green);color:var(--nx-ink-inverse); }
 .dir-btn.filled:hover { opacity:.85; }
 
 /* Navigation */
@@ -179,25 +182,25 @@
     display:flex;width:100%;align-items:center;
     padding:.65rem .85rem;border-radius:8px;font-size:.85rem;font-weight:500;
     color:var(--muted);background:transparent;border:none;text-align:left;
-    transition:all .15s;
+    transition: background .15s, border .15s, color .15s;
 }
-.dashboard-nav-btn:hover { background:#f1f5f9;color:var(--text); }
+.dashboard-nav-btn:hover { background:var(--nx-surface-2);color:var(--text); }
 .dashboard-nav-btn.active { background:var(--green-l);color:var(--green);font-weight:600; }
 
 /* Quick nav */
 .quick-tab-btn {
     display:inline-flex;align-items:center;justify-content:center;
     padding:.4rem .85rem;border-radius:8px;font-size:.75rem;font-weight:500;
-    border:1px solid rgb(var(--nexus-primary-rgb) / .14);color:var(--green);background:transparent;
-    transition:all .15s;
+    border:1px solid rgb(var(--nx-brand-rgb) / .14);color:var(--green);background:transparent;
+    transition: background .15s, border .15s, color .15s;
 }
-.quick-tab-btn:hover { background:var(--green);color:#fff; }
+.quick-tab-btn:hover { background:var(--green);color:var(--nx-ink-inverse); }
 
 /* Inputs */
 .dir-input {
     display:block;width:100%;
     padding:.5rem .75rem;border-radius:8px;font-size:.8rem;color:var(--text);
-    border:1px solid rgba(0,0,0,.1);background:#fff;outline:none;
+    border:1px solid rgb(var(--nx-ink-rgb) / .1);background:var(--nx-paper);outline:none;
     transition:border-color .15s;
 }
 .dir-input:focus { border-color:var(--green); }
@@ -212,15 +215,16 @@
 
 /* KPI cards */
 .kpi-card {
-    background:#fff;border:1px solid var(--border);border-radius:12px;
-    padding:18px 20px;border-top:3px solid transparent;
-    transition:box-shadow .15s,transform .15s;
+    background:var(--nx-paper);border:1px solid var(--border);border-radius:12px;
+    padding:16px 20px;border-top:3px solid transparent;
+    transition:box-shadow .15s,border-color .15s;
 }
-.kpi-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.07);transform:translateY(-1px); }
+/* No hover state: a KPI tile is a figure to read, not a control to press, and
+   a tile that lifts under the pointer is offering a click it cannot honour. */
 
 /* Badges */
 .badge {
-    font-size:10px;font-weight:600;padding:3px 10px;border-radius:6px;
+    font-size:10px;font-weight:600;padding:4px 12px;border-radius:6px;
     white-space:nowrap;display:inline-block;flex-shrink:0;
 }
 .badge-green  { background:var(--green-l);color:var(--green); }
@@ -228,54 +232,57 @@
 .badge-amber  { background:var(--amber-l);color:var(--amber); }
 .badge-blue   { background:var(--blue-l);color:var(--blue); }
 .badge-purple { background:var(--purple-l);color:var(--purple); }
-.badge-gray   { background:#f1f5f9;color:#475569; }
+.badge-gray   { background:var(--nx-surface-2);color:var(--nx-body); }
 
 /* Section label */
 .section-label {
-    font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
-    color:var(--subtle);margin-bottom:14px;display:block;
+    font-size:.8125rem;font-weight:650;
+    color:var(--muted);margin-bottom:12px;display:block;
 }
 
 /* Stage bar */
-.stage-bar-track { height:4px;border-radius:4px;background:#f1f5f9;overflow:hidden;margin-top:8px; }
-.stage-bar-fill  { height:100%;border-radius:4px;width:0;transition:width 1.4s cubic-bezier(.4,0,.2,1); }
+.stage-bar-track { height:4px;border-radius:4px;background:var(--nx-surface-2);overflow:hidden;margin-top:8px; }
+/* No grow-in: the fill's width is set once, on load, and animating a
+   width re-lays-out the panel around it for a second and a half before
+   the visitor can read the number it is drawing. */
+.stage-bar-fill  { height:100%;border-radius:4px;width:0; }
 
 /* Segment bar */
-.seg-bar { height:6px;border-radius:4px;background:#f1f5f9;overflow:hidden;display:flex; }
-.seg-fill { height:100%;width:0;transition:width 1.6s cubic-bezier(.4,0,.2,1); }
+.seg-bar { height:6px;border-radius:4px;background:var(--nx-surface-2);overflow:hidden;display:flex; }
+.seg-fill { height:100%;width:0; }
 
 /* Proposal rows */
 .prop-row {
-    display:flex;align-items:center;gap:10px;padding:10px 12px;
-    border-radius:10px;border:1px solid rgba(0,0,0,.06);background:#fafafa;
-    transition:all .15s;
+    display:flex;align-items:center;gap:12px;padding:12px;
+    border-radius:10px;border:1px solid rgb(var(--nx-ink-rgb) / .06);background:var(--nx-surface-1);
+    transition: background .15s, border .15s, box-shadow .15s;
 }
-.prop-row:hover { background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06); }
+.prop-row:hover { background:var(--nx-paper);box-shadow:0 2px 8px rgb(var(--nx-ink-rgb) / .06); }
 
 /* Extension / proposal cards */
 .ext-card, .rq-card, .mine-card {
-    background:#fafafa;border:1px solid rgba(0,0,0,.07);border-radius:12px;
-    padding:16px;transition:all .15s;
+    background:var(--nx-surface-1);border:1px solid rgb(var(--nx-ink-rgb) / .07);border-radius:12px;
+    padding:16px;transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
 .ext-card:hover, .rq-card:hover, .mine-card:hover {
-    background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.07);
+    background:var(--nx-paper);box-shadow:0 3px 12px rgb(var(--nx-ink-rgb) / .07);
 }
 
 /* Section containers */
 .section-block {
-    background:#fff;border:1px solid var(--border);border-radius:12px;
+    background:var(--nx-paper);border:1px solid var(--border);border-radius:12px;
     overflow:hidden;
 }
 .section-block-head {
-    padding:16px 20px;border-bottom:1px solid rgba(0,0,0,.06);
+    padding:16px 20px;border-bottom:1px solid rgb(var(--nx-ink-rgb) / .06);
     display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
 }
 
 /* Chip colors */
 .ev-chip {
-    display:inline-flex;align-items:center;gap:6px;
-    border-radius:6px;background:var(--green-l);border:1px solid rgb(var(--nexus-primary-rgb) / .12);
-    padding:3px 8px;font-size:11px;font-weight:500;color:var(--green);
+    display:inline-flex;align-items:center;gap:8px;
+    border-radius:6px;background:var(--green-l);border:1px solid rgb(var(--nx-brand-rgb) / .12);
+    padding:4px 8px;font-size:11px;font-weight:500;color:var(--green);
 }
 
 /* Utility */
@@ -295,27 +302,27 @@
     <!-- KPI strip -->
     <div class="grid grid-cols-2 xl:grid-cols-5 gap-3 anim">
         <div class="kpi-card nx-panel" style="border-top-color:var(--green);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--green);opacity:.7;">Total Extensions</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--green);opacity:.7;">Total Extensions</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--green);">{{ institution_total|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Full portfolio</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--red);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--red);opacity:.7;">Pending Review</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--red);opacity:.7;">Pending Review</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--red);">{{ institution_pending|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Awaiting action</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--amber);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--amber);opacity:.7;">Active Pipeline</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--amber);opacity:.7;">Active Pipeline</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--amber);">{{ proposal_process_total|default:0|add:moa_process_total|default:0|add:implementation_process_total|default:0 }}</p>
-            <p class="mt-1 text-[11px] text-slate-400">Proposal · MOA · Impl.</p>
+            <p class="mt-1 text-[11px] text-slate-400">Proposal, MOA and implementation</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--blue);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--blue);opacity:.7;">In Review</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--blue);opacity:.7;">In Review</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--blue);">{{ under_review_total|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Active evaluations</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--purple);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--purple);opacity:.7;">Completed</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--purple);opacity:.7;">Completed</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--purple);">{{ completed_process_total|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Fully closed out</p>
         </div>
@@ -325,12 +332,12 @@
     <div class="dir-card p-5 anim a1 nx-panel">
         <div class="flex items-center justify-between mb-4">
             <span class="section-label" style="margin:0;">Pipeline Stages</span>
-            <button type="button" class="quick-tab-btn" data-target-tab="extensions">Browse All →</button>
+            <button type="button" class="quick-tab-btn" data-target-tab="extensions">Browse all extensions</button>
         </div>
         <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--green);">Proposal</p>
+                    <p class="text-[10px] font-bold" style="color:var(--green);">Proposal</p>
                     <span class="text-sm font-bold" style="color:var(--green);">{{ proposal_process_total|default:0 }}</span>
                 </div>
                 <div class="stage-bar-track"><div class="stage-bar-fill" id="sb-p" style="background:var(--green);"></div></div>
@@ -338,7 +345,7 @@
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--red);">MOA</p>
+                    <p class="text-[10px] font-bold" style="color:var(--red);">MOA</p>
                     <span class="text-sm font-bold" style="color:var(--red);">{{ moa_process_total|default:0 }}</span>
                 </div>
                 <div class="stage-bar-track"><div class="stage-bar-fill" id="sb-m" style="background:var(--red);"></div></div>
@@ -346,7 +353,7 @@
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--blue);">Implementation</p>
+                    <p class="text-[10px] font-bold" style="color:var(--blue);">Implementation</p>
                     <span class="text-sm font-bold" style="color:var(--blue);">{{ implementation_process_total|default:0 }}</span>
                 </div>
                 <div class="stage-bar-track"><div class="stage-bar-fill" id="sb-i" style="background:var(--blue);"></div></div>
@@ -354,7 +361,7 @@
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <p class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--purple);">Completed</p>
+                    <p class="text-[10px] font-bold" style="color:var(--purple);">Completed</p>
                     <span class="text-sm font-bold" style="color:var(--purple);">{{ completed_process_total|default:0 }}</span>
                 </div>
                 <div class="stage-bar-track"><div class="stage-bar-fill" id="sb-d" style="background:var(--purple);"></div></div>
@@ -370,28 +377,27 @@
         <div class="dir-card overflow-hidden nx-panel">
             <div class="section-block-head">
                 <div>
-                    <span class="section-label" style="margin-bottom:4px;">Review Queue</span>
                     <h2 class="text-base font-semibold" style="color:var(--text);">Proposal Review Status</h2>
                 </div>
-                <button type="button" class="quick-tab-btn" data-target-tab="queue">Open Queue →</button>
+                <button type="button" class="quick-tab-btn" data-target-tab="queue">Open the review queue</button>
             </div>
 
             <!-- Status summary row -->
             <div class="grid grid-cols-4 divide-x divide-slate-100 border-b border-slate-100">
                 <div class="px-4 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">Submitted</p>
+                    <p class="text-[10px] text-slate-400 mb-1">Submitted</p>
                     <p class="text-xl font-bold" style="color:var(--green);">{{ submitted_total|default:0 }}</p>
                 </div>
                 <div class="px-4 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">In Review</p>
+                    <p class="text-[10px] text-slate-400 mb-1">In Review</p>
                     <p class="text-xl font-bold" style="color:var(--blue);">{{ under_review_total|default:0 }}</p>
                 </div>
                 <div class="px-4 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">Revision</p>
+                    <p class="text-[10px] text-slate-400 mb-1">Revision</p>
                     <p class="text-xl font-bold" style="color:var(--red);">{{ institution_revision|default:0 }}</p>
                 </div>
                 <div class="px-4 py-3 text-center">
-                    <p class="text-[10px] uppercase tracking-widest text-slate-400 mb-1">Approved</p>
+                    <p class="text-[10px] text-slate-400 mb-1">Approved</p>
                     <p class="text-xl font-bold" style="color:var(--purple);">{{ institution_approved|default:0 }}</p>
                 </div>
             </div>
@@ -406,7 +412,7 @@
                         <div class="prop-row">
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm font-semibold overflow-hidden text-ellipsis whitespace-nowrap" style="color:var(--text);">{{ proposal.title|default:proposal.research_title|default:"Untitled Proposal" }}</p>
-                                <p class="text-[11px] text-slate-400 mt-0.5">{{ proposal.campus|default:"—" }} · {{ proposal.department|default:"—" }}</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">{{ proposal.campus|default:"Not set" }} · {{ proposal.department|default:"Not set" }}</p>
                             </div>
                             {% if proposal.proposal_status == 'SUBMITTED_FOR_REVIEW' %}
                                 <span class="badge badge-green">Submitted</span>
@@ -432,11 +438,11 @@
         <div class="flex flex-col gap-4">
             <div class="dir-card p-4 flex-1 nx-panel">
                 <span class="section-label">Review Distribution</span>
-                <div style="height:160px;"><canvas id="proposalStatusChart"></canvas></div>
+                <div style="height:160px;"><canvas id="proposalStatusChart" role="img" aria-label="Review distribution: {{ submitted_total|default:0 }} submitted, {{ under_review_total|default:0 }} in review, {{ institution_revision|default:0 }} sent back for revision, {{ institution_approved|default:0 }} approved."></canvas></div>
             </div>
             <div class="dir-card p-4 flex-1 nx-panel">
                 <span class="section-label">Stage Distribution</span>
-                <div style="height:160px;"><canvas id="processOverviewChart"></canvas></div>
+                <div style="height:160px;"><canvas id="processOverviewChart" role="img" aria-label="Stage distribution: {{ proposal_process_total|default:0 }} at proposal, {{ moa_process_total|default:0 }} at MOA, {{ implementation_process_total|default:0 }} in implementation, {{ completed_process_total|default:0 }} completed."></canvas></div>
             </div>
         </div>
     </div>
@@ -445,14 +451,13 @@
     <div class="dir-card overflow-hidden anim a3 nx-panel">
         <div class="section-block-head">
             <div>
-                <span class="section-label" style="margin-bottom:4px;">Campus</span>
                 <h2 class="text-base font-semibold" style="color:var(--text);">Campus Breakdown</h2>
             </div>
-            <button type="button" class="quick-tab-btn" data-target-tab="campuses">Full Analytics →</button>
+            <button type="button" class="quick-tab-btn" data-target-tab="campuses">See the full campus breakdown</button>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <div class="p-5 border-r border-slate-100">
-                <div style="height:240px;"><canvas id="campusComparisonChart"></canvas></div>
+                <div style="height:240px;"><canvas id="campusComparisonChart" role="img" aria-label="Extensions per campus, split by proposal, MOA, implementation and completed. The exact values are in the Campus Statistics table."></canvas></div>
             </div>
             <div class="p-5">
                 <!-- Legend -->
@@ -479,7 +484,7 @@
                     </div>
                     {% endfor %}
                     {% if campus_stats|length > 7 %}
-                    <button type="button" class="quick-tab-btn w-full mt-1" data-target-tab="campuses">View all {{ campus_stats|length }} campuses →</button>
+                    <button type="button" class="quick-tab-btn w-full mt-1" data-target-tab="campuses">View all {{ campus_stats|length }} campuses</button>
                     {% endif %}
                 </div>
                 {% else %}
@@ -500,15 +505,13 @@
     const inst={{ institution_total|default:1 }};
     [['sb-p',vals.p],['sb-m',vals.m],['sb-i',vals.i],['sb-d',vals.d]].forEach(([id,v],idx)=>{
         const el=document.getElementById(id);if(!el)return;
-        setTimeout(()=>{el.style.width=Math.round(v/peak*100)+'%';},100+idx*60);
+        el.style.width=Math.round(v/peak*100)+'%';
     });
     document.querySelectorAll('.seg-bar').forEach(bar=>{
         const ct=+bar.dataset.ct||0,p=+bar.dataset.p||0,m=+bar.dataset.m||0,i=+bar.dataset.i||0,d=+bar.dataset.d||0;
         const tot=(p+m+i+d)||1,pct=ct/(inst||1)*100;
-        setTimeout(()=>{
-            const fills=bar.querySelectorAll('.seg-fill');
-            [p,m,i,d].forEach((v,idx)=>{if(fills[idx])fills[idx].style.width=(v/tot*pct).toFixed(2)+'%';});
-        },220);
+        const fills=bar.querySelectorAll('.seg-fill');
+        [p,m,i,d].forEach((v,idx)=>{if(fills[idx])fills[idx].style.width=(v/tot*pct).toFixed(2)+'%';});
     });
 })();
 </script>
@@ -524,22 +527,22 @@
     <!-- KPI strip -->
     <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
         <div class="kpi-card nx-panel" style="border-top-color:var(--green);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--green);opacity:.7;">Submitted</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--green);opacity:.7;">Submitted</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--green);">{{ submitted_total|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Awaiting first review</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--blue);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--blue);opacity:.7;">In Review</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--blue);opacity:.7;">In Review</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--blue);">{{ under_review_total|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Active evaluations</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--red);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--red);opacity:.7;">Under Revision</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--red);opacity:.7;">Under Revision</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--red);">{{ institution_revision|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Returned to proponent</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--purple);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--purple);opacity:.7;">Approved</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--purple);opacity:.7;">Approved</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--purple);">{{ institution_approved|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Cleared by director</p>
         </div>
@@ -576,15 +579,15 @@
                     </div>
 
                     <div class="mt-3 grid grid-cols-2 gap-2">
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Proponent</p><p class="mt-0.5 text-xs text-slate-600 line-clamp-2">{{ proposal.created_by.profile.full_name|default:proposal.created_by.username }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Campus</p><p class="mt-0.5 text-xs text-slate-600">{{ proposal.campus|default:"—" }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Department</p><p class="mt-0.5 text-xs text-slate-600 line-clamp-2">{{ proposal.department|default:"—" }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Submitted</p><p class="mt-0.5 text-xs text-slate-600">{% if proposal.submitted_at %}{{ proposal.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}</p></div>
+                        <div><p class="text-[10px] font-bold text-slate-400">Proponent</p><p class="mt-0.5 text-xs text-slate-600 line-clamp-2">{{ proposal.created_by.profile.full_name|default:proposal.created_by.username }}</p></div>
+                        <div><p class="text-[10px] font-bold text-slate-400">Campus</p><p class="mt-0.5 text-xs text-slate-600">{{ proposal.campus|default:"Not set" }}</p></div>
+                        <div><p class="text-[10px] font-bold text-slate-400">Department</p><p class="mt-0.5 text-xs text-slate-600 line-clamp-2">{{ proposal.department|default:"Not set" }}</p></div>
+                        <div><p class="text-[10px] font-bold text-slate-400">Submitted</p><p class="mt-0.5 text-xs text-slate-600">{% if proposal.submitted_at %}{{ proposal.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}</p></div>
                     </div>
 
                     <!-- Evaluator assignment -->
                     <div class="mt-3 rounded-lg border border-slate-200 bg-white p-3">
-                        <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-0.5">Assigned Evaluators</p>
+                        <p class="text-[10px] font-bold text-slate-400 mb-0.5">Assigned Evaluators</p>
                         <p class="text-[11px] text-slate-400 mb-2">Search a faculty name to assign immediately.</p>
                         <div id="assigned-evaluators-{{ proposal.id }}" class="flex flex-wrap gap-1.5 mb-2">
                             {% if proposal.assigned_evaluators %}
@@ -690,8 +693,8 @@
                         {% if proposal.proposal_status == 'COMPLETED' %}<span class="badge badge-purple">Completed</span>{% else %}<span class="badge badge-purple">Approved</span>{% endif %}
                     </div>
                     <div class="mt-3 grid grid-cols-2 gap-2">
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Campus</p><p class="mt-0.5 text-xs text-slate-600">{{ proposal.campus|default:"—" }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Updated</p><p class="mt-0.5 text-xs text-slate-600">{% if proposal.last_saved_at %}{{ proposal.last_saved_at|date:"M d, Y" }}{% else %}—{% endif %}</p></div>
+                        <div><p class="text-[10px] font-bold text-slate-400">Campus</p><p class="mt-0.5 text-xs text-slate-600">{{ proposal.campus|default:"Not set" }}</p></div>
+                        <div><p class="text-[10px] font-bold text-slate-400">Updated</p><p class="mt-0.5 text-xs text-slate-600">{% if proposal.last_saved_at %}{{ proposal.last_saved_at|date:"M d, Y" }}{% else %}Not saved{% endif %}</p></div>
                     </div>
                     <div class="mt-auto pt-3 grid grid-cols-2 gap-2">
                         <a href="{% url 'proposal_wizard' proposal.id 1 %}?readonly=1" class="dir-btn text-center nx-btn nx-btn--secondary">View Proposal</a>
@@ -722,17 +725,17 @@
         <div class="dir-card-accent" style="background:linear-gradient(90deg,var(--green),var(--red),var(--blue),var(--purple));"></div>
         <div class="section-block-head">
             <div>
-                <span class="section-label" style="margin-bottom:4px;">Campus Extension Metrics</span>
+                <h2 class="section-label" style="margin-bottom:4px;">Campus Extension Metrics</h2>
                 <p class="text-xs text-slate-400">Total Proposal, MOA, Implementation, and Completed extensions per campus.</p>
             </div>
         </div>
-        <div class="p-5"><div style="height:360px;"><canvas id="campusStageChart"></canvas></div></div>
+        <div class="p-5"><div style="height:360px;"><canvas id="campusStageChart" aria-hidden="true"></canvas></div></div>
     </div>
 
     <div class="section-block nx-panel">
         <div class="section-block-head">
             <div>
-                <span class="section-label" style="margin-bottom:4px;">Campus Statistics</span>
+                <h2 class="section-label" style="margin-bottom:4px;">Campus Statistics</h2>
                 <p class="text-xs text-slate-400">Exact values for each campus across all extension stages.</p>
             </div>
         </div>
@@ -741,12 +744,12 @@
             <table class="min-w-full divide-y divide-black/5 nx-table">
                 <thead class="bg-slate-50">
                     <tr>
-                        <th class="px-5 py-3 text-left text-[10px] font-bold uppercase tracking-wide text-slate-400">Campus</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">Total</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide" style="color:var(--green);">Proposal</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide" style="color:var(--red);">MOA</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide" style="color:var(--blue);">Implementation</th>
-                        <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide" style="color:var(--purple);">Completed</th>
+                        <th class="px-5 py-3 text-left text-[10px] font-bold text-slate-400">Campus</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold text-slate-400">Total</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold" style="color:var(--green);">Proposal</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold" style="color:var(--red);">MOA</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold" style="color:var(--blue);">Implementation</th>
+                        <th class="px-5 py-3 text-center text-[10px] font-bold" style="color:var(--purple);">Completed</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-black/5 bg-white">
@@ -803,7 +806,7 @@
                 <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6">
                     {% for row in target_overall %}
                     <div class="kpi-card nx-panel">
-                        <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">{{ row.label }}</p>
+                        <p class="text-[10px] font-bold text-slate-400 mb-2">{{ row.label }}</p>
                         <p class="text-3xl font-bold tracking-tight tabular-nums" style="color:var(--text);">{{ row.actual_total }} <span class="text-base font-semibold text-slate-400">/ {{ row.target }}</span></p>
                         {% if row.progress is not None %}
                             <div class="stage-bar-track"><div class="stage-bar-fill" style="background:var(--green);width:{% if row.progress > 100 %}100{% else %}{{ row.progress }}{% endif %}%;"></div></div>
@@ -827,21 +830,21 @@
                         <table class="min-w-full divide-y divide-black/5 nx-table">
                             <thead class="bg-slate-50">
                                 <tr>
-                                    <th class="px-5 py-3 text-left text-[10px] font-bold uppercase tracking-wide text-slate-400">Metric</th>
-                                    <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">Target</th>
-                                    <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">Q1</th>
-                                    <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">Q2</th>
-                                    <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">Q3</th>
-                                    <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">Q4</th>
-                                    <th class="px-5 py-3 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400">Total</th>
-                                    <th class="px-5 py-3 text-left text-[10px] font-bold uppercase tracking-wide text-slate-400">Progress</th>
+                                    <th class="px-5 py-3 text-left text-[10px] font-bold text-slate-400">Metric</th>
+                                    <th class="px-5 py-3 text-center text-[10px] font-bold text-slate-400">Target</th>
+                                    <th class="px-5 py-3 text-center text-[10px] font-bold text-slate-400">Q1</th>
+                                    <th class="px-5 py-3 text-center text-[10px] font-bold text-slate-400">Q2</th>
+                                    <th class="px-5 py-3 text-center text-[10px] font-bold text-slate-400">Q3</th>
+                                    <th class="px-5 py-3 text-center text-[10px] font-bold text-slate-400">Q4</th>
+                                    <th class="px-5 py-3 text-center text-[10px] font-bold text-slate-400">Total</th>
+                                    <th class="px-5 py-3 text-left text-[10px] font-bold text-slate-400">Progress</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-black/5 bg-white">
                                 {% for row in rows %}
                                 <tr class="hover:bg-slate-50 transition">
                                     <td class="px-5 py-3 text-sm font-semibold" style="color:var(--text);">{{ row.label }}</td>
-                                    <td class="px-5 py-3 text-center text-sm tabular-nums text-slate-600">{% if row.target is not None %}{{ row.target }}{% else %}—{% endif %}</td>
+                                    <td class="px-5 py-3 text-center text-sm tabular-nums text-slate-600">{% if row.target is not None %}{{ row.target }}{% else %}No target{% endif %}</td>
                                     <td class="px-5 py-3 text-center text-sm tabular-nums text-slate-600">{{ row.actual_q1 }}</td>
                                     <td class="px-5 py-3 text-center text-sm tabular-nums text-slate-600">{{ row.actual_q2 }}</td>
                                     <td class="px-5 py-3 text-center text-sm tabular-nums text-slate-600">{{ row.actual_q3 }}</td>
@@ -925,11 +928,11 @@
                         data-ext-type="{{ item.proposal.extension_type|default:'' }}"
                         data-scope="{{ item.proposal.scope_type|default:'' }}">
                         <th scope="row" class="nx-td proposal-table__title">{{ item.proposal.title|default:item.proposal.research_title|default:"Untitled Proposal" }}</th>
-                        <td class="nx-td">{{ item.proposal.campus|default:"—" }}</td>
+                        <td class="nx-td">{{ item.proposal.campus|default:"Not set" }}</td>
                         <td class="nx-td">
                             <span class="nx-badge {% if item.is_draft %}nx-badge--muted{% elif item.process_key == 'MOA' %}nx-badge--warn{% elif item.process_key == 'IMPLEMENTATION' %}nx-badge--info{% elif item.process_key == 'COMPLETED' %}nx-badge--ok{% else %}proposal-table__stage{% endif %}">{% if item.is_draft %}Draft{% else %}{{ item.process_label|default:item.status_stage|default:"Proposal" }}{% endif %}</span>
                         </td>
-                        <td class="nx-td proposal-table__status">{{ item.status_label|default:"—" }}</td>
+                        <td class="nx-td proposal-table__status">{{ item.status_label|default:"Not set" }}</td>
                         <td class="nx-td">
                             <div class="proposal-table__progress">
                                 <span>{{ item.progress_percent|default:0 }}%</span>
@@ -964,7 +967,7 @@
                 <div class="flex items-start justify-between gap-3 mb-3">
                     <div class="min-w-0 flex-1">
                         <h3 class="text-sm font-semibold line-clamp-2" style="color:var(--text);">{{ item.proposal.title|default:item.proposal.research_title|default:"Untitled Proposal" }}</h3>
-                        <p class="mt-0.5 text-xs text-slate-400">{{ item.scope_label|default:"—" }}
+                        <p class="mt-0.5 text-xs text-slate-400">{{ item.scope_label|default:"Not set" }}
                             {% if not item.entry.is_published %}· <span class="font-semibold">Not yet on Programs</span>{% endif %}</p>
                     </div>
                     {% if item.is_draft %}<span class="badge badge-gray">Draft</span>
@@ -977,17 +980,17 @@
 
                 <div class="flex items-center gap-3">
                     <div class="relative shrink-0" style="width:102px;height:102px;">
-                        <canvas id="extGauge{{ item.proposal.id }}" style="width:102px;height:102px;"></canvas>
+                        <canvas aria-hidden="true" id="extGauge{{ item.proposal.id }}" style="width:102px;height:102px;"></canvas>
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                             <div class="text-center">
                                 <div id="extGaugeText{{ item.proposal.id }}" class="text-xl font-extrabold text-slate-800 leading-none">0%</div>
-                                <div class="text-[8px] uppercase tracking-wide text-slate-400 mt-0.5">Progress</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">Progress</div>
                             </div>
                         </div>
                     </div>
                     <div class="min-w-0 flex-1 space-y-1.5">
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Proponent</p><p class="text-xs text-slate-600 line-clamp-1">{{ item.proposal.created_by.profile.full_name|default:item.proposal.created_by.username }}</p></div>
-                        <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Campus</p><p class="text-xs text-slate-600 line-clamp-1">{{ item.proposal.campus|default:"—" }}</p></div>
+                        <div><p class="text-[10px] font-bold text-slate-400">Proponent</p><p class="text-xs text-slate-600 line-clamp-1">{{ item.proposal.created_by.profile.full_name|default:item.proposal.created_by.username }}</p></div>
+                        <div><p class="text-[10px] font-bold text-slate-400">Campus</p><p class="text-xs text-slate-600 line-clamp-1">{{ item.proposal.campus|default:"Not set" }}</p></div>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-500">
                             <div class="flex items-center gap-1.5">
                                 <span class="h-2 w-2 rounded-full bg-primary"></span>
@@ -1010,8 +1013,8 @@
 
                 <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                     <div>
-                        <p class="text-[10px] uppercase tracking-wide text-slate-400">{% if item.is_draft %}Last saved{% else %}Submitted{% endif %}</p>
-                        <p class="text-xs text-slate-600">{% if item.is_draft %}{% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}—{% endif %}{% else %}{% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}{% endif %}</p>
+                        <p class="text-[10px] text-slate-400">{% if item.is_draft %}Last saved{% else %}Submitted{% endif %}</p>
+                        <p class="text-xs text-slate-600">{% if item.is_draft %}{% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}Not updated{% endif %}{% else %}{% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}{% endif %}</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         {% for link in item.links %}
@@ -1049,28 +1052,28 @@
 <div class="flex flex-col gap-5">
 
     <div class="grid grid-cols-2 xl:grid-cols-5 gap-3">
-        <div class="kpi-card nx-panel" style="border-top-color:#94a3b8;">
-            <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Drafts</p>
+        <div class="kpi-card nx-panel" style="border-top-color:var(--nx-subtle);">
+            <p class="text-[10px] font-bold text-slate-400 mb-2">Drafts</p>
             <p id="draft-count" class="text-4xl font-bold tracking-tight text-slate-500">{{ draft_count|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">In progress</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--green);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--green);opacity:.7;">Proposal</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--green);opacity:.7;">Proposal</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--green);">{{ proposal_phase_count|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Proposal stage</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--red);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--red);opacity:.7;">MOA</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--red);opacity:.7;">MOA</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--red);">{{ moa_phase_count|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Agreement stage</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--blue);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--blue);opacity:.7;">Implementation</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--blue);opacity:.7;">Implementation</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--blue);">{{ implementation_phase_count|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Active field work</p>
         </div>
         <div class="kpi-card nx-panel" style="border-top-color:var(--purple);">
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-2" style="color:var(--purple);opacity:.7;">Completed</p>
+            <p class="text-[10px] font-bold mb-2" style="color:var(--purple);opacity:.7;">Completed</p>
             <p class="text-4xl font-bold tracking-tight" style="color:var(--purple);">{{ completed_phase_count|default:0 }}</p>
             <p class="mt-1 text-[11px] text-slate-400">Closed out</p>
         </div>
@@ -1092,7 +1095,7 @@
                     <div class="flex items-start justify-between gap-3 mb-3">
                         <div class="min-w-0 flex-1">
                             <h3 class="text-sm font-semibold line-clamp-2" style="color:var(--text);">{{ item.proposal.title|default:item.proposal.research_title|default:"Untitled Proposal" }}</h3>
-                            <p class="mt-0.5 text-xs text-slate-400">{{ item.scope_label|default:"—" }}</p>
+                            <p class="mt-0.5 text-xs text-slate-400">{{ item.scope_label|default:"Not set" }}</p>
                         </div>
                         {% if item.is_draft %}<span class="badge badge-gray">Draft</span>
                         {% elif item.process_label == 'Proposal' %}<span class="badge badge-green">Proposal</span>
@@ -1104,16 +1107,16 @@
 
                     <div class="flex items-center gap-3">
                         <div class="relative shrink-0" style="width:102px;height:102px;">
-                            <canvas id="gaugeChart{{ item.proposal.id }}" style="width:102px;height:102px;"></canvas>
+                            <canvas aria-hidden="true" id="gaugeChart{{ item.proposal.id }}" style="width:102px;height:102px;"></canvas>
                             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                                 <div class="text-center">
                                     <div id="gaugeText{{ item.proposal.id }}" class="text-xl font-extrabold text-slate-800 leading-none">0%</div>
-                                    <div class="text-[8px] uppercase tracking-wide text-slate-400 mt-0.5">Progress</div>
+                                    <div class="text-[10px] text-slate-400 mt-0.5">Progress</div>
                                 </div>
                             </div>
                         </div>
                         <div class="min-w-0 flex-1 space-y-1.5">
-                            <div><p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Status</p><p class="text-xs text-slate-600 line-clamp-2">{{ item.status_label }}</p></div>
+                            <div><p class="text-[10px] font-bold text-slate-400">Status</p><p class="text-xs text-slate-600 line-clamp-2">{{ item.status_label }}</p></div>
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-500">
                                 
                                 <div class="flex items-center gap-1.5">
@@ -1137,8 +1140,8 @@
 
                     <div class="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                         <div>
-                            <p class="text-[10px] uppercase tracking-wide text-slate-400">{% if item.is_draft %}Last Saved{% else %}Submitted{% endif %}</p>
-                            <p class="text-xs text-slate-600">{% if item.is_draft %}{% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}—{% endif %}{% else %}{% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}—{% endif %}{% endif %}</p>
+                            <p class="text-[10px] text-slate-400">{% if item.is_draft %}Last Saved{% else %}Submitted{% endif %}</p>
+                            <p class="text-xs text-slate-600">{% if item.is_draft %}{% if item.updated_at %}{{ item.updated_at|date:"M d, Y" }}{% else %}Not updated{% endif %}{% else %}{% if item.submitted_at %}{{ item.submitted_at|date:"M d, Y" }}{% else %}Not submitted{% endif %}{% endif %}</p>
                         </div>
                         <div class="flex items-center gap-1.5">
                             {% if item.is_draft %}
@@ -1173,11 +1176,11 @@
 <div id="deleteDraftModal" class="fixed inset-0 z-50 hidden">
     <div class="absolute inset-0 bg-black/25 backdrop-blur-[2px]" onclick="closeDeleteModal()"></div>
     <div class="relative flex min-h-full items-center justify-center p-4">
-        <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden nx-panel">
+        <div class="w-full max-w-md overflow-hidden nx-panel">
             <div class="px-6 py-5 border-b border-slate-100">
                 <div class="flex items-start gap-3">
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.485 0l5.58 9.92c.75 1.334-.213 2.981-1.742 2.981H4.42c-1.53 0-2.492-1.647-1.742-2.98l5.58-9.921ZM11 13a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1-6a1 1 0 0 0-1 1v3a1 1 0 1 0 2 0V8a1 1 0 0 0-1-1Z" clip-rule="evenodd"/></svg>
+                        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.485 0l5.58 9.92c.75 1.334-.213 2.981-1.742 2.981H4.42c-1.53 0-2.492-1.647-1.742-2.98l5.58-9.921ZM11 13a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-1-6a1 1 0 0 0-1 1v3a1 1 0 1 0 2 0V8a1 1 0 0 0-1-1Z" clip-rule="evenodd"/></svg>
                     </div>
                     <div>
                         <h3 class="text-base font-semibold" style="color:var(--text);">Delete Draft</h3>
